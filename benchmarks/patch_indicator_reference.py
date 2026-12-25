@@ -168,7 +168,8 @@ def assess(coef, elastic, lengths=None, load=None, return_scores=False):
         jump[a] += term
         jump[b] += term
     def score(values):
-        chosen = np.argsort(-values.ravel(), kind="stable")[:max(1, coef.size//4)]
+        divisor = 2**dim
+        chosen = np.argsort(-values.ravel(), kind="stable")[:max(1, (coef.size+divisor-1)//divisor)]
         return dict(correlation=float(spearmanr(values.ravel(), energy.ravel()).statistic),
                     captured=float(energy.ravel()[chosen].sum()/total))
     result = dict(coarse_compliance=float(coarse["rhs"] @ coarse["u"]),

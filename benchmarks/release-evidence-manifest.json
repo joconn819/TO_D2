@@ -193,8 +193,8 @@
       "sha256": "ab165ac800b6c5657c11898481f25ea0d5b5aaefa1cc30f4c096b284b7dcf625"
     },
     "benchmarks/local-patch-indicator.md": {
-      "bytes": 2413,
-      "sha256": "1cb009d43f6a9c20e72a85053657d6bfaf830983e2693f1301031b5bcdc9345e"
+      "bytes": 2972,
+      "sha256": "24cf91df31796dd3a0d6cffa456203db432b46b65dd2d87c25e9e8b7926a720f"
     },
     "benchmarks/mbb-full-independent-reference.md": {
       "bytes": 8277,
@@ -7125,8 +7125,12 @@
       "sha256": "6255f939accdde2c94352087f37dad337d3a94f555fc07453c3dba83596685a3"
     },
     "docs/assets/data/local-patch-indicator-20261224/nested.json": {
-      "bytes": 8630,
-      "sha256": "3426d5d504f28cbdb4711277911133c07bcb1cd90c16e7c0e3a9e58c5ef273fc"
+      "bytes": 8642,
+      "sha256": "4443604f8e2dc1860398d5519745d85d9e407a34895e8df6d68d1cc334f9e3b9"
+    },
+    "docs/assets/data/local-patch-indicator-20261224/optimized.json": {
+      "bytes": 32300,
+      "sha256": "60e5ef5f6c8af1fd2b08201f7f8ab24bbc0d5ef8f8ce469b28328e39cf71fd80"
     },
     "docs/assets/data/mbb-full-refinement-20261224/comparison.json": {
       "bytes": 475,

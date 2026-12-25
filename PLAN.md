@@ -3,7 +3,8 @@
 **December 24 checkpoint — centered patch pilot.** A bounded native patch
 policy and independent nested Q1 reference cover heat and elasticity in 2D
 and 3D. Centered scores capture more fine-space parent energy than weighted
-jumps on 15 of 16 frozen fields, with one tie. See the
+jumps on 15 of 16 frozen fields, with one tie. Four bounded optimized
+fields also favor the centered score at the native selection fractions. See the
 [report](benchmarks/local-patch-indicator.md). General error bounds and
 adaptive convergence remain open under 2.D.5.
 

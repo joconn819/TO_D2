@@ -150,15 +150,15 @@
     "overlapping_sum_effectivity": 12.459154237464098,
     "patch": {
       "correlation": 0.927949817985639,
-      "captured": 0.5608769938298739
+      "captured": 0.28043849691493483
     },
     "centered_patch": {
       "correlation": 0.9725178922887601,
-      "captured": 0.7259039407139926
+      "captured": 0.4690407219253576
     },
     "jump": {
       "correlation": 0.9173520555373501,
-      "captured": 0.5137264375772678
+      "captured": 0.15077446722027238
     }
   },
   "heat_3d_inclusion": {
@@ -168,15 +168,15 @@
     "overlapping_sum_effectivity": 13.952337592842285,
     "patch": {
       "correlation": 0.9219695458672582,
-      "captured": 0.7061741009576731
+      "captured": 0.4945310830184859
     },
     "centered_patch": {
       "correlation": 0.9959251644915273,
-      "captured": 0.8770439517032215
+      "captured": 0.6371003665157041
     },
     "jump": {
       "correlation": 0.907762430934261,
-      "captured": 0.7774741944838538
+      "captured": 0.4394754331456354
     }
   },
   "heat_3d_stripes": {
@@ -186,15 +186,15 @@
     "overlapping_sum_effectivity": 13.650794058009648,
     "patch": {
       "correlation": 0.8227367719124418,
-      "captured": 0.49026583266422386
+      "captured": 0.28018789696684226
     },
     "centered_patch": {
       "correlation": 0.9966000246507413,
-      "captured": 0.5693140946348169
+      "captured": 0.31895483576391687
     },
     "jump": {
       "correlation": 0.8468439530262222,
-      "captured": 0.4750621355237141
+      "captured": 0.2645141437853073
     }
   },
   "heat_3d_random": {
@@ -204,15 +204,15 @@
     "overlapping_sum_effectivity": 12.303628452551807,
     "patch": {
       "correlation": 0.8312566236797293,
-      "captured": 0.5441174405693049
+      "captured": 0.32356481664731745
     },
     "centered_patch": {
       "correlation": 0.9884042439181222,
-      "captured": 0.6583862657001323
+      "captured": 0.46605116869733104
     },
     "jump": {
       "correlation": 0.8284999821383916,
-      "captured": 0.5716323276134161
+      "captured": 0.4025457967436386
     }
   },
   "elasticity_3d_gradient": {
@@ -222,15 +222,15 @@
     "overlapping_sum_effectivity": 9.929005545447362,
     "patch": {
       "correlation": 0.8749008680741613,
-      "captured": 0.8271266132983944
+      "captured": 0.27563007872020423
     },
     "centered_patch": {
       "correlation": 0.9979078102859047,
-      "captured": 0.9067482409965467
+      "captured": 0.7553991126054369
     },
     "jump": {
       "correlation": 0.9350111337358148,
-      "captured": 0.9056025011786416
+      "captured": 0.6661413253542627
     }
   },
   "elasticity_3d_inclusion": {
@@ -240,15 +240,15 @@
     "overlapping_sum_effectivity": 12.826516152561702,
     "patch": {
       "correlation": 0.8093329312486012,
-      "captured": 0.537013214110442
+      "captured": 0.29592414922088317
     },
     "centered_patch": {
       "correlation": 0.993405194574043,
-      "captured": 0.7618877405026295
+      "captured": 0.5401121392756247
     },
     "jump": {
       "correlation": 0.8294617789750718,
-      "captured": 0.5738000560537591
+      "captured": 0.23861939153741488
     }
   },
   "elasticity_3d_stripes": {
@@ -258,15 +258,15 @@
     "overlapping_sum_effectivity": 13.378726243410659,
     "patch": {
       "correlation": 0.5912013717715142,
-      "captured": 0.3518732379315166
+      "captured": 0.19338670330528868
     },
     "centered_patch": {
       "correlation": 0.9914526250610269,
-      "captured": 0.5507247846317281
+      "captured": 0.3719330949041661
     },
     "jump": {
       "correlation": 0.7869610259707783,
-      "captured": 0.33233205900755164
+      "captured": 0.15674802567968674
     }
   },
   "elasticity_3d_random": {
@@ -276,15 +276,15 @@
     "overlapping_sum_effectivity": 11.248932791897829,
     "patch": {
       "correlation": 0.49507614998987837,
-      "captured": 0.44843491555599885
+      "captured": 0.23569713796945843
     },
     "centered_patch": {
       "correlation": 0.9703437764202953,
-      "captured": 0.5847151003128483
+      "captured": 0.38118233961180187
     },
     "jump": {
       "correlation": 0.5440681598971171,
-      "captured": 0.4584964071627835
+      "captured": 0.30792716538199905
     }
   }
 }
