@@ -510,3 +510,27 @@ $PY benchmarks/rutsch_source_stress_only.py docs/assets/data/rutsch-source-exact
 $PY benchmarks/check_rutsch_source_kkt.py /tmp/source-stress-only.json --output /tmp/source-stress-only-kkt.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-stress-only.json
 ```
+
+## Local augmented-Lagrangian screen
+
+The [local screen](rutsch_source_local_al.py) uses individual element stress
+and nodal displacement inequalities instead of KS aggregation. It uses
+L-BFGS-B subproblems, so the paper's steepest-descent trajectory remains
+unmatched. Both screens start from the restored field and cap evaluations
+at 100, including a solid-segment feasibility check. The combined run
+retains its seed at volume 0.2886745. The stress-only run reaches volume
+0.2876576 and stress utilization 0.977315. Neither qualifies an optimum.
+Independent state reassembly agrees within 7.16e−12 relative. The
+[directional checks](../docs/assets/data/rutsch-source-exact-20261225/source-local-al-derivatives.json)
+exercise the local AL at beta 5 on 40² and 200² grids.
+
+[Combined audit](../docs/assets/data/rutsch-source-exact-20261225/source-local-al-audit.json)
+· [Stress-only field](../docs/assets/data/rutsch-source-exact-20261225/source-local-stress-al.json)
+· [Stress-only audit](../docs/assets/data/rutsch-source-exact-20261225/source-local-stress-al-audit.json)
+
+```sh
+$PY benchmarks/check_rutsch_local_al.py --output /tmp/local-al-derivatives.json
+$PY benchmarks/rutsch_source_local_al.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/local-al.json
+$PY benchmarks/rutsch_source_local_al.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --stress-only --output /tmp/local-stress-al.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/local-stress-al.json
+```

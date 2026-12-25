@@ -50,7 +50,7 @@ class Pilot:
             from rutsch_padding_screen import zero_exterior_filter
             self.filter = zero_exterior_filter(self, n)[0]
 
-    def evaluate(self, x, beta, multipliers, penalties, gradient=True):
+    def evaluate(self, x, beta, multipliers, penalties, gradient=True, details=False):
         m = self.model
         filtered = self.filter @ x
         denominator = 2*np.tanh(beta/2)
@@ -91,6 +91,8 @@ class Pilot:
         physical_gradient = (1./self.ns + hs*self.epsilon/den**2*vm/70.
                              - 3*self.young*(1.-self.stiffness_floor)*rho**2*contraction)
         dx = self.filter.T @ (projection_derivative*physical_gradient)
+        if details:
+            return float(value), np.asarray(dx), g, metrics
         return float(value), np.asarray(dx)
 
     def run(self, updates, continuation_updates):

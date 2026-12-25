@@ -1,0 +1,13 @@
+{
+  "grid": 200,
+  "volume": 0.28765756136137205,
+  "stress_utilization": 0.9773146562473426,
+  "displacement_utilization": 1.0039033336371006,
+  "maximum_relative_gap": 1.7328360968349443e-12,
+  "relative_state_residual": 2.387258241181115e-11,
+  "feasible_to_1e_3": false,
+  "constrained_families": [
+    "stress"
+  ],
+  "constrained_feasible_to_1e_3": true
+}
