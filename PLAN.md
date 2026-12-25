@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Separate-load bracket examples.** The [2D and 3D reference screens](benchmarks/scoped-l-bracket-reference.md) solve downward stress and horizontal displacement states independently. Both reach their iteration caps with sampled limits satisfied and small positive KS residuals. The 3D example uses scaled limits. Native bracket optimization and stationarity remain open.
+
 **December 25 checkpoint — 2.C.3 projected spectral and transfer screens.**
 The [3D spectral report](benchmarks/projected-spectral-phase-3d.md) records
 independent audits and CPU/CUDA pilot parity. The transferred large spectral
