@@ -1,5 +1,31 @@
 # TO_D2 development plan
 
+**December 25 handoff — remaining qualification.** Tasks 2.D.3 and 2.D.5
+have completed their bounded ladder and policy work. The remaining active
+tasks are 2.C.3 and 8.A.2.
+
+- **2.C.3** retains the 60-update high-cost 3D stop and 3,000-iteration
+  plain-CG stop. The [coarse initial guess](benchmarks/preconditioner-comparison-2d.md#coarse-initial-guess-screen)
+  did not qualify the heterogeneous solve. The fixed 2D canonical
+  elasticity and heat fields now pass independent stationarity audits.
+  A new validated algorithm or changed authorized budget is needed for
+  the failed paths. Preserve the existing run stops.
+- **8.A.2** retains the [source-grid bracket](benchmarks/rutsch-l-bracket-source-crosswalk.md)
+  padding assumption and unqualified optimization stationarity.
+  The best corrected feasible descent reaches volume 0.28592 with
+  stationarity 0.8354. Reciprocal and augmented-Lagrangian screens
+  also miss stationarity. The source matching and optimization gates
+  remain open. The [academic crosswalk](benchmarks/academic-benchmark-coverage.md)
+  records the other case-specific gaps.
+
+The serialized CPU and CUDA-enabled builds pass. Targeted adaptive and
+scoped-constraint CTests pass in both builds. The 2D compression/transverse
+independent checks and backend comparison pass, as do the benchmark
+manifest, release-evidence, report-trace and site-link audits. The
+[2D scoped example](benchmarks/scoped-compression-transverse.md) and
+[3D example](benchmarks/scoped-stress-displacement-3d.md) use separate
+load states and separate response bounds.
+
 **December 25 task reconciliation.** Tasks 2.D.3 and 2.D.5 complete
 their stated bounded work. The [uniform h and Q1/Q2 ladders](benchmarks/mbb-q2-independent-reference.md)
 and [3D comparisons](benchmarks/3d-q2-32cube-refinement.md) provide
