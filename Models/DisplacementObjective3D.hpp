@@ -12,6 +12,7 @@ namespace topd2
     bool magnitude = false;
     bool constraint = false;
     double upper_bound = 0.0;
+    std::string load_case;
   };
 
   struct DisplacementEvaluation3D
@@ -35,5 +36,7 @@ namespace topd2
     const ElasticityLoadPatch3D &patch, double change_tolerance,
     double minimum_stiffness_ratio, double minimum_density,
     unsigned int polynomial_degree, bool on_the_fly_filter,
-    const DisplacementObjective3D &objective, const DomainGeometry3D &domain = {});
+    const DisplacementObjective3D &objective, const DomainGeometry3D &domain = {},
+    const std::vector<ElasticityLoadCase3D> &load_cases = {},
+    const std::string &objective_case = {});
 }

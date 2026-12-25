@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 8.12327876278896,
+  "final_objective": 6.7728241169414769,
+  "volume_fraction": 0.38890317697240578,
+  "optimization_dofs": 675,
+  "filter_neighbor_count": 736,
+  "filter_storage": "csr",
+  "iterations": 1,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "single",
+  "objective_case": "offset",
+  "load_case_responses": [
+    {"name": "bending", "objective_selected": false, "initial_compliance": 8.0437902146114997, "final_compliance": 6.7350371234549806},
+    {"name": "offset", "objective_selected": true, "initial_compliance": 8.12327876278896, "final_compliance": 6.7728241169414769}
+  ],
+  "response_constraints": [{"type": "displacement_magnitude", "initial": 46.287281454570177, "final": 34.421711635341772, "normalized_final_residual": 0.063103923009541527, "upper_bound": 31.5, "scale": 46.299999999999997, "load_case": "offset"}]
+}

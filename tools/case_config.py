@@ -2468,13 +2468,20 @@ def load_case(path):
                     and opt["material_interpolation"] == "SIMP"
                     and opt["penalty_continuation_iterations"] == 0
                     and opt["initial_design_file"] is None and resolved["run_mode"] == "optimization"
-                    and not resolved["load"]["cases"] and not resolved["domain_regions"]
+                    and (not resolved["load"]["cases"] or
+                         (resolved["load"]["aggregation"] == "single" and
+                          isinstance(requested[0].get("load_case"), str) and
+                          any(isinstance(load, dict) and load.get("name") == requested[0]["load_case"]
+                              for load in resolved["load"]["cases"])))
+                    and not resolved["domain_regions"]
                     and not resolved["material_table"] and resolved["load"]["sampled_body_force"] is None):
-                raise CaseConfigError("3D displacement constraints require a single-load generated "
-                                      "MMA cantilever with fixed SIMP and density filtering")
+                raise CaseConfigError("3D displacement constraints require a generated MMA cantilever "
+                                      "with fixed SIMP and a valid named load when using multiple loads")
             spec = requested[0]
             magnitude = spec["type"] == "displacement_magnitude"
             fields = {"type", "point", "scale", "upper_bound"} | (set() if magnitude else {"direction"})
+            if resolved["load"]["cases"]:
+                fields.add("load_case")
             if (set(spec) != fields or not isinstance(spec["point"], dict) or
                     set(spec["point"]) != {"x", "y", "z"} or
                     any(not _finite_number(v) or not 0 <= v <= 1 for v in spec["point"].values()) or
@@ -4017,12 +4024,15 @@ def load_case(path):
                               "or single for a named 2D elasticity objective")
     if resolved["physics"] == "elasticity":
         if aggregation in ("worst_case", "single") and not (
-                resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
+                (resolved["dimension"] == 2 or
+                 (resolved["dimension"] == 3 and aggregation == "single" and
+                  "displacement_constraint_3d" in resolved)) and resolved["benchmark"] == "cantilever" and
                 resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
                 resolved["optimizer"] in {"OC", "MMA", "GCMMA"} and
                 len(resolved["load"]["cases"]) >= 2 and not resolved["domain_regions"]):
             raise CaseConfigError(
-                "worst-case elasticity or named compliance requires a 2D NAND cantilever with OC, MMA or GCMMA, "
+                "worst-case elasticity or named compliance requires a 2D NAND cantilever "
+                "or a 3D named displacement-constraint case, "
                 "multiple loads, and no domain regions"
             )
         if not _finite_number(material["young_modulus"]) or material["young_modulus"] <= 0:

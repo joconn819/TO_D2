@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — named 3D displacement.** The
+[3D cantilever](benchmarks/named-displacement-3d.md) selects compliance and
+displacement from separate vertical-traction states. Independent Q1 checks
+and scope controls pass on Serial and CUDA. The tight first-step control
+has a positive nonlinear residual. 3D stress and compression vectors remain
+unsupported on this path.
+
 **December 24 checkpoint — scoped constraint stationarity.** The
 [independent finite-difference audit](benchmarks/scoped-compression-transverse.md#independent-stationarity-estimate)
 finds a projected Lagrangian residual of 0.005153 on the warm-started

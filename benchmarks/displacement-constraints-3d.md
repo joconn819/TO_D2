@@ -8,9 +8,13 @@ components. The normalized residual is `(response - upper_bound) / scale`.
 
 The implementation uses a state and point-load adjoint, the density-filter
 transpose and a two-inequality MMA update for volume and displacement.
-It currently supports single-load, fixed-SIMP NAND MMA with assembled or
+It supports fixed-SIMP NAND MMA with assembled or
 portable operators, density filtering, and no region roles, density projection,
 regularization or warm start.
+
+The [named-load example](named-displacement-3d.md) selects a compliance
+objective and a displacement constraint from separate vertical-traction states.
+The named path supports one displacement constraint.
 
 Eight-update 8×4×4 pilots on Serial and CUDA reduce compliance and finish
 within the displacement and volume bounds. Independent Q1 reanalysis checks

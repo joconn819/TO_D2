@@ -923,7 +923,8 @@ namespace topd2
       const DomainRegions3D &domain_regions,
       const std::vector<double> &initial_design,
       const DisplacementObjective3D *objective = nullptr,
-      const DomainGeometry3D &domain = {})
+      const DomainGeometry3D &domain = {},
+      const std::string &objective_case = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -998,6 +999,16 @@ namespace topd2
       if (active_load_cases.empty())
         active_load_cases.push_back(
           {"default", 1.0, vertical_traction, load_patch});
+      if (!objective_case.empty() || (objective && !objective->load_case.empty()))
+        {
+          const auto contains = [&](const std::string &name) {
+            return std::any_of(active_load_cases.begin(), active_load_cases.end(),
+              [&](const auto &load) { return load.name == name; });
+          };
+          if (!objective || !objective->constraint || !contains(objective_case) ||
+              !contains(objective->load_case) || load_cases.empty())
+            throw std::invalid_argument("invalid named 3D displacement constraint or objective");
+        }
       if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
                       [](const auto &load) { return load.body_force.has_value(); }) &&
           (active_load_cases.size() != 1 || !domain_regions.empty() ||
@@ -1223,6 +1234,9 @@ namespace topd2
         unsigned int state_dofs = 0;
         for (const auto &load_case : active_load_cases)
           {
+            const bool selected_response = objective &&
+              (objective->load_case.empty() || objective->load_case == load_case.name);
+            const auto *state_objective = selected_response ? objective : nullptr;
             const auto state = evaluate_cantilever_3d(
               nx, ny, nz, young_modulus, poisson_ratio,
               load_case.vertical_traction, current_penalty, void_fraction,
@@ -1230,24 +1244,27 @@ namespace topd2
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, role_mapping.material_scales,
               role_mapping.poisson_ratios,
-              load_case.body_force ? &*load_case.body_force : nullptr, objective, domain);
+              load_case.body_force ? &*load_case.body_force : nullptr, state_objective, domain);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
                                             state.state_solve});
             representative_solve = state.state_solve;
             state_dofs = state.dofs;
-            state_displacement = state.displacement;
-            aggregate_compliance += load_case.weight *
+            if (selected_response)
+              state_displacement = state.displacement;
+            const double objective_weight = objective_case.empty() ? load_case.weight :
+              (objective_case == load_case.name ? 1.0 : 0.0);
+            aggregate_compliance += objective_weight *
               (objective && !objective->constraint ?
                  state.displacement / objective->scale : state.compliance);
             for (std::size_t i = 0; i < n_cells; ++i)
               {
-                aggregate_sensitivities[i] += load_case.weight *
-                  (objective && objective->constraint ?
+                aggregate_sensitivities[i] += objective_weight *
+                  (selected_response && objective->constraint ?
                      state.compliance_sensitivities[i] : state.sensitivities[i]) /
                   (objective && !objective->constraint ? objective->scale : 1.0);
-                if (objective && objective->constraint)
+                if (selected_response && objective->constraint)
                   displacement_sensitivities[i] = state.sensitivities[i];
               }
             case_responses.push_back(
@@ -1990,7 +2007,9 @@ namespace topd2
     const ElasticityLoadPatch3D &patch, const double change_tolerance,
     const double minimum_stiffness_ratio, const double minimum_density,
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
-    const DisplacementObjective3D &objective, const DomainGeometry3D &domain)
+    const DisplacementObjective3D &objective, const DomainGeometry3D &domain,
+    const std::vector<ElasticityLoadCase3D> &load_cases,
+    const std::string &objective_case)
   {
     if (!std::isfinite(objective.scale) || objective.scale <= 0.0 ||
         (objective.constraint && (!std::isfinite(objective.upper_bound) ||
@@ -2005,8 +2024,9 @@ namespace topd2
         volume_fraction, iterations, filter_radius, move_limit, solver,
         solver_options, representation, OptimizerType::moving_asymptotes,
         false, penalty, penalty, 0, MaterialInterpolation::simp, 3.0, -1.0, 0,
-        {}, {}, patch, {}, change_tolerance, minimum_stiffness_ratio,
-        minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective, domain);
+        {}, {}, patch, load_cases, change_tolerance, minimum_stiffness_ratio,
+        minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective, domain,
+        objective_case);
     };
     if (use_cuda)
       {

@@ -1704,7 +1704,10 @@ namespace
     result.scale = root.get<double>("scale");
     result.constraint = constraint;
     if (constraint)
-      result.upper_bound = root.get<double>("upper_bound");
+      {
+        result.upper_bound = root.get<double>("upper_bound");
+        result.load_case = root.get<std::string>("load_case", "");
+      }
     result.magnitude = root.get<std::string>("type", "") == "displacement_magnitude";
     if (!result.magnitude)
       {
@@ -5037,9 +5040,11 @@ int main(int argc, char **argv)
            elasticity_aggregation != "single"))
         throw std::invalid_argument("invalid elasticity objective aggregation or named case");
       if (elasticity_aggregation != "weighted_sum" &&
-          (physics != "elasticity" || dimension != 2 || benchmark != "cantilever" ||
+          (physics != "elasticity" ||
+           (dimension != 2 && !(dimension == 3 && elasticity_aggregation == "single")) ||
+           benchmark != "cantilever" ||
            formulation != topd2::OptimizationFormulation::nand))
-        throw std::invalid_argument("selected elasticity objectives require a 2D NAND cantilever");
+        throw std::invalid_argument("selected elasticity objectives require a supported NAND cantilever");
       if ((!elasticity_load_cases.empty() && dimension != 2) ||
           (!elasticity_load_cases_3d.empty() && dimension != 3) ||
           (benchmark != "cantilever" &&
@@ -5069,13 +5074,20 @@ int main(int argc, char **argv)
             elasticity_ks_maximum_stress_constraint(options);
           const auto second_ks_stress_constraint =
             elasticity_ks_maximum_stress_constraint(options, 1);
+          if (dimension == 3 && elasticity_aggregation == "single" &&
+              (!displacement_objective_3d || !displacement_objective_3d->constraint ||
+               displacement_objective_3d->load_case.empty() || ks_stress_constraint))
+            throw std::invalid_argument(
+              "named 3D elasticity requires a scoped displacement constraint and compliance objective");
           if (second_ks_stress_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
                formulation != topd2::OptimizationFormulation::nand ||
                optimizer != topd2::OptimizerType::moving_asymptotes))
             throw std::invalid_argument("two stress constraints require a 2D NAND MMA cantilever");
           const std::string displacement_scope = displacement_constraint &&
-            elasticity_load_cases.size() > 1 ? scope_json(displacement_constraint->scope) : "";
+            elasticity_load_cases.size() > 1 ? scope_json(displacement_constraint->scope) :
+            (displacement_objective_3d && !displacement_objective_3d->load_case.empty() ?
+              ", \"load_case\": \"" + displacement_objective_3d->load_case + "\"" : "");
           std::string stress_scope;
           if (ks_stress_constraint)
             {
@@ -5349,7 +5361,10 @@ int main(int argc, char **argv)
                       regularization.type != topd2::DensityRegularizationType::none ||
                       material_interpolation != topd2::MaterialInterpolation::simp ||
                       penalty_continuation_iterations != 0 ||
-                      !elasticity_load_cases_3d.empty() || !design_regions_3d.empty() ||
+                      (!elasticity_load_cases_3d.empty() &&
+                       (!displacement_objective_3d->constraint ||
+                        displacement_objective_3d->load_case.empty() || objective_case.empty())) ||
+                      !design_regions_3d.empty() ||
                       !initial_design.empty() ||
                       (options.count("--elasticity-constraints-json") &&
                        !displacement_objective_3d->constraint) ||
@@ -5369,7 +5384,8 @@ int main(int argc, char **argv)
                     linear_solver, solver_options, operator_representation, penalty,
                     load_patch, change_tolerance, minimum_stiffness_ratio,
                     minimum_density, polynomial_degree, selected_on_the_fly_filter(options),
-                    *displacement_objective_3d, geometry_3d);
+                    *displacement_objective_3d, geometry_3d,
+                    elasticity_load_cases_3d, objective_case);
                 }
               else
                 result = topd2::optimize_elasticity_cantilever_3d(

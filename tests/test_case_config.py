@@ -14,6 +14,17 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_named_displacement_constraint_3d(self):
+        path = ROOT / "cases/elasticity-named-displacement-constraint-3d.json"
+        case = json.loads(path.read_text())
+        resolved = load_case(path)
+        self.assertEqual(resolved["displacement_constraint_3d"]["load_case"], "offset")
+        for value in (None, "missing"):
+            with self.subTest(value=value):
+                case["constraints"][0]["load_case"] = value
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(case))
+
     def test_elasticity_oc_line_search_contract(self):
         path = ROOT / "cases/elasticity-projected-ramp-oc-line-search-32x16.json"
         case = json.loads(path.read_text())
