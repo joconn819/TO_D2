@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.D.5 optimized ladder.** The
+[adaptive design ladder](benchmarks/adaptive-optimized-ladder.md) compares
+centered-patch and uniform optimization on three grids for each 2D physics.
+Independent uniform reanalysis passes to approximately 1e-12 relative.
+Projected updates remain nonzero after the fixed 20-update budget, so
+optimized convergence remains open.
+
 **December 24 handoff — outstanding qualification gates.** The roadmap
 retains four in-progress tasks. The following evidence distinguishes verified
 work from remaining qualification.
