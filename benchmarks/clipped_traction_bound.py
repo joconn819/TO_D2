@@ -7,10 +7,11 @@ from itertools import product
 import sys
 
 import numpy as np
-from scipy.integrate import quad
+from scipy.integrate import quad, quad_vec
 from scipy.sparse.linalg import spsolve
 
 from adaptive_optimized_ladder import ROOT
+from elastic_equilibrated_bound import airy_basis, stress_fields
 from patch_indicator_reference import assemble, operators
 
 sys.path.insert(0, str(ROOT/"realization"))
@@ -126,7 +127,10 @@ def bound(coef, lengths, a, b, zrange=None, traction=-1.):
         inv = np.sum(overlap[:, None, None]/coef, axis=0)
     dx, dy = length/nx, height/ny
     gp, gw = np.polynomial.legendre.leggauss(8)
-    upper, error = 0., 0.
+    basis = airy_basis(2, length, height)
+    m = len(basis)
+    integrals = np.zeros(1+m+m*m)
+    error = 0.
     for ix in range(nx):
         s0, s1 = length-(ix+1)*dx, length-ix*dx
         for iy in range(ny):
@@ -140,24 +144,37 @@ def bound(coef, lengths, a, b, zrange=None, traction=-1.):
                     return 0.
                 cuts = sorted({yl, yh, *(v for edge in (a, b) for sign in (-1, 1)
                                         if yl < (v := edge+sign*c*s) < yh)})
-                total = 0.
+                total = np.zeros(1+m+m*m)
                 for lo, hi in zip(cuts, cuts[1:]):
                     y = (lo+hi)/2 + (hi-lo)*gp/2
                     sigma = stress(s, y, a, b, c, traction, dim)
+                    _, columns = stress_fields(np.full_like(y, 1-s/length),
+                        y/height, length, height, basis, dim)
+                    qweight = gw*(hi-lo)/2
                     energy = np.einsum("bi,ij,bj->b", sigma, inverse, sigma)
-                    total += float(gw @ energy)*(hi-lo)/2
+                    cross = np.einsum("b,bsi,st,bt->i", qweight, columns, inverse, sigma)
+                    gram = np.einsum("b,bsi,st,btj->ij", qweight, columns, inverse, columns)
+                    total += np.concatenate(([qweight @ energy], cross, gram.ravel()))
                 return total*weight
 
             cuts = sorted({max(0., s0), s1, *((y-edge)/(sign*c)
                           for y in (yl, yh) for edge in (a, b) for sign in (-1, 1)
                           if max(0., s0) < (y-edge)/(sign*c) < s1)})
             for lo, hi in zip(cuts, cuts[1:]):
-                value, estimate = quad(integrate_y, lo, hi, epsabs=1e-10, epsrel=1e-10)
-                upper += value
+                value, estimate = quad_vec(integrate_y, lo, hi, epsabs=1e-10, epsrel=1e-10)
+                integrals += value
                 error += estimate
+    baseline = float(integrals[0])
+    linear = integrals[1:1+m]
+    gram = integrals[1+m:].reshape(m, m)
+    correction = np.linalg.solve(gram, -linear)
+    upper = float(baseline+2*linear @ correction+correction @ gram @ correction)
     if upper < lower-1e-8*max(1., lower) or error > 1e-6*max(1., upper):
         raise ValueError("complementary bracket or integration accuracy failed")
-    return dict(compliance_lower=lower, stress_upper=upper, quadrature_error_estimate=error,
+    if upper > baseline+1e-9*max(1., baseline):
+        raise ValueError("Airy correction increased complementary energy")
+    return dict(compliance_lower=lower, stress_upper=upper, base_stress_upper=baseline,
+                quadrature_error_estimate=error,
                 energy_error_upper=upper-lower, residual=residual, resultant=resultant, smoothing_slope=c)
 
 

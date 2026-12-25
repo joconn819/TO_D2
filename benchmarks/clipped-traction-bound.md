@@ -27,7 +27,9 @@ components involving z are zero. Multiplying the in-plane stress by the
 indicator of the loaded z interval preserves equilibrium and normal
 traction across the z interfaces.
 
-The script integrates σ:C⁻¹:σ for the upper compliance bound and solves a
+A degree-two polynomial Airy correction with zero prescribed-face traction
+minimizes the complementary energy within that space. The script integrates
+σ:C⁻¹:σ for the upper compliance bound and solves a
 conforming Q1 problem for the lower bound. It checks stress equilibrium,
 side tractions, resultant, residual and the bracket. Integration uses
 piecewise Gaussian quadrature in y and adaptive quadrature in x.
@@ -36,8 +38,8 @@ The reported quadrature error is a numerical estimate.
 ## Results
 
 The archived 12×6×6 prismatic final density gives a Q1 lower bound
-of 0.23855973, matching the independent archived response. The stress
-upper bound is 16.20917. The bound is very loose and cannot establish
+of 0.23855973, matching the independent archived response. The corrected
+stress upper bound is 4.08128, down from 16.20917 for the base field. The bound is very loose and cannot establish
 mesh convergence or qualify a stress constraint. Improving the stress
 reconstruction remains open.
 
