@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — L-bracket source matching.** The
+[published example crosswalk](benchmarks/rutsch-l-bracket-source-crosswalk.md)
+records the source geometry, boundary data, stress relaxation, filtering
+and optimization settings. Existing bracket results remain adaptations.
+Source-matched qualification remains gated on Stage 2.
+
 **December 24 checkpoint — 3D compression and transverse loads.** The
 [Cartesian traction example](benchmarks/compression-transverse-3d.md)
 selects compression compliance and transverse displacement from separate

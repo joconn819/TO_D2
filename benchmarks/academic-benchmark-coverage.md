@@ -7,6 +7,12 @@ links each input to its comparison report. Run
 `python3 tools/validate_benchmark_suite.py` to check the inputs and schema.
 This validates the index, not the numerical qualification of every case.
 
+## Source matching for the L-shaped stress example
+
+The [source crosswalk](rutsch-l-bracket-source-crosswalk.md) records the
+published geometry, load, material, constraints and comparison values.
+The existing bracket runs remain adaptations.
+
 ## Base case coverage
 
 | Planned case | Current input or evidence | Current classification | Main gap before counting it |
