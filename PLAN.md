@@ -1,5 +1,36 @@
 # TO_D2 development plan
 
+**December 24 handoff — outstanding qualification gates.** The roadmap
+retains four in-progress tasks. The following evidence distinguishes verified
+work from remaining qualification.
+
+- **2.C.3** — All 164 declared scientific pairs are covered on each large
+  grid. The [gate audit](benchmarks/c3-gate-audit.md) records the stopped
+  2D optimization runs, the 60-update high-cost 3D elasticity cap and the
+  3,000-iteration plain-CG failure. Preserve the existing stops. Further
+  convergence claims require a separately authorized budget or a justified
+  algorithmic change with new evidence.
+- **2.D.3** — Fixed-density Q1/Q2 ladders and independent optimized-field
+  checks are archived. The third prismatic optimization reaches its
+  100-update cap with change 0.04676. Larger Q2 runs exceed the measured
+  [resource envelopes](benchmarks/3d-q2-32cube-refinement.md). No mesh or
+  topology convergence certificate has been established.
+- **2.D.5** — Native bounded h/hp selectors and the
+  [multilevel reference](benchmarks/adaptive-multilevel-reference.md) pass
+  discrete checks. The reference eventually reaches uniform resolution.
+  General continuum bounds and convergence of adaptive optimized designs
+  remain unestablished. The [patch bounds](benchmarks/local-patch-indicator.md)
+  cover nested discrete errors only.
+- **8.A.2** — The independently checked cantilevers and heat cases remain
+  adaptations. Source-matched qualification depends on the 2.C/2.D gates.
+  The [separate-load example](benchmarks/scoped-compression-transverse.md)
+  verifies independent constraints on generated 2D plane-strain cantilevers.
+  Its final displacement bound is inactive and its run is iteration-limited.
+
+The [192×192 cut-elasticity preflight](benchmarks/cut-elasticity-192-preflight.md)
+also exceeds the existing 12,000-DoF guard. Do not launch that solve or restart
+the stopped diagnostics without new evidence supporting a revised envelope.
+
 **December 24 checkpoint — scoped constraint literature.** The
 [separate-load report](benchmarks/scoped-compression-transverse.md) links
 Rutsch, Fina and Freitag (2025) and records the differences in objective,
