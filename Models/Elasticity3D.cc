@@ -815,7 +815,7 @@ namespace topd2
 
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(n_cells);
-      if (objective && objective->constraint)
+      if ((objective && objective->constraint) || stress_constraint)
         evaluation.compliance_sensitivities.resize(n_cells);
       Vector<double> local_solution(dofs_per_cell);
       Vector<double> local_product(dofs_per_cell);
@@ -847,7 +847,7 @@ namespace topd2
               material_scale(design_index) * material_stiffness_derivative(
                 rho, young_modulus, young_modulus*void_fraction, penalty,
                 ramp_parameter, material_interpolation);
-          if (objective && objective->constraint)
+          if ((objective && objective->constraint) || stress_constraint)
             evaluation.compliance_sensitivities[design_index] = factor * compliance_energy;
         }
       return evaluation;
@@ -1368,6 +1368,9 @@ namespace topd2
             const bool selected_response = objective &&
               (objective->load_case.empty() || objective->load_case == load_case.name);
             const auto *state_objective = selected_response ? objective : nullptr;
+            const auto *state_stress_spec = stress_constraint &&
+              stress_constraint->load_case == load_case.name ? stress_constraint : nullptr;
+            const bool shared_stress_state = state_stress_spec && !state_objective;
             const auto state = evaluate_cantilever_3d(
               nx, ny, nz, young_modulus, poisson_ratio,
               load_case.vertical_traction, current_penalty, void_fraction,
@@ -1376,7 +1379,8 @@ namespace topd2
               polynomial_degree, role_mapping.material_scales,
               role_mapping.poisson_ratios,
               load_case.body_force ? &*load_case.body_force : nullptr, state_objective, domain,
-              load_case.traction_vector ? &*load_case.traction_vector : nullptr);
+              load_case.traction_vector ? &*load_case.traction_vector : nullptr,
+              shared_stress_state ? state_stress_spec : nullptr);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
@@ -1393,7 +1397,7 @@ namespace topd2
             for (std::size_t i = 0; i < n_cells; ++i)
               {
                 aggregate_sensitivities[i] += objective_weight *
-                  (selected_response && objective->constraint ?
+                  ((selected_response && objective->constraint) || shared_stress_state ?
                      state.compliance_sensitivities[i] : state.sensitivities[i]) /
                   (objective && !objective->constraint ? objective->scale : 1.0);
                 if (selected_response && objective->constraint)
@@ -1402,7 +1406,13 @@ namespace topd2
             ElasticityLoadCaseResponse response{load_case.name, load_case.weight, state.compliance};
             if (selected_response && objective->constraint)
               response.displacement = state.displacement;
-            if (stress_constraint && stress_constraint->load_case == load_case.name)
+            if (shared_stress_state)
+              {
+                state_stress = state.stress;
+                stress_sensitivities = state.sensitivities;
+                response.ks_stress = state_stress;
+              }
+            else if (state_stress_spec)
               {
                 const auto stress_state = evaluate_cantilever_3d(
                   nx, ny, nz, young_modulus, poisson_ratio, load_case.vertical_traction,

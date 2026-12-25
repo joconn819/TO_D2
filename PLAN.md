@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — separate 3D load states.** The stress
+adjoint now shares the compression state while the transverse displacement
+state remains independent. The 20-update example uses 42 instead of 63
+state solves. Serial results match the archive and both backends pass
+independent response checks. See the [3D scoped constraints](benchmarks/scoped-stress-displacement-3d.md#shared-stress-state).
+
 **December 25 checkpoint — 2.D.5 local spline bounds.** Sparse
 assembly reproduces the 16-span result and extends the fixed-field
 clipped-load stress reconstruction to 32 spans. The numerical upper

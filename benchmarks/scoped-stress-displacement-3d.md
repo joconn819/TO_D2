@@ -60,3 +60,16 @@ Repeat with `cuda` and `build/repo-cuda` for CUDA. The seed can be
 regenerated from the base run using `benchmarks/make_scoped_3d_seed.py`.
 These linear-elastic constraints cover the selected cell centers and point.
 Compression buckling and continuum peak stress are outside this model.
+
+## Shared stress state
+
+The 3D optimizer now reuses the compression state when evaluating its stress
+adjoint. The transverse state remains independent. When two response
+adjoints select the same state, the existing separate evaluation remains
+available. The 20-update example now requires 42 state solves instead of 63.
+Serial histories and designs match the archived results exactly. The CUDA
+maximum raw-design difference is 4.71e−11. Independent sparse reassembly
+also passes for the tight example on both backends. No speedup is claimed
+from these solve counts alone.
+
+[Comparison and independent checks](../docs/assets/data/shared-stress-states-20261225/)
