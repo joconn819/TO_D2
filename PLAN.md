@@ -12,10 +12,13 @@ tasks are 2.C.3 and 8.A.2.
   the failed paths. Preserve the existing run stops.
 - **8.A.2** retains the [source-grid bracket](benchmarks/rutsch-l-bracket-source-crosswalk.md)
   padding assumption and unqualified optimization stationarity.
-  The best corrected feasible descent reaches volume 0.28592 with
-  stationarity 0.8354. Reciprocal and augmented-Lagrangian screens
-  also miss stationarity. The source matching and optimization gates
-  remain open. The [academic crosswalk](benchmarks/academic-benchmark-coverage.md)
+  The corrected feasible descent reaches volume 0.28592 with stationarity
+  0.8354. The scaled combined screen reaches 0.28388 with stationarity
+  0.9105. The stress-only screen reaches 0.27972 with stationarity 0.7275,
+  versus the published volume 0.206. The source padding convention remains
+  unverified and none of these bounded runs qualifies stationarity. Preserve
+  the 100-evaluation screens. Further qualification requires a validated
+  optimization method within the budget and evidence for the padding rule. The [academic crosswalk](benchmarks/academic-benchmark-coverage.md)
   records the other case-specific gaps.
 
 The serialized CPU and CUDA-enabled builds pass. Targeted adaptive and
