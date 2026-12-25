@@ -1,0 +1,30 @@
+{
+  "grid": [
+    20,
+    20
+  ],
+  "active_cells": 256,
+  "active_area": 0.64,
+  "young_modulus": 100000.0,
+  "poisson_ratio": 0.3,
+  "plane_stress": true,
+  "load_segment": [
+    0.95,
+    1.0
+  ],
+  "load_height": 0.4,
+  "vertical_resultant": -1.0,
+  "independent_compliance": 0.0010882722456017602,
+  "independent_residual": 5.835600264878877e-13,
+  "support_reaction_xy": [
+    1.832478613295052e-12,
+    1.0000000000020848
+  ],
+  "relative_native_gap": 3.056888076002906e-12,
+  "native": {
+    "dofs": 594,
+    "compliance": 0.0010882722455984335,
+    "applied_vertical_force": -1.0000000000000009,
+    "relative_solve_residual": 3.5044677710177833e-13
+  }
+}

@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 8.A.2 source setup.** The
+[Rutsch L-bracket fixed-field check](benchmarks/rutsch-l-bracket-source-crosswalk.md#fixed-field-setup-check)
+matches the specified geometry, resultant and plane-stress material at
+20×20. Native and independent compliance agree within 3.1e−12 relative.
+Source-matched constrained volume optimization remains open.
+
 **December 24 checkpoint — 2.D.5 nested clipped-load bound.** The
 [48×24×24 primal refinement](benchmarks/clipped-traction-bound.md#further-nested-primal-refinement)
 raises the frozen-field lower bound to 0.25240705. The 0.70113798 stress

@@ -23,3 +23,26 @@ tests. The next source-matching work is to verify boundary integration,
 implement the source stress relaxation and nodal constraints, then compare
 volume and utilization under the stated projection and padding rules.
 Qualification remains subject to the Stage 2 gates.
+
+## Fixed-field setup check
+
+A 20×20 coarse geometry check now uses the source's 40% legs, top clamp,
+0.05 m inner-edge segment, −1 N resultant, plane-stress E=100,000 and
+ν=0.3. The independent Q1 assembly and native Gmsh reference give
+compliance 0.00108827224560 with relative difference 3.06e−12. The native
+reference accepts traction intensity, so the check supplies −20 N/m over
+the 0.05 m segment. Both free residual and vertical force balance pass.
+
+This verifies the stated geometric and elastic setup for a uniform solid
+field. It does not implement the source's local stress relaxation, nodal
+displacement constraints, padding, volume objective or augmented Lagrangian.
+The source optimization comparison remains open.
+
+[Setup audit](../docs/assets/data/rutsch-source-setup-20261224/rutsch-source-check.json)
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/rutsch_l_bracket_setup.py \
+  --executable build/repo-serial/projection-bin/topd2 --output /tmp/rutsch-setup.json
+```
