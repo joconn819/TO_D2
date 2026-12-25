@@ -1,0 +1,18 @@
+{
+  "grid": [
+    48,
+    24,
+    24
+  ],
+  "updates": 30,
+  "stop_reason": "change_tolerance",
+  "objective": 0.24644402005240407,
+  "relative_objective_gap": 5.5788706987414116e-14,
+  "volume": 0.40000000000000147,
+  "projected_stationarity": 1.3091290149952473e-05,
+  "multiplier": 8074.684569517807,
+  "complementarity": 1.1654110943363383e-11,
+  "last_change": 0.005594815141492404,
+  "reference_free_residual": 9.599028669454534e-11,
+  "directional_relative_gap": 3.6798166120185806e-08
+}

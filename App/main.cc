@@ -4942,10 +4942,16 @@ int main(int argc, char **argv)
       const bool spectral_gradient = options.count("--spectral-gradient") != 0;
       if (spectral_gradient && required(options, "--spectral-gradient") != "true")
         throw std::invalid_argument("--spectral-gradient requires true");
+      if ((spectral_density_metric && (!spectral_gradient || dimension == 3)) ||
+          (spectral_quasi_newton && !spectral_gradient))
+        throw std::invalid_argument("invalid spectral search options");
       const bool oc_line_search = options.count("--oc-line-search") != 0;
       if (oc_line_search &&
           (required(options, "--oc-line-search") != "true" ||
-           dimension != 2 || formulation != topd2::OptimizationFormulation::nand ||
+           (dimension != 2 && !(dimension == 3 && physics == "elasticity" &&
+                                 benchmark == "cantilever" && spectral_gradient &&
+                                 !spectral_density_metric)) ||
+           formulation != topd2::OptimizationFormulation::nand ||
            optimizer != topd2::OptimizerType::optimality_criteria ||
            !((physics == "heat" &&
               (benchmark == "volume_to_sink" || benchmark == "uniform_square_center_sink") &&
@@ -4955,7 +4961,9 @@ int main(int argc, char **argv)
            options.count("--checkpoint-file") ||
            options.count("--resume-from") || options.count("--fixed-density-reference")))
         throw std::invalid_argument(
-          "--oc-line-search true requires 2D compliance OC optimization without checkpointing");
+          "--oc-line-search true requires supported compliance OC optimization without checkpointing");
+      if (spectral_gradient && !oc_line_search)
+        throw std::invalid_argument("--spectral-gradient requires --oc-line-search");
       if (formulation == topd2::OptimizationFormulation::sand)
         {
           const auto design_filter = options.find("--design-filter");
@@ -5390,6 +5398,9 @@ int main(int argc, char **argv)
           else if (dimension == 3)
             {
               const auto initial_design = read_initial_design(options);
+              if (spectral_gradient && (displacement_objective_3d || stress_constraint_3d ||
+                                        !elasticity_load_cases_3d.empty()))
+                throw std::invalid_argument("3D spectral search requires a single unconstrained compliance state");
               if (!initial_design.empty() &&
                   (formulation != topd2::OptimizationFormulation::nand ||
                    benchmark != "cantilever" ||
@@ -5468,7 +5479,7 @@ int main(int argc, char **argv)
                 elasticity_load_cases_3d,
                 polynomial_degree, selected_on_the_fly_filter(options),
                 design_regions_3d,
-                initial_design, geometry_3d);
+                initial_design, geometry_3d, spectral_gradient, spectral_quasi_newton);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(

@@ -43,6 +43,48 @@ load resultant remains −0.04. All linear residuals are below 1e−8.
 The fine design has not reached the change tolerance, so these differences
 do not establish optimized mesh convergence.
 
+## Quasi-Newton optimized ladder
+
+The fixed two-field OC path now supports a projected limited-memory
+quasi-Newton proposal and Armijo search in 3D. The stopping gate checks
+both design change and projected KKT stationarity. The independent Q1
+checker reconstructs the physical filter from the exported raw design,
+assembles the state and gradient, and fits the volume multiplier.
+
+| Grid and start | Updates | Compliance | Projected stationarity | Stop |
+| --- | ---: | ---: | ---: | --- |
+| 12×6×6, uniform | 28 | 0.238384 | 0.000386 | Tolerance |
+| 24×12×12, uniform | 41 | 0.244608 | 0.000119 | Tolerance |
+| 48×24×24, uniform | 100 | 0.246538 | 0.015288 | Iteration limit |
+| 48×24×24, prolonged 24-grid | 30 | 0.246444 | 0.0000131 | Tolerance |
+
+The warm seed uses piecewise-constant prolongation of the raw design and
+a bounded scalar shift to restore filtered volume. The warm fine result
+has maximum change 0.00559. Independent objective differences are below
+6e−14 and the reference free residuals are below 1e−10. Both 12 and 24
+grids pass on Serial and CUDA. The two successive compliance changes
+are 2.61% and 0.751%, using the warm fine result for the latter.
+The restricted-density mean absolute differences are 0.02896 and
+0.00640. This is evidence of decreasing differences across three
+discrete designs. It does not certify continuum or global optimality.
+The cold fine run missed the stationarity gate despite its small change.
+
+[Run fields, histories and audits](../docs/assets/data/prismatic-quasi-newton-20261225/)
+· [Warm comparison](../docs/assets/data/prismatic-quasi-newton-20261225/comparison-warm.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+$PY benchmarks/make_prismatic_warm_seed.py \
+  --case cases/prismatic-cantilever-3d-48-quasi-newton.json \
+  --coarse-design /tmp/prism24/prismatic-cantilever-3d-24-quasi-newton.design.csv \
+  --output /tmp/prism-seed.json
+$PY benchmarks/check_prismatic_quasi_newton.py /tmp/prism48 \
+  --case cases/prismatic-cantilever-3d-48-quasi-newton-warm.json \
+  --output /tmp/prism48-audit.json
+```
+
 ```sh
 ulimit -v 4194304
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 DEAL_II_NUM_THREADS=1

@@ -113,6 +113,19 @@ class CaseConfigTests(unittest.TestCase):
                     with self.assertRaisesRegex(CaseConfigError, "spectral"):
                         load_case(self.write_case(changed))
 
+    def test_3d_quasi_newton_search_contract(self):
+        path = ROOT / "cases/prismatic-cantilever-3d-24-quasi-newton.json"
+        case = json.loads(path.read_text())
+        self.assertTrue(load_case(path)["optimization"]["spectral_quasi_newton"])
+        for field, value in (("spectral_gradient", False), ("oc_line_search", False),
+                             ("spectral_density_metric", True),
+                             ("design_filter", "three_field_projected")):
+            with self.subTest(field=field):
+                changed = json.loads(json.dumps(case))
+                changed["optimization"][field] = value
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(changed))
+
     def test_design_dependent_heat_source_contract(self):
         path = ROOT / "cases/heat-burger-dirker-meyer-20.json"
         case = json.loads(path.read_text())

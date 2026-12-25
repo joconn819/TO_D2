@@ -1,0 +1,40 @@
+{
+  "coarse": {
+    "grid": [
+      24,
+      12,
+      12
+    ],
+    "updates": 41,
+    "stop_reason": "change_tolerance",
+    "objective": 0.24460811699307267,
+    "relative_objective_gap": 1.1074474670635936e-14,
+    "volume": 0.39999999999999936,
+    "projected_stationarity": 0.00011901370902117625,
+    "multiplier": 1058.7937598736803,
+    "complementarity": 7.052983263247194e-13,
+    "last_change": 0.004284942825027116,
+    "reference_free_residual": 9.760311978596947e-11
+  },
+  "fine": {
+    "grid": [
+      48,
+      24,
+      24
+    ],
+    "updates": 30,
+    "stop_reason": "change_tolerance",
+    "objective": 0.24644402005240407,
+    "relative_objective_gap": 5.5788706987414116e-14,
+    "volume": 0.40000000000000147,
+    "projected_stationarity": 1.3091290149952473e-05,
+    "multiplier": 8074.684569517807,
+    "complementarity": 1.1654110943363383e-11,
+    "last_change": 0.005594815141492404,
+    "reference_free_residual": 9.599028669454534e-11
+  },
+  "relative_objective_change": 0.007505487070093464,
+  "mean_absolute_density_difference": 0.006401838683485848,
+  "threshold_agreement": 0.9976851851851852,
+  "qualification": "Two matched discrete rungs; further refinement is needed for mesh convergence."
+}

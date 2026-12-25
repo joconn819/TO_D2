@@ -290,6 +290,17 @@ Scaling the SLSQP objective by 200 and restarting from that field
 returned the same best feasible design after 59 iterations and 138
 evaluations. The stationarity estimate did not improve.
 
+Two further bounded experiments start from the warm 300-limit field.
+The [restoration experiment](rutsch_restored_volume.py) reserves evaluations
+for interpolation toward a verified feasible solid anchor. It exhausted
+its optimization budget after 29 iterations and retained the seed.
+The [projected direction experiment](rutsch_feasible_direction.py) solves
+a two-multiplier linearized subproblem and backtracks against both nonlinear
+constraints. It accepted 44 steps within 200 evaluations and reduced volume
+to 0.63398. Independent reassembly confirms feasibility, but the projected
+stationarity estimate is 0.6765 and complementarity is 0.0252. It has not
+established an optimum.
+
 [3D fields and audits](../docs/assets/data/rutsch-separate-volume-20261225/)
 
 ```sh

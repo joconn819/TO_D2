@@ -1,5 +1,20 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.3 prismatic optimized ladder.** The
+[3D quasi-Newton ladder](benchmarks/prismatic-cantilever-3d.md#quasi-newton-optimized-ladder)
+passes independent Q1 response and stationarity checks on 12×6×6,
+24×12×12 and the warm-started 48×24×24 grid. Successive compliance
+differences decrease from 2.61% to 0.751%. The cold fine run still
+misses stationarity at 100 updates. General mesh convergence remains open.
+
+**December 25 checkpoint — 8.A.2 feasible direction.** A
+[bounded projected direction experiment](benchmarks/rutsch-l-bracket-source-crosswalk.md#extruded-3d-separate-load-pilot)
+reduces the feasible 20×20×2 bracket volume to 0.63398. It stops at
+200 evaluations with stationarity 0.6765 and complementarity 0.0252.
+The [restoration experiment](benchmarks/rutsch_restored_volume.py) retained
+its seed. Source matching and convergence remain open.
+
+
 **December 25 checkpoint — 8.A.2 separate-load bracket pilot.** The
 [bounded two-state pilot](benchmarks/rutsch-l-bracket-source-crosswalk.md#separate-stress-and-displacement-load-pilot)
 uses vertical stress and horizontal displacement loads. The warm 40²
@@ -29,17 +44,18 @@ run stops and resource caps.
   search excludes response constraints and continuations. Qualifying
   those stacks requires a validated algorithm change or an authorized
   change to the corresponding budgets.
-- **2.D.3** The 48×24×24 prismatic optimization reached its 100-update
-  cap with change 0.04676. Fixed-field Q2 measurements do not certify
-  optimized mesh convergence. A further optimized rung needs a justified
-  method and a resource envelope within the existing limits.
+- **2.D.3** The cold 48×24×24 quasi-Newton run reached its 100-update cap with
+  stationarity 0.01529. A prolonged 24-grid seed passes the fine-grid
+  combined gate at update 30. Three discrete rungs show decreasing
+  response differences. General optimized mesh convergence remains open.
 - **2.D.5** The adaptive checks certify comparisons against finite uniform
   references. The available continuum bounds cover restricted loads and
   fields. General clipped-load bounds and adaptive optimized convergence
   remain unproved.
 - **8.A.2** The separate-load 3D bracket meets its two KS bounds, but its
-  projected stationarity residual is 0.594. A scaled-objective restart
-  returned the same feasible field. Source padding, exact stiffness and
+  initial projected stationarity residual is 0.594. Feasible direction
+  reduced volume to 0.63398 but reached its evaluation cap with residual
+  0.6765. A scaled-objective restart returned the same feasible field. Source padding, exact stiffness and
   source-matched convergence remain unqualified. The bounded pilot is
   documented in the [crosswalk](benchmarks/rutsch-l-bracket-source-crosswalk.md).
 

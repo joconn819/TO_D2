@@ -167,7 +167,7 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
 
 def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
           maximum_iterations: int = 3000, material_scales=None, solid_mask=None,
-          material_poisson=None, point=None) -> dict:
+          material_poisson=None, point=None, return_gradient=False) -> dict:
     """Solve one 3D Q1 NAND state with independent sparse assembly and CG."""
     mesh = case["mesh"]
     nx, ny, nz = int(mesh["nx"]), int(mesh["ny"]), int(mesh["nz"])
@@ -301,6 +301,20 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
             node = (k * (ny+1) + j) * (nx+1) + i
             displacement += weight * solution[3*node:3*node+3]
         point_result["point_displacement"] = displacement.tolist()
+    gradient_result = {}
+    if return_gradient:
+        if material_scales is not None or solid_mask is not None or material_poisson is not None:
+            raise ValueError("gradient reference requires uniform material parameters")
+        kk, jj, ii = np.indices((nz, ny, nx), dtype=np.int64)
+        origins = np.stack((ii.ravel(), jj.ravel(), kk.ravel()), axis=1)
+        nodes = origins[:, None, :] + _CORNERS[None, :, :]
+        node_ids = (nodes[:, :, 2]*(ny+1)+nodes[:, :, 1])*(nx+1)+nodes[:, :, 0]
+        dofs = (3*node_ids[:, :, None]+np.arange(3)).reshape(-1, 24)
+        local = solution[dofs]
+        energy = np.einsum("ci,ij,cj->c", local, element, local)
+        gradient_result["physical_gradient"] = (
+            -young*(1.-floor)*penalty*density.ravel()**(penalty-1)*energy
+        ).reshape(density.shape)
     return {
         "compliance": float(rhs @ solution),
         "global_dofs": size,
@@ -315,6 +329,7 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
         "relative_moment_imbalance": moment_imbalance,
         **point_result,
         **load_metrics,
+        **gradient_result,
     }
 
 
