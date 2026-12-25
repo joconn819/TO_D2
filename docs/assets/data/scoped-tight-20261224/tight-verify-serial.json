@@ -1,0 +1,50 @@
+{
+  "phases": {
+    "initial": {
+      "aggregate": {
+        "compliance": 4.332535941509042,
+        "displacement_magnitude": 158.0756252990185,
+        "ks_maximum_von_mises_stress": 1.080000006663962
+      },
+      "isolated": {
+        "compression": {
+          "compliance": 4.332535941509042,
+          "ks_maximum_von_mises_stress": 1.080000006663962
+        },
+        "transverse": {
+          "compliance": 78.78076373938387,
+          "displacement_magnitude": 158.0756252990185
+        }
+      }
+    },
+    "final": {
+      "aggregate": {
+        "compliance": 4.346544914576375,
+        "displacement_magnitude": 149.9999354939481,
+        "ks_maximum_von_mises_stress": 1.0799999155911701
+      },
+      "isolated": {
+        "compression": {
+          "compliance": 4.346544914576375,
+          "ks_maximum_von_mises_stress": 1.0799999155911701
+        },
+        "transverse": {
+          "compliance": 74.81050971872132,
+          "displacement_magnitude": 149.9999354939481
+        }
+      }
+    }
+  },
+  "max_relative_error": 4.055967613771965e-08,
+  "residuals": {
+    "displacement_magnitude": -4.3004034599410565e-07,
+    "ks_maximum_von_mises_stress": -7.815632400524444e-08,
+    "volume": -7.110647859409625e-08
+  },
+  "positive_residual_counts": {
+    "displacement_magnitude": 19,
+    "ks_maximum_von_mises_stress": 5
+  },
+  "solves": 324,
+  "iterations": 80
+}

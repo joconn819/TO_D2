@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — both scoped constraints active.** A
+[warm-started compression/transverse example](benchmarks/scoped-compression-transverse.md)
+finishes with both constraints active on Serial and CUDA. The fixed-budget
+run remains iteration-limited.
+
 **December 24 checkpoint — nested clipped-load primal bound.** The
 [fixed-density ladder](benchmarks/clipped-traction-bound.md) raises the
 lower bound to 0.24830 on 24×12×12. The 0.70114 upper bound remains loose.

@@ -66,3 +66,37 @@ build/reference-venv/bin/python benchmarks/check_scoped_compression.py /tmp/scop
 [Serial checks](../docs/assets/data/scoped-compression-20261224/serial-checks.json)
 · [CUDA checks](../docs/assets/data/scoped-compression-20261224/cuda-checks.json)
 · [Backend comparison](../docs/assets/data/scoped-compression-20261224/parity.json)
+
+## Both constraints active
+
+The [tightened case](../cases/elasticity-compression-transverse-tight-2d.json)
+starts from the exported design of the 80-update example above. The
+[archived seed](../cases/initial-designs/compression-transverse-80.json)
+is regenerated and checked by the verification script. Starting from a
+uniform field with a displacement limit of 150 made the initial MMA move
+infeasible. The warm start allows the tighter limit to be approached within
+the move bounds.
+
+With 80 additional updates, compression compliance changes from 4.33254
+to 4.34655. The compression KS stress finishes at 1.08000 against 1.08,
+and transverse displacement finishes at 149.99994 against 150. Volume is
+0.400000. Both response constraints are active to the stated numerical
+tolerance. Intermediate nonlinear residuals can be positive. The run reaches
+its update limit and provides no stationarity or mesh-convergence certificate.
+
+Independent Q1 checks have maximum relative error below 4.5e−8 on both
+backends. Each evaluation records two state solves and two scoped adjoints.
+The maximum exported density difference is 2.98e−8.
+
+[Serial checks](../docs/assets/data/scoped-tight-20261224/tight-verify-serial.json)
+· [CUDA checks](../docs/assets/data/scoped-tight-20261224/tight-verify-cuda.json)
+· [Backend comparison](../docs/assets/data/scoped-tight-20261224/tight-verify-parity.json)
+· [Final field and histories](../docs/assets/data/scoped-tight-20261224/elasticity-compression-transverse-tight-2d.optimization.json)
+
+```bash
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+$PY benchmarks/check_scoped_tight.py /tmp/tight-serial --run serial
+$PY benchmarks/check_scoped_tight.py /tmp/tight-cuda --run cuda
+$PY benchmarks/check_scoped_tight.py /tmp/tight-serial --compare /tmp/tight-cuda
+```

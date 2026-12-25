@@ -1,0 +1,10 @@
+{
+  "elasticity-compression-transverse-tight-2d": {
+    "compliance": 5.786864802546238e-09,
+    "volume_fraction": 1.5022744159765011e-10,
+    "max_design_change": 5.1386775667960904e-08,
+    "value": 2.459748605651684e-09,
+    "normalized_residual": 2.4651249457517677e-09,
+    "density_max_difference": 2.9802322387695312e-08
+  }
+}

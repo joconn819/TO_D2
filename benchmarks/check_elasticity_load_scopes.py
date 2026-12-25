@@ -130,8 +130,13 @@ def check(case, directory, first=False, violation=False, response_fn=responses):
             raise ValueError(f"response mismatch {native} vs {ref}")
         gaps.append(error)
 
+    initial = np.full_like(density, case["optimization"]["volume_fraction"])
+    if case["optimization"].get("initial_design_file"):
+        seed = json.loads(prefix.with_suffix(".initial-design.json").read_text())
+        filt, _ = filter_matrix(case)
+        initial = (filt @ np.asarray(seed["values"])).reshape(density.shape)
     phases = {}
-    for phase, field in [("initial", np.full_like(density, case["optimization"]["volume_fraction"])),
+    for phase, field in [("initial", initial),
                          ("final", density)]:
         agg = response_fn(case, field)
         compare(summary[f"{phase}_objective"], agg["compliance"])
