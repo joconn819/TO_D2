@@ -1,0 +1,242 @@
+{
+  "uniform": [
+    {
+      "free_dofs": 72,
+      "compliance_lower": 0.33203124999999556,
+      "flux_upper": 0.33333333333333337,
+      "straight_flux_upper": 0.33333333333333337,
+      "energy_error_upper": 0.0013020833333378112,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 272,
+      "compliance_lower": 0.33300781249997885,
+      "flux_upper": 0.3333333333333333,
+      "straight_flux_upper": 0.3333333333333333,
+      "energy_error_upper": 0.0003255208333544646,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 1056,
+      "compliance_lower": 0.33325195312492256,
+      "flux_upper": 0.33333333333333337,
+      "straight_flux_upper": 0.33333333333333337,
+      "energy_error_upper": 8.13802084108084e-05,
+      "refinement": 4
+    },
+    {
+      "free_dofs": 4160,
+      "compliance_lower": 0.3333129882809609,
+      "flux_upper": 0.3333333333333333,
+      "straight_flux_upper": 0.3333333333333333,
+      "energy_error_upper": 2.0345052372416905e-05,
+      "refinement": 8
+    }
+  ],
+  "layered": [
+    {
+      "free_dofs": 72,
+      "compliance_lower": 2.9511718749997677,
+      "flux_upper": 2.958333333333333,
+      "straight_flux_upper": 2.958333333333333,
+      "energy_error_upper": 0.007161458333565296,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 272,
+      "compliance_lower": 2.95654296874876,
+      "flux_upper": 2.958333333333333,
+      "straight_flux_upper": 2.958333333333333,
+      "energy_error_upper": 0.0017903645845729343,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 1056,
+      "compliance_lower": 2.9578857421831968,
+      "flux_upper": 2.9583333333333335,
+      "straight_flux_upper": 2.9583333333333335,
+      "energy_error_upper": 0.0004475911501367058,
+      "refinement": 4
+    },
+    {
+      "free_dofs": 4160,
+      "compliance_lower": 2.9582214355298073,
+      "flux_upper": 2.958333333333333,
+      "straight_flux_upper": 2.958333333333333,
+      "energy_error_upper": 0.00011189780352571788,
+      "refinement": 8
+    }
+  ],
+  "inclusion": [
+    {
+      "free_dofs": 72,
+      "compliance_lower": 0.40200568372845025,
+      "flux_upper": 0.41590416910748673,
+      "straight_flux_upper": 0.9227430555555556,
+      "energy_error_upper": 0.013898485379036485,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 272,
+      "compliance_lower": 0.40838142591194104,
+      "flux_upper": 0.4130677544243352,
+      "straight_flux_upper": 0.9227430555555556,
+      "energy_error_upper": 0.0046863285123941445,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 1056,
+      "compliance_lower": 0.41032981415071873,
+      "flux_upper": 0.41199094074921805,
+      "straight_flux_upper": 0.9227430555555556,
+      "energy_error_upper": 0.0016611265984993184,
+      "refinement": 4
+    },
+    {
+      "free_dofs": 4160,
+      "compliance_lower": 0.4109461152622772,
+      "flux_upper": 0.4115919651747325,
+      "straight_flux_upper": 0.9227430555555556,
+      "energy_error_upper": 0.0006458499124553096,
+      "refinement": 8
+    }
+  ],
+  "optimized_density": [
+    {
+      "free_dofs": 72,
+      "compliance_lower": 3.1194849992451665,
+      "flux_upper": 3.168961061792745,
+      "straight_flux_upper": 3.1701765679064033,
+      "energy_error_upper": 0.049476062547578525,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 272,
+      "compliance_lower": 3.1560540830083443,
+      "flux_upper": 3.168879876406678,
+      "straight_flux_upper": 3.1701765679064033,
+      "energy_error_upper": 0.012825793398333563,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 1056,
+      "compliance_lower": 3.1651980201442655,
+      "flux_upper": 3.1688560470530014,
+      "straight_flux_upper": 3.1701765679064033,
+      "energy_error_upper": 0.0036580269087358452,
+      "refinement": 4
+    },
+    {
+      "free_dofs": 4160,
+      "compliance_lower": 3.1674842725855092,
+      "flux_upper": 3.1688493274976226,
+      "straight_flux_upper": 3.170176567906404,
+      "energy_error_upper": 0.0013650549121133615,
+      "refinement": 8
+    }
+  ],
+  "3d_uniform": [
+    {
+      "free_dofs": 100,
+      "compliance_lower": 0.3281249999999998,
+      "flux_upper": 0.33333333333333337,
+      "straight_flux_upper": 0.33333333333333337,
+      "energy_error_upper": 0.005208333333333592,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 648,
+      "compliance_lower": 0.33203124999999756,
+      "flux_upper": 0.3333333333333333,
+      "straight_flux_upper": 0.3333333333333333,
+      "energy_error_upper": 0.0013020833333357573,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 4624,
+      "compliance_lower": 0.3330078124999922,
+      "flux_upper": 0.33333333333333326,
+      "straight_flux_upper": 0.33333333333333326,
+      "energy_error_upper": 0.0003255208333410864,
+      "refinement": 4
+    }
+  ],
+  "3d_layered": [
+    {
+      "free_dofs": 100,
+      "compliance_lower": 2.9296874999999734,
+      "flux_upper": 2.958333333333333,
+      "straight_flux_upper": 2.958333333333333,
+      "energy_error_upper": 0.028645833333359683,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 648,
+      "compliance_lower": 2.951171874999869,
+      "flux_upper": 2.9583333333333326,
+      "straight_flux_upper": 2.9583333333333326,
+      "energy_error_upper": 0.0071614583334635995,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 4624,
+      "compliance_lower": 2.956542968749571,
+      "flux_upper": 2.958333333333333,
+      "straight_flux_upper": 2.958333333333333,
+      "energy_error_upper": 0.0017903645837620275,
+      "refinement": 4
+    }
+  ],
+  "3d_inclusion": [
+    {
+      "free_dofs": 100,
+      "compliance_lower": 0.33076507205226974,
+      "flux_upper": 0.3398047748749924,
+      "straight_flux_upper": 0.4070095486111111,
+      "energy_error_upper": 0.00903970282272265,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 648,
+      "compliance_lower": 0.3356147850872073,
+      "flux_upper": 0.33853102150567427,
+      "straight_flux_upper": 0.4070095486111111,
+      "energy_error_upper": 0.0029162364184669443,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 4624,
+      "compliance_lower": 0.33701953121840167,
+      "flux_upper": 0.33794483970776357,
+      "straight_flux_upper": 0.4070095486111111,
+      "energy_error_upper": 0.0009253084893618979,
+      "refinement": 4
+    }
+  ],
+  "3d_optimized_density": [
+    {
+      "free_dofs": 100,
+      "compliance_lower": 3.136630466738246,
+      "flux_upper": 3.3183007939348994,
+      "straight_flux_upper": 3.320502440886335,
+      "energy_error_upper": 0.18167032719665333,
+      "refinement": 1
+    },
+    {
+      "free_dofs": 648,
+      "compliance_lower": 3.2710852349908976,
+      "flux_upper": 3.3174664621997914,
+      "straight_flux_upper": 3.3205024408863353,
+      "energy_error_upper": 0.046381227208893705,
+      "refinement": 2
+    },
+    {
+      "free_dofs": 4624,
+      "compliance_lower": 3.304728953445765,
+      "flux_upper": 3.317165959916424,
+      "straight_flux_upper": 3.3205024408863353,
+      "energy_error_upper": 0.012437006470658929,
+      "refinement": 4
+    }
+  ]
+}

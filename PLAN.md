@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — continuum energy bounds.** The
+[Equilibrated bounds study](benchmarks/equilibrated-continuum-bounds.md)
+brackets fixed-field heat compliance in 2D and 3D with admissible fluxes.
+It also brackets elasticity for a tapered end-shear fixture using
+statically admissible stresses. The bounds do not cover the general
+native clipped-load elasticity problem or prove optimized convergence.
+
 **December 24 checkpoint — 2.D.5 energy-controlled policy.** The
 [adaptive energy policy](benchmarks/adaptive-energy-policy.md) expands
 ranked patches until the selected Q1 solution meets a relative squared
