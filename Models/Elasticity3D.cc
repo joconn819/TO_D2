@@ -101,12 +101,12 @@ namespace topd2
     }
 
     template <typename CellIterator>
-    double add_clipped_vertical_traction_3d(
+    double add_clipped_traction_3d(
       const FiniteElement<3> &finite_element,
       const CellIterator &cell,
       const ClippedFacePatch3D &intersection,
       const QGauss<2> &quadrature,
-      const double vertical_traction,
+      const std::array<double, 3> &traction,
       Vector<double> &cell_rhs)
     {
       const double area = intersection.area();
@@ -142,8 +142,9 @@ namespace topd2
             (z - cell_z_min) / cell_z_extent);
           const double weight = area * quadrature.weight(q);
           for (unsigned int i = 0; i < cell_rhs.size(); ++i)
-            cell_rhs(i) += vertical_traction *
-              finite_element.shape_value_component(i, unit_point, 1) * weight;
+            for (unsigned int c = 0; c < 3; ++c)
+              cell_rhs(i) += traction[c] *
+                finite_element.shape_value_component(i, unit_point, c) * weight;
         }
       return area;
     }
@@ -306,7 +307,8 @@ namespace topd2
       const std::vector<double> &poisson_ratios = {},
       const ElasticityBodyForceGrid3D *body_force = nullptr,
       const DisplacementObjective3D *objective = nullptr,
-      const DomainGeometry3D &domain = {})
+      const DomainGeometry3D &domain = {},
+      const std::array<double, 3> *traction_vector = nullptr)
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -528,13 +530,14 @@ namespace topd2
             }
           for (const auto &face : cell->face_iterators())
             if (face->at_boundary() && face->boundary_id() == 2)
-              integrated_patch_area += add_clipped_vertical_traction_3d(
+              integrated_patch_area += add_clipped_traction_3d(
                 finite_element, cell,
                 clipped_face_patch_3d(cell, domain.position(1, patch_y_min),
                                       domain.position(1, patch_y_max),
                                       domain.position(2, patch_z_min),
                                       domain.position(2, patch_z_max)),
-                face_quadrature, vertical_traction, cell_rhs);
+                face_quadrature, traction_vector ? *traction_vector :
+                  std::array<double, 3>{{0.0, vertical_traction, 0.0}}, cell_rhs);
           if (body_force)
             {
               fe_values.reinit(cell);
@@ -980,6 +983,11 @@ namespace topd2
               !load_case_names.insert(load_case.name).second ||
               !(std::isfinite(load_case.weight) && load_case.weight > 0.0) ||
               !std::isfinite(load_case.vertical_traction) ||
+              (load_case.traction_vector &&
+               (!std::all_of(load_case.traction_vector->begin(), load_case.traction_vector->end(),
+                  [](double value) { return std::isfinite(value); }) ||
+                std::all_of(load_case.traction_vector->begin(), load_case.traction_vector->end(),
+                  [](double value) { return value == 0.0; }))) ||
               !(std::isfinite(patch.center_y) && std::isfinite(patch.center_z) &&
                 std::isfinite(patch.width_y) && std::isfinite(patch.width_z) &&
                 patch.width_y > 0.0 && patch.width_y <= 1.0 &&
@@ -1244,7 +1252,8 @@ namespace topd2
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, role_mapping.material_scales,
               role_mapping.poisson_ratios,
-              load_case.body_force ? &*load_case.body_force : nullptr, state_objective, domain);
+              load_case.body_force ? &*load_case.body_force : nullptr, state_objective, domain,
+              load_case.traction_vector ? &*load_case.traction_vector : nullptr);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
@@ -1598,6 +1607,11 @@ namespace topd2
               !names.insert(load_case.name).second ||
               !(std::isfinite(load_case.weight) && load_case.weight > 0.0) ||
               !std::isfinite(load_case.vertical_traction) ||
+              (load_case.traction_vector &&
+               (!std::all_of(load_case.traction_vector->begin(), load_case.traction_vector->end(),
+                  [](double value) { return std::isfinite(value); }) ||
+                std::all_of(load_case.traction_vector->begin(), load_case.traction_vector->end(),
+                  [](double value) { return value == 0.0; }))) ||
               !(std::isfinite(patch.center_y) && std::isfinite(patch.center_z) &&
                 std::isfinite(patch.width_y) && std::isfinite(patch.width_z) &&
                 patch.width_y > 0.0 && patch.width_y <= 1.0 &&
@@ -1646,7 +1660,9 @@ namespace topd2
             LinearSolverType::sparse_direct, {},
             LinearOperatorRepresentation::assembled,
             MaterialInterpolation::simp, 3.0, load_case.patch,
-            polynomial_degree);
+            polynomial_degree, {}, {},
+            load_case.body_force ? &*load_case.body_force : nullptr, nullptr, {},
+            load_case.traction_vector ? &*load_case.traction_vector : nullptr);
           result.compliance += load_case.weight * state.compliance;
           for (std::size_t i = 0; i < n_cells; ++i)
             aggregate_sensitivity[i] +=
@@ -1919,9 +1935,9 @@ namespace topd2
               const auto intersection = clipped_face_patch_3d(
                 cell, domain.position(1, y_min), domain.position(1, y_max),
                 domain.position(2, z_min), domain.position(2, z_max));
-              const double area = add_clipped_vertical_traction_3d(
+              const double area = add_clipped_traction_3d(
                 finite_element, cell, intersection, face_quadrature,
-                vertical_traction, cell_rhs);
+                {{0.0, vertical_traction, 0.0}}, cell_rhs);
               integrated_patch_area += area;
               applied_vertical_force += vertical_traction * area;
             }

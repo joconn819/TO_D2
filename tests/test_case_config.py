@@ -14,6 +14,20 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_named_vector_traction_3d(self):
+        path = ROOT / "cases/elasticity-compression-transverse-3d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["load"]["cases"][0]["traction_vector"], [-1., 0., 0.])
+        for vector in ([0., 0., 0.], [1., 0.], [1., None, 0.]):
+            with self.subTest(vector=vector):
+                case["load"]["cases"][0]["traction_vector"] = vector
+                with self.assertRaisesRegex(CaseConfigError, "traction_vector"):
+                    load_case(self.write_case(case))
+        case["load"]["cases"][0]["traction_vector"] = [-1., 0., 0.]
+        case["load"]["cases"][0]["vertical_traction"] = -1.
+        with self.assertRaises(CaseConfigError):
+            load_case(self.write_case(case))
+
     def test_named_displacement_constraint_3d(self):
         path = ROOT / "cases/elasticity-named-displacement-constraint-3d.json"
         case = json.loads(path.read_text())

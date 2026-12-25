@@ -89,7 +89,10 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
     y1 = oy + height * (float(patch["center_y"]) + 0.5 * float(patch["width_y"]))
     z0 = oz + depth * (float(patch["center_z"]) - 0.5 * float(patch["width_z"]))
     z1 = oz + depth * (float(patch["center_z"]) + 0.5 * float(patch["width_z"]))
-    traction = float(load["vertical_traction"])
+    traction = np.asarray(load.get("traction_vector",
+                                   [0., load.get("vertical_traction", 0.), 0.]), dtype=float)
+    if traction.shape != (3,) or not np.all(np.isfinite(traction)):
+        raise ValueError("invalid traction vector")
     expected_area = (y1 - y0) * (z1 - z0)
     rhs = np.zeros(3 * (nx + 1) * (ny + 1) * (nz + 1), dtype=np.float64)
     integrated_area = 0.0
@@ -120,17 +123,17 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
                         nz_shape = zeta if corner[2] else 1.0 - zeta
                         i, jj, kk = nx, j + int(corner[1]), k + int(corner[2])
                         node_id = (kk * (ny + 1) + jj) * (nx + 1) + i
-                        rhs[3 * node_id + 1] += traction * ny_shape * nz_shape * weight
+                        rhs[3 * node_id:3 * node_id + 3] += traction * ny_shape * nz_shape * weight
     if not math.isclose(integrated_area, expected_area, rel_tol=1e-12, abs_tol=1e-12):
         raise ValueError(
             f"clipped load area {integrated_area:.16g} != requested {expected_area:.16g}"
         )
-    expected_force = traction * expected_area
-    applied_force = float(np.sum(rhs.reshape(-1, 3), axis=0)[1])
-    if not math.isclose(applied_force, expected_force, rel_tol=1e-12, abs_tol=1e-12):
-        raise ValueError(
-            f"vertical load resultant {applied_force:.16g} != expected {expected_force:.16g}"
-        )
+    expected_vector = traction * expected_area
+    applied_vector = np.sum(rhs.reshape(-1, 3), axis=0)
+    if not np.allclose(applied_vector, expected_vector, rtol=1e-12, atol=1e-12):
+        raise ValueError(f"load resultant {applied_vector} != expected {expected_vector}")
+    expected_force = float(expected_vector[1])
+    applied_force = float(applied_vector[1])
     if "body_force" in load:
         grid = load["body_force"]
         lower, upper = np.asarray(grid["lower"]), np.asarray(grid["upper"])

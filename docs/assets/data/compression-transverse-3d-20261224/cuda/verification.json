@@ -1,0 +1,35 @@
+{
+  "elasticity-compression-transverse-3d": {
+    "max_relative_error": 6.628353814019904e-09,
+    "final_constraint_residual": -0.5284370493631805
+  },
+  "named-3d-first": {
+    "max_relative_error": 2.828135072424947e-09,
+    "final_constraint_residual": 0.07149814411071634
+  },
+  "named-3d-reordered": {
+    "max_relative_error": 2.828140615250307e-09,
+    "final_constraint_residual": 0.0714981441106792,
+    "density_difference": 0.0
+  },
+  "named-3d-reweighted": {
+    "max_relative_error": 2.8283483603447968e-09,
+    "final_constraint_residual": 0.07149814411078079,
+    "density_difference": 0.0
+  },
+  "named-3d-other-constraint": {
+    "max_relative_error": 9.199989244818154e-09,
+    "final_constraint_residual": -0.6054709225003861,
+    "density_difference": 0.18016263842582703
+  },
+  "named-3d-other-objective": {
+    "max_relative_error": 6.720441712543204e-09,
+    "final_constraint_residual": 0.06978126012647363,
+    "density_difference": 0.017549872398376465
+  },
+  "named-3d-relaxed": {
+    "max_relative_error": 9.200000998977815e-09,
+    "final_constraint_residual": -0.9589520325270587,
+    "density_difference": 0.18016263842582703
+  }
+}

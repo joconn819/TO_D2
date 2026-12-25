@@ -1945,11 +1945,17 @@ namespace
         const auto &patch = item.get_child("patch");
         load_cases.push_back({item.get<std::string>("name"),
                               item.get<double>("weight"),
-                              item.get<double>("vertical_traction"),
+                              item.get<double>("vertical_traction", 0.0),
                               {patch.get<double>("center_y"),
                                patch.get<double>("center_z"),
                                patch.get<double>("width_y"),
                                patch.get<double>("width_z")}});
+        if (const auto vector = item.get_child_optional("traction_vector"))
+          {
+            if (item.get_optional<double>("vertical_traction"))
+              throw std::invalid_argument("choose one 3D traction representation");
+            load_cases.back().traction_vector = finite_array<3>(*vector);
+          }
         if (const auto grid = body_force_tree(item))
           {
             topd2::ElasticityBodyForceGrid3D value;

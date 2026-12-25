@@ -4092,9 +4092,12 @@ def load_case(path):
                     "load_aggregation" not in limit for limit in resolved["constraints"])
             )
             for index, load_case in enumerate(load_cases):
-                fields = {"name", "vertical_traction", "patch"} if (
-                    isinstance(load_case, dict) and "vertical_traction" in load_case
-                ) else {"name", "support", "traction"}
+                vector_traction = (resolved["dimension"] == 3 and
+                                   isinstance(load_case, dict) and "traction_vector" in load_case)
+                fields = ({"name", "traction_vector", "patch"} if vector_traction else
+                          {"name", "vertical_traction", "patch"} if (
+                              isinstance(load_case, dict) and "vertical_traction" in load_case
+                          ) else {"name", "support", "traction"})
                 if not named_unweighted:
                     fields.add("weight")
                 if not isinstance(load_case, dict) or set(load_case) != fields:
@@ -4140,8 +4143,12 @@ def load_case(path):
                                               "nonzero pair")
                     total_weight += weight
                     continue
-                traction = load_case["vertical_traction"]
-                if not _finite_number(traction):
+                if vector_traction:
+                    vector = load_case["traction_vector"]
+                    if (not isinstance(vector, list) or len(vector) != 3 or
+                            not all(_finite_number(v) for v in vector) or not any(vector)):
+                        raise CaseConfigError("3D traction_vector must be a finite nonzero triple")
+                elif not _finite_number(load_case["vertical_traction"]):
                     raise CaseConfigError(
                         f"load.cases[{index}].vertical_traction must be finite"
                     )

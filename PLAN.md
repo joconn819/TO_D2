@@ -1,11 +1,17 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 3D compression and transverse loads.** The
+[Cartesian traction example](benchmarks/compression-transverse-3d.md)
+selects compression compliance and transverse displacement from separate
+states on both backends. Independent Q1 checks pass. The final bound is
+inactive and the tight first-step control violates the nonlinear bound.
+3D stress constraints remain open.
+
 **December 24 checkpoint — named 3D displacement.** The
 [3D cantilever](benchmarks/named-displacement-3d.md) selects compliance and
 displacement from separate vertical-traction states. Independent Q1 checks
 and scope controls pass on Serial and CUDA. The tight first-step control
-has a positive nonlinear residual. 3D stress and compression vectors remain
-unsupported on this path.
+has a positive nonlinear residual. 3D stress remains unsupported on this path.
 
 **December 24 checkpoint — scoped constraint stationarity.** The
 [independent finite-difference audit](benchmarks/scoped-compression-transverse.md#independent-stationarity-estimate)

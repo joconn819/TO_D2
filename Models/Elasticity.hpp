@@ -187,6 +187,7 @@ namespace topd2
     double vertical_traction = -1.0;
     ElasticityLoadPatch3D patch;
     std::optional<ElasticityBodyForceGrid3D> body_force;
+    std::optional<std::array<double, 3>> traction_vector;
   };
 
   struct ElasticityPatchResult

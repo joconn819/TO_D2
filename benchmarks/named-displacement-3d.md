@@ -9,8 +9,10 @@ constraint. No load weights are needed for this named selection.
 
 This path supports generated 3D boxes, MMA, fixed SIMP and two-field
 density filtering. It currently accepts one displacement constraint.
-The 3D loads are vertical end-face tractions. Compression vectors, 3D
-stress constraints and L-bracket geometry are outside this path.
+The original example uses vertical end-face tractions. The
+[compression/transverse example](compression-transverse-3d.md) also supports
+Cartesian traction vectors. 3D stress constraints and L-bracket geometry
+remain outside this path.
 
 ## Verification
 
