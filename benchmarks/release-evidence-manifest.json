@@ -260,6 +260,10 @@
       "bytes": 6066,
       "sha256": "fee51666c2187599d12d1713c51e7b896c17143458f7ef0f9672eb94340a43fa"
     },
+    "benchmarks/two-scoped-stresses.md": {
+      "bytes": 2616,
+      "sha256": "2ed122cafbd5dcc243e55e215ef3285bd7f8c7ee3a379a999344b2f0db5fbed0"
+    },
     "cases/beso-cantilever-2d.json": {
       "bytes": 1066,
       "sha256": "c07d015d0e1d560a48342f0486062eaff58254d6ae448b33a52d9ef6d64e8eec"
@@ -295,6 +299,10 @@
     "cases/elasticity-slsqp-pilot.json": {
       "bytes": 291,
       "sha256": "2323e76ee4f5d55d4aaa8563e60f75f2f7f12a6088585c703e5bc07fa87251b1"
+    },
+    "cases/elasticity-two-stress-scoped-2d.json": {
+      "bytes": 1987,
+      "sha256": "0131815c8eb6f2c2b9d8764fc374619d7f0e1e2610a11a13007226b3bff99b81"
     },
     "cases/heat-burger-dirker-meyer-20.json": {
       "bytes": 1406,
@@ -12224,6 +12232,22 @@
       "bytes": 2593,
       "sha256": "72753611b3a781fa689ba7eb12ff2ba28ad0a28e4191af523c40f721e7aebd65"
     },
+    "docs/assets/data/two-scoped-stresses-20261224/cuda-checks.json": {
+      "bytes": 2420,
+      "sha256": "24879f51d2285947e67a5d8e5c7b072617833bb139cf791dd6ab83b1788487ed"
+    },
+    "docs/assets/data/two-scoped-stresses-20261224/elasticity-two-stress-scoped-2d.optimization.json": {
+      "bytes": 1605,
+      "sha256": "ac35bb03c4e45b3d539968a4e3d12280569001cf69b85befd796238c33b1d5ca"
+    },
+    "docs/assets/data/two-scoped-stresses-20261224/elasticity-two-stress-scoped-2d.response-constraints.csv": {
+      "bytes": 19654,
+      "sha256": "638431aa07fc4db4a5532c7283b605b458354db973f927de01eaaa3d2cb26cdc"
+    },
+    "docs/assets/data/two-scoped-stresses-20261224/serial-checks.json": {
+      "bytes": 2424,
+      "sha256": "da799df2c382cc7239bdb182b823f1dcefe7b94e3c59d71fb155b5f0955353f2"
+    },
     "docs/assets/data/two-sink-fine-20261224/connected.profile.json": {
       "bytes": 90186,
       "sha256": "5f21250a452290dc739be182a9f45d6ae403e20e70c415c1a07df4036f090c28"
@@ -12378,5 +12402,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "c2254aa7c6998b3cca48ac519b90509fc17936db6f06b94fa9d8991ff134b603"
+  "spec_sha256": "efe236fb7f81938059304cfe57f348ef7ecaad9b0c0e854edd4ed19f32df60db"
 }

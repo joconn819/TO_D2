@@ -96,6 +96,8 @@ namespace topd2
       double ks_maximum_von_mises_stress = 0.0;
       std::vector<double> ks_von_mises_density_sensitivities;
       LinearSolveDiagnostics ks_von_mises_adjoint_solve;
+      double second_ks_stress = 0.0;
+      std::vector<double> second_ks_gradient;
       std::vector<double> state_solution;
       std::shared_ptr<SparsityPattern> captured_sparsity;
       std::shared_ptr<SparseMatrix<double>> captured_system_matrix;
@@ -1908,7 +1910,9 @@ namespace topd2
                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                   ks_stress_constraint,
                                 const bool worst_case_loads,
-                                 const std::string &objective_case)
+                                 const std::string &objective_case,
+                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
+                                   second_ks_stress_constraint)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
@@ -1931,6 +1935,14 @@ namespace topd2
             (penalty < 1.0 || penalty_final < 1.0))))
         throw std::invalid_argument(
           "GCMMA currently requires a 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
+      if (second_ks_stress_constraint &&
+          (!ks_stress_constraint || displacement_constraint ||
+           !(std::isfinite(second_ks_stress_constraint->upper_bound) &&
+             std::isfinite(second_ks_stress_constraint->scale) &&
+             second_ks_stress_constraint->scale > 0. &&
+             std::isfinite(second_ks_stress_constraint->ks_parameter) &&
+             second_ks_stress_constraint->ks_parameter > 0.)))
+        throw std::invalid_argument("invalid second KS stress constraint");
       if ((displacement_constraint || ks_stress_constraint) &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
            (ks_stress_constraint &&
@@ -2337,6 +2349,8 @@ namespace topd2
           evaluation.displacement_projection_sensitivities.assign(n_cells, 0.0);
         if (ks_stress_constraint)
           evaluation.ks_von_mises_density_sensitivities.assign(n_cells, 0.0);
+        if (second_ks_stress_constraint)
+          evaluation.second_ks_gradient.assign(n_cells, 0.0);
         current_load_case_responses.clear();
         const ElasticityLoadScope objective_scope{objective_case, worst_case_loads};
         for (const auto &load_case : load_cases)
@@ -2345,6 +2359,7 @@ namespace topd2
               displacement_constraint->scope.applies(load_case.name);
             const bool use_stress = ks_stress_constraint &&
               ks_stress_constraint->scope.applies(load_case.name);
+            std::optional<double> second_stress_for_load;
             auto load_evaluation = solve_density_cantilever(
               subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
               load_case.vertical_traction, current_penalty, void_fraction,
@@ -2394,6 +2409,33 @@ namespace topd2
                          load_evaluation.ks_von_mises_density_sensitivities,
                          evaluation.ks_maximum_von_mises_stress,
                          evaluation.ks_von_mises_density_sensitivities);
+            if (second_ks_stress_constraint &&
+                second_ks_stress_constraint->scope.applies(load_case.name))
+              {
+                const auto &constraint = *second_ks_stress_constraint;
+                // A separate state and adjoint retain this constraint's sampling
+                // and load scope even when the first stress constraint differs.
+                auto second = solve_density_cantilever(
+                  subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+                  load_case.vertical_traction, current_penalty, void_fraction,
+                  density, solver_type, solver_options, operator_representation,
+                  material_interpolation, current_ramp_parameter, load_case.patch,
+                  polynomial_degree, domain, {}, false, std::nullopt,
+                  false, constraint.ks_parameter, role_mapping.material_scales,
+                  role_mapping.poisson_ratios,
+                  load_case.body_force ? &*load_case.body_force : nullptr,
+                  load_case.faces ? &*load_case.faces : nullptr, constraint.sampling);
+                second_stress_for_load = second.ks_maximum_von_mises_stress;
+                accumulate(constraint.scope, second.ks_maximum_von_mises_stress,
+                           second.ks_von_mises_density_sensitivities,
+                           evaluation.second_ks_stress, evaluation.second_ks_gradient);
+                linear_solve_history.push_back({linear_solve_evaluation++,
+                  linear_solve_optimization_iteration, linear_solve_phase,
+                  second.state_solve, "state_for_second_ks_stress"});
+                linear_solve_history.push_back({linear_solve_evaluation++,
+                  linear_solve_optimization_iteration, linear_solve_phase,
+                  second.ks_von_mises_adjoint_solve, "adjoint_for_second_ks_stress"});
+              }
             if (use_displacement)
               accumulate(displacement_constraint->scope,
                          load_evaluation.displacement_projection,
@@ -2436,6 +2478,8 @@ namespace topd2
                 record_solve(load_evaluation.ks_von_mises_adjoint_solve,
                              "adjoint_for_ks_maximum_von_mises_stress");
               }
+            else if (second_stress_for_load)
+              response.ks_stress = *second_stress_for_load;
             current_load_case_responses.push_back(std::move(response));
           }
         if (displacement_constraint && displacement_constraint->objective)
@@ -2582,6 +2626,13 @@ namespace topd2
           history.back().ks_maximum_von_mises_constraint_residual =
             (current_evaluation.ks_maximum_von_mises_stress -
              ks_stress_constraint->upper_bound) / ks_stress_constraint->scale;
+        }
+      if (second_ks_stress_constraint)
+        {
+          history.back().second_ks_stress = current_evaluation.second_ks_stress;
+          history.back().second_ks_stress_residual =
+            (current_evaluation.second_ks_stress - second_ks_stress_constraint->upper_bound) /
+            second_ks_stress_constraint->scale;
         }
       std::vector<double> best_beso_design;
       std::vector<BesoCandidateReanalysisRecord> beso_candidate_reanalysis;
@@ -2841,7 +2892,8 @@ namespace topd2
                 topd2::ConstrainedMovingAsymptotes<ExecutionSpace>::
                   ConstraintGradientView;
               const unsigned int count = 1 + unsigned(displacement_constraint.has_value()) +
-                                         unsigned(ks_stress_constraint.has_value());
+                                         unsigned(ks_stress_constraint.has_value()) +
+                                         unsigned(second_ks_stress_constraint.has_value());
               ConstraintGradientView gradients("elasticity_constraint_gradients",
                                                count, n_design);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
@@ -2885,6 +2937,11 @@ namespace topd2
                              current_evaluation.ks_maximum_von_mises_stress,
                              ks_stress_constraint->upper_bound,
                              ks_stress_constraint->scale);
+              if (second_ks_stress_constraint)
+                add_response(current_evaluation.second_ks_gradient,
+                             current_evaluation.second_ks_stress,
+                             second_ks_stress_constraint->upper_bound,
+                             second_ks_stress_constraint->scale);
               Kokkos::deep_copy(gradients, host_gradients);
               time_optimizer_update([&]() {
                 topd2::update_design_with_constraints(
@@ -3231,6 +3288,13 @@ namespace topd2
                 (current_evaluation.ks_maximum_von_mises_stress -
                  ks_stress_constraint->upper_bound) /
                 ks_stress_constraint->scale;
+            }
+          if (second_ks_stress_constraint)
+            {
+              history.back().second_ks_stress = current_evaluation.second_ks_stress;
+              history.back().second_ks_stress_residual =
+                (current_evaluation.second_ks_stress - second_ks_stress_constraint->upper_bound) /
+                second_ks_stress_constraint->scale;
             }
           history.back().beso_local_volume_multiplier_before_update =
             beso_local_volume_multiplier_before_update;
@@ -5275,7 +5339,9 @@ namespace topd2
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    ks_stress_constraint,
                                  const bool worst_case_loads,
-                                 const std::string &objective_case)
+                                 const std::string &objective_case,
+                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
+                                   second_ks_stress_constraint)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5425,6 +5491,8 @@ namespace topd2
       validate_scope(displacement_constraint->scope);
     if (ks_stress_constraint)
       validate_scope(ks_stress_constraint->scope);
+    if (second_ks_stress_constraint)
+      validate_scope(second_ks_stress_constraint->scope);
     if ((worst_case_loads || !objective_case.empty()) &&
         ((optimizer_type != OptimizerType::optimality_criteria &&
           optimizer_type != OptimizerType::moving_asymptotes &&
@@ -5496,7 +5564,8 @@ namespace topd2
                                                           displacement_constraint,
                                                           report_maximum_von_mises_stress,
                                                           ks_stress_constraint,
-                                                          worst_case_loads, objective_case);
+                                                          worst_case_loads, objective_case,
+                                                          second_ks_stress_constraint);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5534,7 +5603,8 @@ namespace topd2
                                                         displacement_constraint,
                                                         report_maximum_von_mises_stress,
                                                         ks_stress_constraint,
-                                                        worst_case_loads, objective_case);
+                                                        worst_case_loads, objective_case,
+                                                        second_ks_stress_constraint);
   }
 
   void

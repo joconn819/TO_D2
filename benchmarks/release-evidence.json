@@ -1556,6 +1556,18 @@
       "reproduce": "See local-patch-indicator.md",
       "limits": "512 coarse cells maximum; 4 GiB; one thread",
       "source_revision": "Scripts and cases in this revision"
+    },
+    {
+      "run_id": "two-scoped-stresses-20261224",
+      "cases": [
+        "cases/elasticity-two-stress-scoped-2d.json"
+      ],
+      "report": "benchmarks/two-scoped-stresses.md",
+      "artifacts": "docs/assets/data/two-scoped-stresses-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See two-scoped-stresses.md",
+      "limits": "80 updates; 4 GiB; one thread",
+      "source_revision": "Case and checker in this revision"
     }
   ]
 }

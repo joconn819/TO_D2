@@ -1583,7 +1583,7 @@ namespace
   std::optional<boost::property_tree::ptree>
   elasticity_constraint_item(
     const std::unordered_map<std::string, std::string> &options,
-    const std::string &type)
+    const std::string &type, const unsigned int occurrence = 0)
   {
     const auto found = options.find("--elasticity-constraints-json");
     if (found == options.end())
@@ -1596,14 +1596,16 @@ namespace
       throw std::invalid_argument("elasticity requires one or two response constraints");
     std::optional<pt::ptree> result;
     std::unordered_set<std::string> types;
+    unsigned int matching = 0;
     for (const auto &entry : root)
       {
         const auto name = entry.second.get<std::string>("type");
         if (!entry.first.empty() ||
             (name != "displacement_projection" && name != "displacement_magnitude" &&
-             name != "ks_maximum_von_mises_stress") || !types.insert(name).second)
+             name != "ks_maximum_von_mises_stress") ||
+            (!types.insert(name).second && name != "ks_maximum_von_mises_stress"))
           throw std::invalid_argument("unsupported or duplicate elasticity response constraint");
-        if (name == type)
+        if (name == type && matching++ == occurrence)
           result = entry.second;
       }
     return result;
@@ -1735,9 +1737,11 @@ namespace
 
   std::optional<topd2::ElasticityKsMaximumStressConstraint2D>
   elasticity_ks_maximum_stress_constraint(
-    const std::unordered_map<std::string, std::string> &options)
+    const std::unordered_map<std::string, std::string> &options,
+    const unsigned int occurrence = 0)
   {
-    const auto item = elasticity_constraint_item(options, "ks_maximum_von_mises_stress");
+    const auto item = elasticity_constraint_item(options, "ks_maximum_von_mises_stress",
+                                                 occurrence);
     if (!item)
       return {};
     topd2::ElasticityKsMaximumStressConstraint2D constraint;
@@ -2133,6 +2137,60 @@ namespace
     if (!output)
       throw std::runtime_error("failed writing KS stress constraint summary: " +
                                path.string());
+  }
+
+  void append_second_ks_stress_constraint_summary(
+    const std::filesystem::path &output_prefix,
+    const topd2::ElasticityOptimizationResult &result,
+    const topd2::ElasticityKsMaximumStressConstraint2D &constraint)
+  {
+    const std::filesystem::path path = output_prefix.string() + ".optimization.json";
+    std::ifstream input(path);
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    auto contents = buffer.str();
+    const auto key = contents.find("\"response_constraints\"");
+    const auto start = key == std::string::npos ? std::string::npos : contents.find('[', key);
+    if (start == std::string::npos || result.history.empty())
+      throw std::runtime_error("missing response constraint summary");
+    unsigned int depth = 1;
+    bool quoted = false, escaped = false;
+    std::size_t end = start + 1;
+    for (; end < contents.size() && depth; ++end)
+      {
+        const char c = contents[end];
+        if (quoted)
+          {
+            if (escaped) escaped = false;
+            else if (c == '\\') escaped = true;
+            else if (c == '"') quoted = false;
+          }
+        else if (c == '"') quoted = true;
+        else if (c == '[') ++depth;
+        else if (c == ']') --depth;
+      }
+    if (depth || end == 0)
+      throw std::runtime_error("invalid response constraint summary");
+    std::ostringstream entry;
+    entry << std::setprecision(17)
+          << ", {\"type\":\"ks_maximum_von_mises_stress\",\"initial\":"
+          << result.history.front().second_ks_stress
+          << ",\"final\":" << result.history.back().second_ks_stress
+          << ",\"normalized_final_residual\":" << result.history.back().second_ks_stress_residual
+          << ",\"upper_bound\":" << constraint.upper_bound
+          << ",\"scale\":" << constraint.scale
+          << ",\"ks_parameter\":" << constraint.ks_parameter
+          << scope_json(constraint.scope)
+          << ",\"sampling\":\"" << (constraint.sampling.cell_centers ?
+             "cell_centers" : "state_solver_quadrature_points") << "\""
+          << ",\"region\":[" << constraint.sampling.region[0] << ','
+          << constraint.sampling.region[1] << ',' << constraint.sampling.region[2] << ','
+          << constraint.sampling.region[3] << "],\"total_design_sensitivity_available\":true}";
+    contents.insert(end - 1, entry.str());
+    std::ofstream output(path, std::ios::trunc);
+    output << contents;
+    if (!output)
+      throw std::runtime_error("cannot write second stress constraint summary");
   }
 
   void write_optimization_summary_json(
@@ -4991,6 +5049,13 @@ int main(int argc, char **argv)
             std::optional<topd2::DisplacementObjective3D>{};
           const auto ks_stress_constraint =
             elasticity_ks_maximum_stress_constraint(options);
+          const auto second_ks_stress_constraint =
+            elasticity_ks_maximum_stress_constraint(options, 1);
+          if (second_ks_stress_constraint &&
+              (dimension != 2 || benchmark != "cantilever" ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               optimizer != topd2::OptimizerType::moving_asymptotes))
+            throw std::invalid_argument("two stress constraints require a 2D NAND MMA cantilever");
           const std::string displacement_scope = displacement_constraint &&
             elasticity_load_cases.size() > 1 ? scope_json(displacement_constraint->scope) : "";
           std::string stress_scope;
@@ -5401,7 +5466,8 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options), checkpoint,
               beso_options, design_regions, displacement_constraint,
               report_maximum_von_mises_stress,
-              ks_stress_constraint, worst_case_elasticity, objective_case);
+              ks_stress_constraint, worst_case_elasticity, objective_case,
+              second_ks_stress_constraint);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -5417,7 +5483,8 @@ int main(int argc, char **argv)
               (result.has_displacement_constraint || result.has_ks_maximum_von_mises_constraint))
             {
               std::ofstream history(output_prefix.string() + ".response-constraints.csv");
-              history << "iteration,type,value,upper_bound,scale,normalized_residual\n"
+              history << "iteration,type,value,upper_bound,scale,normalized_residual"
+                      << (second_ks_stress_constraint ? ",load_case" : "") << '\n'
                       << std::setprecision(17);
               for (const auto &row : result.history)
                 {
@@ -5432,7 +5499,16 @@ int main(int argc, char **argv)
                       << row.ks_maximum_von_mises_stress << ','
                       << result.ks_maximum_von_mises_constraint_upper_bound << ','
                       << result.ks_maximum_von_mises_constraint_scale << ','
-                      << row.ks_maximum_von_mises_constraint_residual << '\n';
+                      << row.ks_maximum_von_mises_constraint_residual;
+                  if (result.has_ks_maximum_von_mises_constraint)
+                    history << (second_ks_stress_constraint ?
+                      "," + ks_stress_constraint->scope.load_case : "") << '\n';
+                  if (second_ks_stress_constraint)
+                    history << row.iteration << ",ks_maximum_von_mises_stress,"
+                      << row.second_ks_stress << ',' << second_ks_stress_constraint->upper_bound
+                      << ',' << second_ks_stress_constraint->scale << ','
+                      << row.second_ks_stress_residual << ','
+                      << second_ks_stress_constraint->scope.load_case << '\n';
                 }
               history.close();
               if (!history)
@@ -5575,6 +5651,9 @@ int main(int argc, char **argv)
           if (result.has_ks_maximum_von_mises_constraint)
             append_ks_stress_constraint_summary(output_prefix, result, stress_scope,
                                                 sand_has_independent_nand_reanalysis);
+          if (second_ks_stress_constraint)
+            append_second_ks_stress_constraint_summary(output_prefix, result,
+                                                       *second_ks_stress_constraint);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -5650,6 +5729,16 @@ int main(int argc, char **argv)
                       << result.ks_maximum_von_mises_state_reanalysis_relative_gap;
           if (result.has_ks_maximum_von_mises_constraint)
             std::cout << ",\"total_design_sensitivity_available\":true}";
+          if (second_ks_stress_constraint)
+            std::cout << ",{\"type\":\"ks_maximum_von_mises_stress\",\"initial\":"
+                      << result.history.front().second_ks_stress
+                      << ",\"final\":" << result.history.back().second_ks_stress
+                      << ",\"normalized_final_residual\":"
+                      << result.history.back().second_ks_stress_residual
+                      << ",\"upper_bound\":" << second_ks_stress_constraint->upper_bound
+                      << ",\"scale\":" << second_ks_stress_constraint->scale
+                      << ",\"ks_parameter\":" << second_ks_stress_constraint->ks_parameter
+                      << scope_json(second_ks_stress_constraint->scope) << '}';
           if (result.has_displacement_constraint ||
               result.has_ks_maximum_von_mises_constraint)
             std::cout << ']';

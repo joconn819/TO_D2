@@ -350,6 +350,8 @@ namespace topd2
     double       beso_local_volume_ks_violation = 0.0;
     double       beso_local_volume_max_local_fraction = 0.0;
     double       regularization_weight = 0.0;
+    double       second_ks_stress = 0.0;
+    double       second_ks_stress_residual = 0.0;
   };
 
   struct ElasticityLinearSolveRecord
@@ -704,7 +706,9 @@ namespace topd2
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    ks_stress_constraint = {},
                                  bool worst_case_loads = false,
-                                 const std::string &objective_case = {});
+                                 const std::string &objective_case = {},
+                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
+                                   second_ks_stress_constraint = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

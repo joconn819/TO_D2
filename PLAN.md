@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — two separate stress limits.** Generated 2D
+MMA cantilevers now support two independently scoped KS stress inequalities
+alongside volume. Serial and CUDA runs pass independent Q1 and first-step
+MMA checks. The [example](benchmarks/two-scoped-stresses.md) remains
+iteration-limited and uses sampled regional stresses.
+
 **December 24 checkpoint — centered patch pilot.** A bounded native patch
 policy and independent nested Q1 reference cover heat and elasticity in 2D
 and 3D. Centered scores capture more fine-space parent energy than weighted

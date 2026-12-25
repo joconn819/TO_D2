@@ -2649,6 +2649,15 @@ def load_case(path):
                                  "ks_minimum_principal_stress")
             for item in constraints
         )
+        paired_von_mises = (
+            len(constraints) == 2 and all(
+                isinstance(item, dict) and item.get("type") == "ks_maximum_von_mises_stress"
+                for item in constraints
+            ) and resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+            resolved["benchmark"] == "cantilever" and
+            resolved["mesh"]["type"] == "generated_rectangle" and
+            resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA"
+        )
         if any(isinstance(item, dict) and item.get("type") in
                ("ks_maximum_principal_stress", "ks_minimum_principal_stress")
                for item in constraints) and not (
@@ -2742,7 +2751,8 @@ def load_case(path):
                     "displacement_projection constraints require a compliance objective"
                 )
         if ks_stress_requested:
-            if not elasticity_ks_stress_case or (len(constraints) != 1 and not displacement_requested):
+            if not elasticity_ks_stress_case or (
+                    len(constraints) != 1 and not displacement_requested and not paired_von_mises):
                 raise CaseConfigError(
                     "ks_maximum_von_mises_stress currently supports one 2D elasticity response constraint alongside volume"
                 )

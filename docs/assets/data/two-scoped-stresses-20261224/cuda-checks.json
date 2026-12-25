@@ -1,0 +1,98 @@
+{
+  "elasticity-two-stress-scoped-2d": {
+    "initial": {
+      "compression": {
+        "value": 1.178047143184239,
+        "relative_gap": 3.769706606559885e-16
+      },
+      "transverse": {
+        "value": 2.06597328357098,
+        "relative_gap": 1.6551457577103482e-14
+      }
+    },
+    "final": {
+      "compression": {
+        "value": 0.7482718888407539,
+        "relative_gap": 1.839981819095157e-09
+      },
+      "transverse": {
+        "value": 1.3693903285366988,
+        "relative_gap": 2.2746409845104857e-08
+      }
+    }
+  },
+  "two-stress-first": {
+    "initial": {
+      "compression": {
+        "value": 1.178047143184239,
+        "relative_gap": 3.769706606559885e-16
+      },
+      "transverse": {
+        "value": 2.06597328357098,
+        "relative_gap": 1.6551457577103482e-14
+      }
+    },
+    "final": {
+      "compression": {
+        "value": 1.0649530769563853,
+        "relative_gap": 6.992696864828266e-09
+      },
+      "transverse": {
+        "value": 1.8678885946768364,
+        "relative_gap": 2.909070139423307e-09
+      }
+    }
+  },
+  "two-stress-reversed": {
+    "initial": {
+      "transverse": {
+        "value": 2.06597328357098,
+        "relative_gap": 1.6551457577103482e-14
+      },
+      "compression": {
+        "value": 1.178047143184239,
+        "relative_gap": 3.769706606559885e-16
+      }
+    },
+    "final": {
+      "transverse": {
+        "value": 1.8678885776608385,
+        "relative_gap": 4.149858218260643e-09
+      },
+      "compression": {
+        "value": 1.0649531021449616,
+        "relative_gap": 1.85369622649032e-09
+      }
+    }
+  },
+  "two-stress-support": {
+    "initial": {
+      "compression": {
+        "value": 1.178047143184239,
+        "relative_gap": 3.769706606559885e-16
+      },
+      "transverse": {
+        "value": 0.8641204614299625,
+        "relative_gap": 1.027840977437741e-15
+      }
+    },
+    "final": {
+      "compression": {
+        "value": 1.064952880979457,
+        "relative_gap": 1.435035360902134e-08
+      },
+      "transverse": {
+        "value": 0.8496474344025189,
+        "relative_gap": 1.2117604944159175e-08
+      }
+    }
+  },
+  "ordering_density_gap": 2.9802322387695312e-08,
+  "first_step_density_gap": 2.8297486021067186e-08,
+  "first_step_model_residuals": [
+    3.7339376550324243e-16,
+    1.3322676295501878e-15,
+    7.077671781985373e-16
+  ],
+  "second_constraint_density_effect": 7.212162017822266e-06
+}

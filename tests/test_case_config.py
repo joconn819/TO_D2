@@ -631,7 +631,10 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(len(load_case(self.write_case(case))["constraints"]), 2)
         case["constraints"].reverse()
         self.assertEqual(len(load_case(self.write_case(case))["constraints"]), 2)
+        displacement = case["constraints"][1].copy()
         case["constraints"][1] = case["constraints"][0].copy()
+        self.assertEqual(len(load_case(self.write_case(case))["constraints"]), 2)
+        case["constraints"] = [displacement, displacement.copy()]
         with self.assertRaises(CaseConfigError):
             load_case(self.write_case(case))
 
