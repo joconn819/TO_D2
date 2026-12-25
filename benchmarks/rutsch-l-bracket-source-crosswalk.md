@@ -125,3 +125,42 @@ ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/rutsch_scoped_al_reference.py --grid 40 --depth 4 --output /tmp/scoped-al-3d.json
 ```
+
+## Bounded volume optimization pilot
+
+The [independent volume pilot](rutsch_volume_al_pilot.py) now exercises
+local relaxed center-stress constraints and downward nodal displacement
+constraints on the source L-shaped load. It uses a projected density field,
+SIMP, and separate local multiplier arrays. The source's single applied
+load supplies both constraint families in this particular example.
+Stress constraints exclude centers within 0.015 m of the boundary.
+
+A 200-update adaptive steepest-descent pilot with a 1e−6 stiffness floor
+gives the following independently reassembled results.
+
+| Grid | Volume | Stress utilization | Displacement utilization |
+| --- | ---: | ---: | ---: |
+| [20²](../docs/assets/data/rutsch-volume-pilot-20261224/sdm-floor-audit-20.json) | 0.30543 | 0.99208 | 1.00097 |
+| [40²](../docs/assets/data/rutsch-volume-pilot-20261224/sdm-floor-audit-40.json) | 0.24945 | 1.21982 | 1.62246 |
+
+The 20² field meets the pilot constraints to a 0.001 utilization tolerance. The 40² field
+fails both limits and cannot support a source-volume comparison. The
+continuation is compressed to the pilot budget, the filter lacks exterior
+padding, and the stiffness floor changes the source interpolation. The
+source's 0.206 stress-only volume is a different problem. Source
+qualification and native local constraints remain open.
+
+The pilot also offers a bounded L-BFGS-B variant. Its
+[20²](../docs/assets/data/rutsch-volume-pilot-20261224/grid-20.json)
+and [40²](../docs/assets/data/rutsch-volume-pilot-20261224/grid-40.json)
+fields were reassembled with the [audit script](check_rutsch_volume_pilot.py).
+The 40² variant also fails the constraints. These experiments end at their
+declared budgets.
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/rutsch_volume_al_pilot.py --grid 20 --method sdm \
+  --stiffness-floor 1e-6 --output /tmp/pilot.json
+build/reference-venv/bin/python benchmarks/check_rutsch_volume_pilot.py /tmp/pilot.json
+```

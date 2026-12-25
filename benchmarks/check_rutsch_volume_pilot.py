@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Reassemble the final source-inspired pilot field and check its metrics."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
+
+from l_bracket_stress_reference import LBracket, element_operators, von_mises
+
+
+def check(path):
+    result = json.loads(path.read_text())
+    n = result["grid"][0]
+    if n not in (20, 40):
+        raise ValueError("audit limited to pilot grids")
+    model = LBracket(n)
+    x = np.asarray(result["design"])
+    if x.shape != (len(model.dofs),) or np.any(~np.isfinite(x)) or np.any(x < 1e-9-1e-12) or np.any(x > 1.+1e-12):
+        raise ValueError("invalid design")
+    # At these resolutions the 0.015 m radius contains only the cell itself.
+    if 1/n <= .015:
+        raise ValueError("identity-filter audit requires coarser grid")
+    beta = result["history"][-1]["beta"]
+    rho = 1e-9+(1.-1e-9)*(np.tanh(beta/2)+np.tanh(beta*(x-.5)))/(2*np.tanh(beta/2))
+    _, _, b, d, stiffness = element_operators((1/n, 1/n), .3)
+    floor = result.get("stiffness_floor", 0.)
+    modulus = 1e5*(floor+(1.-floor)*rho**3)
+    matrix = coo_matrix(((modulus[:, None, None]*stiffness).ravel(),
+                         (model.rows, model.cols)), shape=(model.size,)*2).tocsr()
+    u = np.zeros(model.size)
+    u[model.free] = spsolve(matrix[model.free][:, model.free], model.force[model.free])
+    center = (model.origins+.5)/n
+    # Explicit segment distances also handle the re-entrant corner.
+    polygon = np.array([(0., 0.), (1., 0.), (1., .4), (.4, .4), (.4, 1.), (0., 1.)])
+    distances = []
+    for a, bnd in zip(polygon, np.roll(polygon, -1, axis=0), strict=True):
+        edge = bnd-a
+        t = np.clip(np.sum((center-a)*edge, axis=1)/np.dot(edge, edge), 0., 1.)
+        distances.append(np.sqrt(np.sum((center-a-t[:, None]*edge)**2, axis=1)))
+    selected = np.min(distances, axis=0) >= .015
+    base = np.einsum("ab,bi,ci->ca", 1e5*d, b.mean(axis=0), u[model.dofs])
+    vm, _ = von_mises(base)
+    stress = (rho/(.2+.8*rho)*vm)[selected].max()/70.
+    nodes = np.setdiff1d(np.arange(1, model.size, 2), model.fixed)
+    displacement = (-u[nodes]).max()/.003
+    metrics = dict(volume=float(rho.mean()), stress_utilization=float(stress),
+                   displacement_utilization=float(displacement))
+    gap = max(abs(v-result["history"][-1][k])/max(1., abs(v)) for k, v in metrics.items())
+    residual = np.linalg.norm((matrix @ u-model.force)[model.free])/np.linalg.norm(model.force[model.free])
+    if gap > 1e-7 or residual > 1e-8:
+        raise ValueError(f"reassembly mismatch {gap}, residual {residual}")
+    return dict(grid=n, **metrics, maximum_relative_gap=float(gap),
+                relative_state_residual=float(residual),
+                feasible_to_1e_3=bool(max(stress, displacement) <= 1.001))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("result", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(check(args.result), indent=2))

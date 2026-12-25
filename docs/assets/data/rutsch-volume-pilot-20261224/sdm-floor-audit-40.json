@@ -1,0 +1,9 @@
+{
+  "grid": 40,
+  "volume": 0.2494509517548396,
+  "stress_utilization": 1.219822824124762,
+  "displacement_utilization": 1.6224590786158302,
+  "maximum_relative_gap": 6.143519589901795e-13,
+  "relative_state_residual": 2.123164267670874e-12,
+  "feasible_to_1e_3": false
+}

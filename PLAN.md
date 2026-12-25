@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 8.A.2 volume pilot.** The
+[bounded L-bracket pilot](benchmarks/rutsch-l-bracket-source-crosswalk.md#bounded-volume-optimization-pilot)
+uses local stress and nodal displacement constraints. The 20² field meets a 0.001
+utilization tolerance with a stiffness floor. The 40² field fails both limits at the
+200-update cap. Source matching and native local constraints remain open.
+
 **December 24 checkpoint — 3D separate-state stress reference.** The
 [augmented-Lagrangian derivative check](benchmarks/rutsch-l-bracket-source-crosswalk.md#separate-state-augmented-lagrangian-check)
 now covers 20×20×2 and 40×40×4 extruded brackets. Independent stress and
