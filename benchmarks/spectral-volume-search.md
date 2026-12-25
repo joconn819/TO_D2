@@ -57,13 +57,27 @@ The elasticity run used 44m56s and 254 MiB peak RSS. Its change is below
 earlier implementation that re-evaluated accepted states. The scale
 collector was fixed to recognize line-search solves and KKT-gated stops;
 both completed runs were collected from their existing artifacts.
-No independent large-field KKT audit is available from optimization-only
-output. The full 2.C.3 gate remains open, including the stress stacks and
-unpreconditioned CG failure.
+Optimization-only output omits the design. A normal-output heat repeat
+and independent audit are recorded below. The full 2.C.3 gate remains
+open, including the stress stacks and unpreconditioned CG failure.
 
 [Large elasticity evidence](../docs/assets/data/spectral-volume-20261224/large-elasticity/scale-manifest.json)
 · [Large heat evidence](../docs/assets/data/spectral-volume-20261224/large-heat/scale-manifest.json)
 · [Timeout record](../docs/assets/data/spectral-volume-20261224/elasticity-timeout.json)
+
+## Canonical heat final-field audit
+
+The normal-output 512×256 heat repeat matches the 77-update stop and
+objective 1.693893796. It took 124.38 seconds and 242,776 KiB peak RSS.
+Independent sparse Q1 conduction assembly and a direct solve give a
+relative objective gap of 4.73e−12, volume 0.4000000000003, and a
+recomputed free residual of 7.66e−11. Projected stationarity is
+0.0025975 against the 0.01 gate. The centered directional derivative
+gap is 3.31e−6. The checker also verifies the accepted history and
+recorded solve residuals.
+
+[Final design and audit evidence](../docs/assets/data/canonical-heat-audit-20261225/).
+Reproduce with `build/reference-venv/bin/python benchmarks/check_large_spectral_heat.py docs/assets/data/canonical-heat-audit-20261225 --case cases/c3-spectral/c3-spectral-heat-2d-default.json --check-derivative --output /tmp/heat-audit.json`.
 
 ## Density-scaled metric screen
 

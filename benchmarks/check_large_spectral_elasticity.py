@@ -49,6 +49,8 @@ def multigrid(matrix, nx, ny):
 
 
 def state(case, rho):
+    if case["physics"] != "elasticity" or case.get("benchmark") != "cantilever":
+        raise ValueError("requires 2D cantilever elasticity")
     mesh, opt, mat = case["mesh"], case["optimization"], case["material"]
     nx, ny = mesh["nx"], mesh["ny"]
     dx, dy = mesh["width"]/nx, mesh["height"]/ny
@@ -101,10 +103,10 @@ def state(case, rho):
     return float(rhs @ u), gradient.reshape(ny, nx), residual, iterations, levels
 
 
-def check(directory, case_path, check_derivative=False):
+def check(directory, case_path, check_derivative=False, state_solver=state):
     case = json.loads(case_path.read_text())
     opt, mesh = case["optimization"], case["mesh"]
-    if (case["physics"] != "elasticity" or opt["design_filter"] != "two_field_density" or
+    if (case["physics"] not in ("elasticity", "heat") or opt["design_filter"] != "two_field_density" or
             opt["material_interpolation"] != "SIMP" or opt.get("regularization_type", "none") != "none" or
             opt.get("penalty_continuation_iterations", 0) or case.get("constraints") or
             case.get("load", {}).get("cases")):
@@ -125,7 +127,7 @@ def check(directory, case_path, check_derivative=False):
     kernel = np.maximum(0., radius-np.sqrt((i*dx)**2+(j*dy)**2))
     norm = convolve(np.ones_like(x), kernel, mode="constant")
     rho = np.clip(convolve(x, kernel, mode="constant")/norm, lower, 1.)
-    objective, physical, residual, iterations, levels = state(case, rho)
+    objective, physical, residual, iterations, levels = state_solver(case, rho)
     gradient = convolve(physical/norm, kernel, mode="constant").ravel()
     derivative_gap = None
     if check_derivative:
@@ -133,8 +135,8 @@ def check(directory, case_path, check_derivative=False):
         direction[(x < lower+2e-4) | (x > 1.-2e-4)] = 0.
         h = 1e-4
         physical_direction = convolve(direction, kernel, mode="constant")/norm
-        plus = state(case, rho+h*physical_direction)[0]
-        minus = state(case, rho-h*physical_direction)[0]
+        plus = state_solver(case, rho+h*physical_direction)[0]
+        minus = state_solver(case, rho-h*physical_direction)[0]
         fd, adjoint = (plus-minus)/(2*h), float(gradient @ direction.ravel())
         derivative_gap = abs(fd-adjoint)/max(1e-10, abs(fd), abs(adjoint))
         if derivative_gap > 3e-4:
@@ -160,7 +162,8 @@ def check(directory, case_path, check_derivative=False):
     stationarity = float(np.max(abs(np.clip(gradient+multiplier*vg, low, high))))
     gap = abs(objective-summary["final_objective"])/max(1., abs(objective))
     history, solves = rows(".csv"), rows(".linear-solves.csv")
-    vals = np.array([float(r["compliance"]) for r in history])
+    vals = np.array([float(r["compliance" if case["physics"] == "elasticity" else "objective"])
+                     for r in history])
     if (gap > 2e-7 or abs(volume-target) > 1e-8 or
             len(history) != summary["iterations"]+1 or
             np.any(np.diff(vals) > 1e-8*np.maximum(1., vals[:-1])) or

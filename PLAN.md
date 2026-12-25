@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 independent canonical heat audit.** The
+[heat repeat](benchmarks/spectral-volume-search.md#canonical-heat-final-field-audit)
+matches the 77-update stop. Sparse Q1 reassembly gives a 4.73e−12
+relative objective gap and 0.0025975 projected stationarity against
+the 0.01 gate. Both fixed 2D canonical final fields now have independent
+audits. High-cost and plain-CG qualification remain open.
+
 **December 25 checkpoint — 2.C.3 independent canonical audit.** The
 [normal-output repeat](benchmarks/spectral-volume-search.md#limited-memory-quasi-newton-screen)
 matches the 541-update elasticity stop. Independent sparse Q1 assembly

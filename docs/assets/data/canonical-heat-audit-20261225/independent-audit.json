@@ -1,0 +1,18 @@
+{
+  "grid": [
+    512,
+    256
+  ],
+  "objective": 1.6938937959084324,
+  "relative_gap": 4.7307379993336e-12,
+  "volume": 0.40000000000032687,
+  "free_residual": 7.661883412314315e-11,
+  "independent_cg_iterations": 0,
+  "mg_levels": 0,
+  "multiplier": 444.8963485668678,
+  "projected_stationarity": 0.002597469391093618,
+  "directional_relative_gap": 3.305290761360956e-06,
+  "updates": 77,
+  "stop_reason": "change_tolerance",
+  "last_change": 0.0002597311832699123
+}
