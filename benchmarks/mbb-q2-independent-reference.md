@@ -106,3 +106,21 @@ python3 benchmarks/check_mbb_q2_refinement.py \
   --pair "$d/90/mbb-optimized-q2-90x30.optimization.json" "$d/90/reference.json" \
   --pair "$d/120/mbb-optimized-q2-120x40.optimization.json" "$d/120/reference.json"
 ```
+
+## Published nine-node comparison
+
+James, Hansen and Martins, [Structural topology optimization for multiple
+load cases using a dynamic aggregation technique](https://doi.org/10.1080/03052150902926827),
+Engineering Optimization 41 (2009), 1103–1118, describes nine-node quadratic
+elements for its half-MBB example. Its Table 1 reports a refinement sequence
+using weight penalization. The reported initial compliance is 5.76e6 at
+volume fraction 0.400 and the third refinement reports 5.90e6 at 0.377.
+
+The published sequence changes the density-to-weight mapping and refines
+the analysis mesh between optimization stages. Its dimensional load and
+compliance scale differ from the normalized project cases. The present
+fixed-SIMP, density-filtered Q2 runs therefore cannot be ranked directly
+against those values. A numerical reproduction would require matching the
+weight mapping, geometry, load scale, refinement schedule and stopping
+criterion. The project Q2 checks above remain independent numerical
+verification of the project's own cases.

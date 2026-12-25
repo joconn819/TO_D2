@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.3 published Q2 context.** The
+[nine-node literature crosswalk](benchmarks/mbb-q2-independent-reference.md#published-nine-node-comparison)
+identifies a published half-MBB refinement sequence and its differing
+weight penalization. The dimensional setup and algorithm still require
+matching for a numerical reproduction. The project Q2 checks remain
+independent verification of the project cases.
+
 **December 25 checkpoint — 2.D.5 uniform-gradient gate.** The
 [gradient-gated selector](benchmarks/adaptive-frozen-selection.md#uniform-gradient-gate)
 now expands patches until energy and design-gradient errors meet their
