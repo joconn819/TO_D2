@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — native projected heat OC.** The
+[opt-in line search](benchmarks/native-oc-line-search.md) passes Serial and
+CUDA reanalysis and a projected-stationarity stop check. The 120-update
+example remains iteration-limited. The canonical 2.C.3 gates remain open.
+
 **December 24 checkpoint — 2.C.3 line-search pilot.** The
 [projected RAMP pilot](benchmarks/c3-projected-ramp-line-search.md) resolves
 a small-grid elasticity OC two-cycle with an Armijo safeguard. Heat reaches

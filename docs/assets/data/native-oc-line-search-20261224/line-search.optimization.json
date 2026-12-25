@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "formulation": "NAND",
+  "initial_objective": 107.22519112241369,
+  "final_objective": 2.3962584325826111,
+  "volume_fraction": 0.39999999999999974,
+  "optimization_dofs": 289,
+  "filter_neighbor_count": 0,
+  "filter_storage": "on_the_fly",
+  "iterations": 120,
+  "stop_reason": "iteration_limit",
+  "projection_fields": {"response": "eroded", "volume_fraction": "dilated", "regularization": "intermediate", "gray_fraction": "intermediate", "density": "intermediate"}
+}

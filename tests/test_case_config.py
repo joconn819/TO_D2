@@ -14,6 +14,21 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_heat_oc_line_search_contract(self):
+        path = ROOT / "cases/heat-projected-ramp-oc-line-search-16.json"
+        case = json.loads(path.read_text())
+        self.assertTrue(load_case(path)["optimization"]["oc_line_search"])
+        for field, value in (("oc_line_search", "true"),
+                             ("projection_beta_continuation_iterations", 1)):
+            with self.subTest(field=field):
+                changed = json.loads(json.dumps(case))
+                changed["optimization"][field] = value
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(changed))
+        case["optimizer"] = "MMA"
+        with self.assertRaisesRegex(CaseConfigError, "OC line search"):
+            load_case(self.write_case(case))
+
     def test_design_dependent_heat_source_contract(self):
         path = ROOT / "cases/heat-burger-dirker-meyer-20.json"
         case = json.loads(path.read_text())

@@ -29,7 +29,7 @@ eliminates objective increases in these pilots. Heat remains unqualified
 and has a worse final objective within the budget. Independent SciPy Q1
 reassembly agrees with the saved responses within 9e−12 relative.
 This pilot does not qualify the canonical large cases or the complete
-phase-field stack. The production optimizer has not adopted the safeguard.
+phase-field stack. The [native heat implementation](native-oc-line-search.md) now offers an opt-in safeguard.
 
 [Saved designs and histories](../docs/assets/data/projected-ramp-oc-20261224/results.json)
 · [Independent reanalysis](../docs/assets/data/projected-ramp-oc-20261224/audit.json)

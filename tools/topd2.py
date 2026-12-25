@@ -1789,6 +1789,8 @@ def main():
         ]).lower(),
         "--output-prefix", str(output_prefix),
     ]
+    if case["optimization"].get("oc_line_search", False):
+        command.extend(["--oc-line-search", "true"])
     projection_field = resolved_case["outputs"]["projection_field"]
     if projection_field and projection_field != "intermediate":
         command.extend(["--projection-output-field", projection_field])

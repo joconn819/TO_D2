@@ -6,6 +6,7 @@
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
+#include "../Optimizers/ProjectedKKT.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -984,10 +985,21 @@ namespace topd2
       const std::vector<std::pair<unsigned int, unsigned int>> &
         gmsh_boundary_id_remapping = {},
       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
-      const std::vector<double> &initial_design = {})
+      const std::vector<double> &initial_design = {},
+      const bool oc_line_search = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (oc_line_search &&
+          (optimizer_type != OptimizerType::optimality_criteria ||
+           !projection.enabled || sensitivity_filter || !constraints.empty() ||
+           !mean_temperature_region.name.empty() || !domain_regions.empty() ||
+           regularization.type != DensityRegularizationType::none ||
+           penalty_continuation_iterations != 0 ||
+           ramp_parameter_continuation_iterations != 0 ||
+           projection.continuation_iterations != 0))
+        throw std::invalid_argument(
+          "OC line search requires fixed projected heat compliance without regions or response constraints");
       if (optimizer_type == OptimizerType::gcmma &&
           (!mean_temperature_region.name.empty() ||
            !constraints.empty() || sensitivity_filter || projection.enabled ||
@@ -1498,6 +1510,56 @@ namespace topd2
               minimum_density, 1.0,
               current_projection_beta, thresholds.dilated);
 
+          if (oc_line_search)
+            {
+              Kokkos::View<double *, MemorySpace> proposal("heat_oc_proposal", n_design);
+              Kokkos::deep_copy(proposal, updated_design);
+              bool accepted = false;
+              for (unsigned int backtrack = 0; backtrack < 20; ++backtrack)
+                {
+                  const double step = std::ldexp(1.0, -static_cast<int>(backtrack));
+                  const auto original = design;
+                  const auto trial = updated_design;
+                  Kokkos::parallel_for(
+                    "heat_oc_line_search_trial", Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
+                    KOKKOS_LAMBDA(const unsigned int i) {
+                      trial(i) = original(i) + step * (proposal(i) - original(i));
+                    });
+                  time_projection_correction(
+                    filter, design, updated_design, unprojected, physical,
+                    cell_volume, volume_fraction * domain_area, move_limit,
+                    minimum_density, 1.0, current_projection_beta, thresholds.dilated);
+                  const auto host_trial = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), updated_design);
+                  const auto host_original = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), design);
+                  const auto host_gradient = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), design_sensitivity);
+                  double slope = 0.0;
+                  std::vector<double> candidate(n_design);
+                  for (unsigned int i = 0; i < n_design; ++i)
+                    {
+                      candidate[i] = host_trial(i);
+                      slope += host_gradient(i) * (host_trial(i) - host_original(i));
+                    }
+                  if (slope >= 0.0)
+                    continue;
+                  linear_solve_optimization_iteration = iteration + 1;
+                  linear_solve_phase = "oc_line_search_candidate";
+                  const auto evaluated = evaluate_full_design(expand_active_design(candidate));
+                  if (evaluated.objective <= current.objective + 1e-4 * slope)
+                    {
+                      accepted = true;
+                      break;
+                    }
+                }
+              if (!accepted)
+                {
+                  result.stop_reason = "line_search_limit";
+                  break;
+                }
+            }
+
           double max_design_change = 0.0;
           Kokkos::parallel_reduce(
             "heat_oc_max_design_change",
@@ -1532,7 +1594,35 @@ namespace topd2
                                     current.adjoint_solve_diagnostics,
                                     current.has_adjoint_solve});
           completed_iterations = iteration + 1;
-          if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
+          bool stationarity_passed = true;
+          if (oc_line_search && change_tolerance > 0.0 &&
+              max_design_change <= change_tolerance)
+            {
+              update_volume_gradient();
+              const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+              const auto v = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_volume_gradient);
+              std::vector<double> values(n_design), gradient(n_design), volume_gradient(n_design);
+              double scale = 0.0;
+              for (unsigned int i = 0; i < n_design; ++i)
+                {
+                  values[i] = x(i);
+                  gradient[i] = current.sensitivities[active_cell(i)];
+                  scale = std::max(scale, std::abs(gradient[i]));
+                  volume_gradient[i] = v(i) / design_area;
+                }
+              if (scale > 0.0)
+                for (double &entry : gradient)
+                  entry /= scale;
+              const auto kkt = fit_projected_kkt(gradient,
+                {{current_volume_fraction() - volume_fraction, volume_gradient}},
+                values, minimum_density, 1.0);
+              stationarity_passed = kkt.stationarity <= change_tolerance &&
+                kkt.complementarity <= change_tolerance &&
+                current_volume_fraction() <= volume_fraction + 1e-8;
+            }
+          if (change_tolerance > 0.0 && max_design_change <= change_tolerance &&
+              stationarity_passed)
             {
               result.stop_reason = "change_tolerance";
               break;
@@ -3071,7 +3161,7 @@ namespace topd2
     const std::vector<std::pair<unsigned int, unsigned int>> &
       gmsh_boundary_id_remapping,
     const HeatBoundaryFluxes2D &gmsh_boundary_fluxes,
-    const std::vector<double> &initial_design)
+    const std::vector<double> &initial_design, const bool oc_line_search)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -3141,7 +3231,7 @@ namespace topd2
                                                    gmsh_mesh_file,
                                                    gmsh_boundary_id_remapping,
                                                    gmsh_boundary_fluxes,
-                                                   initial_design);
+                                                   initial_design, oc_line_search);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -3184,7 +3274,7 @@ namespace topd2
                                                  gmsh_mesh_file,
                                                  gmsh_boundary_id_remapping,
                                                  gmsh_boundary_fluxes,
-                                                 initial_design);
+                                                 initial_design, oc_line_search);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

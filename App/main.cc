@@ -4924,6 +4924,17 @@ int main(int argc, char **argv)
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
       const auto regularization = selected_regularization(options);
+      const bool oc_line_search = options.count("--oc-line-search") != 0;
+      if (oc_line_search &&
+          (required(options, "--oc-line-search") != "true" || physics != "heat" ||
+           dimension != 2 || formulation != topd2::OptimizationFormulation::nand ||
+           optimizer != topd2::OptimizerType::optimality_criteria ||
+           (benchmark != "volume_to_sink" && benchmark != "uniform_square_center_sink") ||
+           required(options, "--response-type") != "thermal_compliance" ||
+           !projection.enabled || options.count("--checkpoint-file") ||
+           options.count("--resume-from") || options.count("--fixed-density-reference")))
+        throw std::invalid_argument(
+          "--oc-line-search true requires projected 2D heat OC optimization without checkpointing");
       if (formulation == topd2::OptimizationFormulation::sand)
         {
           const auto design_filter = options.find("--design-filter");
@@ -6112,7 +6123,7 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options),
               design_regions, imported_heat_roles, imported_heat_mesh,
               imported_heat_boundary_remapping,
-              heat_boundary_fluxes, initial_design);
+              heat_boundary_fluxes, initial_design, oc_line_search);
           else if (response_type == "mean_temperature" ||
                    response_type == "ks_maximum_temperature")
             {
