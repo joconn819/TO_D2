@@ -164,3 +164,20 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   --stiffness-floor 1e-6 --output /tmp/pilot.json
 build/reference-venv/bin/python benchmarks/check_rutsch_volume_pilot.py /tmp/pilot.json
 ```
+
+### Refinement and conservative comparison
+
+A separate 40² run initialized from the 20² design and held projection
+sharpness at five. The [warm-started audit](../docs/assets/data/rutsch-volume-pilot-20261224/sdm-warm-audit40.json)
+still finds stress utilization 1.2758 and displacement utilization 1.9132
+after 200 updates.
+
+A [conservative KS comparison](rutsch_feasible_volume_reference.py) uses
+two aggregated inequalities and SLSQP with a 60-iteration, 200-state
+budget. It retains the lowest-volume evaluated feasible point if the
+optimizer stops early. The [20²](../docs/assets/data/rutsch-volume-pilot-20261224/ks-audit-20.json)
+and [40²](../docs/assets/data/rutsch-volume-pilot-20261224/ks-audit-40.json)
+fields satisfy the sampled limits. Their volumes are 0.8843 and 0.6623.
+The 20² run exhausts the state budget and the 40² run reaches its
+iteration cap. These feasible fields provide a comparison for future
+restoration methods. Neither run establishes an optimum.

@@ -13,7 +13,7 @@ from l_bracket_stress_reference import LBracket, element_operators, von_mises
 
 def check(path):
     result = json.loads(path.read_text())
-    n = result["grid"][0]
+    n = result["grid"][0] if isinstance(result["grid"], list) else result["grid"]
     if n not in (20, 40):
         raise ValueError("audit limited to pilot grids")
     model = LBracket(n)
