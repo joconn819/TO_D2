@@ -286,6 +286,9 @@ has stationarity residual 0.594 and complementarity 1.68e−5.
 The objective gradient is scaled by its largest absolute component before
 fitting nonnegative multipliers. Directional differences agree within
 2.9e−8. The stationarity result is poor despite the feasible constraints.
+Scaling the SLSQP objective by 200 and restarting from that field
+returned the same best feasible design after 59 iterations and 138
+evaluations. The stationarity estimate did not improve.
 
 [3D fields and audits](../docs/assets/data/rutsch-separate-volume-20261225/)
 

@@ -92,12 +92,14 @@ class Reference:
             raise ValueError(f"gradient mismatch {error}")
         return float(error)
 
-    def run(self, initial=None):
+    def run(self, initial=None, objective_scale=1.):
+        if not np.isfinite(objective_scale) or objective_scale <= 0.:
+            raise ValueError("positive finite objective scale required")
         error = self.check_derivative()
         self.evaluations = 0
         def objective(x):
             v, g, _ = self.evaluate(x)
-            return v[0], g[0]
+            return objective_scale*v[0], objective_scale*g[0]
         constraints = dict(type="ineq", fun=lambda x: -self.evaluate(x)[0][1:],
                            jac=lambda x: -self.evaluate(x)[1][1:])
         accepted = np.ones(self.p.ns) if initial is None else np.asarray(initial, dtype=float).copy()

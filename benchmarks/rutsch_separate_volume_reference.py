@@ -114,6 +114,7 @@ if __name__ == "__main__":
     parser.add_argument("--depth", type=int, choices=(0, 2), default=0)
     parser.add_argument("--displacement-limit", type=float, default=.003)
     parser.add_argument("--stress-limit", type=float, default=70.)
+    parser.add_argument("--objective-scale", type=float, default=1.)
     parser.add_argument("--seed", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
@@ -124,10 +125,12 @@ if __name__ == "__main__":
         if seed["grid"] != grid or seed["stress_case"] != "vertical" or seed["displacement_case"] != "horizontal":
             raise ValueError("incompatible seed")
         initial = seed["design"]
-    result = SeparateReference(args.grid, args.displacement_limit, args.depth, args.stress_limit).run(initial)
+    result = SeparateReference(args.grid, args.displacement_limit, args.depth, args.stress_limit).run(
+        initial, args.objective_scale)
     result.update(method="separate_load_slsqp_ks", stress_case="vertical",
                   displacement_case="horizontal", displacement_measure="absolute_horizontal",
                   displacement_limit=args.displacement_limit, stress_limit=args.stress_limit,
+                  objective_scale=args.objective_scale,
                   ks_feasible=bool(max(result["stress_ks_residual"], result["displacement_ks_residual"]) <= 1e-9))
     if args.depth:
         result["grid"] = [args.grid, args.grid, args.depth]
