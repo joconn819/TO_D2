@@ -19,7 +19,8 @@ from patch_indicator_reference import assemble
 def native(executable, request, physics, directory):
     path = directory / "request.json"
     path.write_text(json.dumps(request))
-    result = subprocess.run([str(executable), f"--local-{physics}-transfer", str(path)],
+    suffix = "-3d" if "nz" in request else ""
+    result = subprocess.run([str(executable), f"--local-{physics}-transfer{suffix}", str(path)],
                             check=True, capture_output=True, text=True, timeout=180)
     data = json.loads(result.stdout)
     if not np.isfinite(data["free_residual"]) or data["free_residual"] > 1e-8:
@@ -27,7 +28,7 @@ def native(executable, request, physics, directory):
     return data
 
 
-def run(executable, directory):
+def run(executable, directory, dimension):
     results = {}
     for physics in ("heat", "elasticity"):
         elastic = physics == "elasticity"
@@ -35,13 +36,16 @@ def run(executable, directory):
                     if elastic else dict(conductivity=1., void_conductivity=.001))
         load = dict(vertical_traction=-1.) if elastic else dict(source=1.)
         width, height = (2., 1.) if elastic else (1., 1.)
-        for n in (4, 8, 16):
-            nx, ny = (2*n, n) if elastic else (n, n)
+        for n in ((4, 8, 16) if dimension == 2 else (3, 4, 6)):
+            nx, ny = (2*n, n) if elastic and dimension == 2 else (n, n)
             mesh = dict(nx=nx, ny=ny, width=width, height=height, roles=[0]*(nx*ny))
+            if dimension == 3:
+                mesh.update(nz=n, depth=1., roles=[0]*(nx*ny*n))
             for policy in ("adaptive_patch", "uniform"):
                 name = f"{physics}-{nx}x{ny}-{policy}"
                 case = dict(schema_version=1, name=name, physics=physics,
-                            benchmark=f"local_{physics}_transfer", mesh=mesh, material=material,
+                            benchmark=f"local_{physics}_transfer" + ("_3d" if dimension == 3 else ""),
+                            mesh=mesh, material=material,
                             load=(dict(vertical_traction=-1., clamp="left", loaded="right")
                                   if elastic else dict(source=1., sink="left")),
                             optimization=dict(iterations=20, volume_fraction=.4,
@@ -64,11 +68,15 @@ def run(executable, directory):
                 request = dict(mesh, **material, **load, design=design, filter_radius=.38)
                 common = native(executable, dict(request, policy="uniform"), physics, directory)
                 selected = native(executable, dict(request, policy=policy), physics, directory)
-                rho = np.array(common["physical_density"]).reshape(ny, nx)
-                high, low = ((1., .001) if elastic else (1., .001))
+                shape = (n, ny, nx) if dimension == 3 else (ny, nx)
+                rho = np.array(common["physical_density"]).reshape(shape)
+                high, low = 1., .001
                 coeff = low + (high-low)*rho**3
-                fine = coeff.repeat(2, axis=0).repeat(2, axis=1)
-                ref = assemble(fine, elastic, [width, height], -1. if elastic else 1.)
+                fine = coeff
+                for axis in range(dimension):
+                    fine = fine.repeat(2, axis=axis)
+                lengths = [width, height] + ([1.] if dimension == 3 else [])
+                ref = assemble(fine, elastic, lengths, -1. if elastic else 1.)
                 independent = float(ref["rhs"] @ ref["u"])
                 gap = abs(independent-common["compliance"])/max(1., abs(independent))
                 if gap > 2e-7:
@@ -94,7 +102,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--dimension", type=int, choices=(2, 3), default=2)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as temporary:
-        result = run(args.executable.resolve(), Path(temporary))
+        result = run(args.executable.resolve(), Path(temporary), args.dimension)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

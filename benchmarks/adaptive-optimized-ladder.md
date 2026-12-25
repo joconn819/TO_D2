@@ -21,13 +21,27 @@ at the final design. It is a diagnostic of the update map, not a KKT norm.
 | Elasticity | 16×8 | 301.637846 | 301.618105 | 0.02392 |
 | Elasticity | 32×16 | 300.062128 | 300.042963 | 0.02396 |
 
+The same experiment in 3D uses cubic cell counts on a unit cube for heat
+and a 2×1×1 prism for elasticity. The common uniform analysis doubles
+each grid dimension.
+
+| Physics | Design grid | Adaptive uniform reanalysis | Uniform-optimized reanalysis | Adaptive projected change |
+|---|---|---:|---:|---:|
+| Heat | 3³ | 3.401125 | 3.396800 | 0.00441 |
+| Heat | 4³ | 3.271085 | 3.269355 | 0.00322 |
+| Heat | 6³ | 3.183881 | 3.184688 | 0.00380 |
+| Elasticity | 3³ | 327.023061 | 335.437456 | 0.02397 |
+| Elasticity | 4³ | 325.289841 | 326.245886 | 0.01532 |
+| Elasticity | 6³ | 311.745996 | 312.873174 | 0.02389 |
+
 The largest independent uniform-response relative gap is approximately
-1e-12. The adaptive analysis uses fewer DoFs than uniform analysis.
+1e-12 across both dimensions. The adaptive analysis uses fewer DoFs than uniform analysis.
 Responses approach one another on these grids, but the 20-update runs do
 not establish stationarity or mesh convergence. The selector may change
-between updates. The study covers 2D and does not establish a continuum bound.
+between updates. The study does not establish a continuum bound.
 
-[Designs and results](../docs/assets/data/adaptive-optimized-ladder-20261224/summary.json)
+[2D designs and results](../docs/assets/data/adaptive-optimized-ladder-20261224/summary.json)
+· [3D designs and results](../docs/assets/data/adaptive-optimized-ladder-20261224/summary-3d.json)
 
 ```sh
 ulimit -v 4194304
@@ -35,3 +49,5 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/adaptive_optimized_ladder.py \
   --executable build/repo-serial/projection-bin/topd2 --output /tmp/adaptive-optimized.json
 ```
+
+Add `--dimension 3` to reproduce the 3D ladder.
