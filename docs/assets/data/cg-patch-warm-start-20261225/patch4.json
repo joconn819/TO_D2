@@ -1,0 +1,33 @@
+{
+  "grid": [
+    512,
+    256
+  ],
+  "maximum_iterations": 3000,
+  "relative_tolerance": 1e-08,
+  "patch_sweeps": 4,
+  "patch_block": 128,
+  "patch_overlap": 16,
+  "patch_relaxation": 0.7,
+  "density_source": "docs/assets/data/preconditioner-512x256-matched/512x256-cgjacobi/elasticity-cantilever-512x256-assembled-cg-jacobi-probe.vtu",
+  "results": {
+    "coarse_q1": {
+      "iterations": 3000,
+      "converged": false,
+      "initial_relative_residual": 1.0931281405578017,
+      "relative_true_residual": 0.00022852556887892851,
+      "setup_seconds": 1.063908979005646,
+      "total_seconds": 9.973204629961401,
+      "compliance": 12.343467896439332
+    },
+    "coarse_patch": {
+      "iterations": 3000,
+      "converged": false,
+      "initial_relative_residual": 0.008911734029663922,
+      "relative_true_residual": 1.850728460772013e-06,
+      "setup_seconds": 17.31456980999792,
+      "total_seconds": 26.202947001031134,
+      "compliance": 12.343700188537486
+    }
+  }
+}

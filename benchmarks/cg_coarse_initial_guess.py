@@ -104,7 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("--nx", type=int, default=512)
     parser.add_argument("--ny", type=int, default=256)
     parser.add_argument("--density-vtu", type=Path)
-    parser.add_argument("--schwarz-sweeps", type=int, choices=(0, 1, 2), default=0)
+    parser.add_argument("--schwarz-sweeps", type=int, choices=(0, 1, 2, 4, 8, 12, 16), default=0)
     parser.add_argument("--patch-size", choices=("64", "128"), default="64")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

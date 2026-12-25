@@ -82,3 +82,38 @@ $PY benchmarks/cg_coarse_initial_guess.py --schwarz-sweeps 2 --density-vtu "$FIE
 $PY benchmarks/cg_coarse_initial_guess.py --schwarz-sweeps 2 --patch-size 128 --density-vtu "$FIELD" --output /tmp/patch128.json
 python3 tools/topd2.py run docs/assets/data/c3-plain-cg-2d-20-20261216/case.json --backend serial --executable build/repo-serial/projection-bin/topd2 --output-dir /tmp/native-cg --no-realization
 ```
+
+## Extended fixed-field patch warm start
+
+The same archived 512×256 field was screened with 128-cell patches and
+16-cell overlap. Each sweep performs streamed local solves and a Galerkin
+coarse correction before the unpreconditioned CG solve. The CG cap remains
+3,000 and the relative tolerance remains 1e−8.
+
+| Sweeps | CG iterations | True residual | Setup seconds |
+| ---: | ---: | ---: | ---: |
+| 4 | 3,000 | 1.85e−6 | 17.3 |
+| 8 | 3,000 | 1.51e−8 | 33.6 |
+| 12 | 16 | 9.27e−9 | 49.8 |
+| 16 | 0 | 4.90e−9 | 66.1 |
+
+The 12-sweep guess meets the fixed-field tolerance after CG. The 16-sweep
+guess already meets it before CG. These setup costs include repeated local
+factorizations. The native matrix-free path does not implement this guess,
+and its scientific field and tolerance differ. The native gate remains open.
+
+[4 sweeps](../docs/assets/data/cg-patch-warm-start-20261225/patch4.json)
+· [8 sweeps](../docs/assets/data/cg-patch-warm-start-20261225/patch8.json)
+· [12 sweeps](../docs/assets/data/cg-patch-warm-start-20261225/patch12.json)
+· [16 sweeps](../docs/assets/data/cg-patch-warm-start-20261225/patch16.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+FIELD=docs/assets/data/preconditioner-512x256-matched/512x256-cgjacobi/elasticity-cantilever-512x256-assembled-cg-jacobi-probe.vtu
+for n in 4 8 12 16; do
+  build/reference-venv/bin/python benchmarks/cg_coarse_initial_guess.py \
+    --density-vtu "$FIELD" --schwarz-sweeps "$n" --patch-size 128 \
+    --output "/tmp/cg-patch$n.json"
+done
+```

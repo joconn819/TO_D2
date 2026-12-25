@@ -40,6 +40,29 @@ def polish_dual(gradient, jac, target, lo, hi, initial):
     return lam
 
 
+def solve_dual(gradient, jac, target, lo, hi):
+    """Solve the small dual, retrying with SLSQP on inaccurate feasibility."""
+    def dual(lam):
+        d = np.clip(-gradient-lam @ jac, lo, hi)
+        return -float(gradient @ d+.5*(d @ d)+lam @ (jac @ d-target)), -(jac @ d-target)
+
+    def violation(lam):
+        d = np.clip(-gradient-lam @ jac, lo, hi)
+        return float(np.max(jac @ d-target))
+
+    bounds = [(0., None)]*len(jac)
+    fit = minimize(dual, np.zeros(len(jac)), jac=True, method="L-BFGS-B",
+                   bounds=bounds, options=dict(maxiter=150, ftol=1e-14, gtol=1e-9))
+    lam = polish_dual(gradient, jac, target, lo, hi, fit.x)
+    if violation(lam) > 1e-7:
+        retry = minimize(dual, lam, jac=True, method="SLSQP", bounds=bounds,
+                         options=dict(maxiter=1000, ftol=1e-14))
+        candidate = polish_dual(gradient, jac, target, lo, hi, retry.x)
+        if violation(candidate) < violation(lam):
+            lam = candidate
+    return lam
+
+
 def run(seed, stress_only=False, correction=False, padding="zero_exterior"):
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior"):
@@ -97,18 +120,9 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior"):
         for move in (.02, .005, .001, .0002, .00005):
             lo, hi = np.maximum(1e-9-x, -move), np.minimum(1.-x, move)
             target = (-max(1e-8, .1*move**2)-selected)/scales
-            def dual(lam):
-                d = np.clip(-obj-lam @ jac, lo, hi)
-                return -float(obj @ d+.5*(d @ d)+lam @ (jac @ d-target)), -(jac @ d-target)
             if len(jac):
-                fit = minimize(dual, np.zeros(len(jac)), jac=True, method="L-BFGS-B",
-                               bounds=[(0., None)]*len(jac),
-                               options=dict(maxiter=150, ftol=1e-14, gtol=1e-9))
-                lam = fit.x
+                lam = solve_dual(obj, jac, target, lo, hi)
                 direction = np.clip(-obj-lam @ jac, lo, hi)
-                if np.max(jac @ direction-target) > 1e-7:
-                    lam = polish_dual(obj, jac, target, lo, hi, lam)
-                    direction = np.clip(-obj-lam @ jac, lo, hi)
                 linear_error = float(np.max(jac @ direction-target))
                 if linear_error > 1e-7:
                     attempts.append(dict(iteration=iteration, move=move, linear_error=linear_error,
@@ -136,13 +150,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior"):
                         cj = cj/cs[:, None]
                         ct = (-1e-8-cv)/cs
                         clo, chi = 1e-9-trial, 1.-trial
-                        def correction_dual(lam):
-                            delta = np.clip(-lam @ cj, clo, chi)
-                            return -float(.5*(delta @ delta)+lam @ (cj @ delta-ct)), -(cj @ delta-ct)
-                        fit = minimize(correction_dual, np.zeros(len(cj)), jac=True,
-                            method="L-BFGS-B", bounds=[(0., None)]*len(cj),
-                            options=dict(maxiter=150, ftol=1e-14, gtol=1e-9))
-                        lam = polish_dual(np.zeros_like(x), cj, ct, clo, chi, fit.x)
+                        lam = solve_dual(np.zeros_like(x), cj, ct, clo, chi)
                         trial = np.clip(trial+np.clip(-lam @ cj, clo, chi), 1e-9, 1.)
                         trial_g, trial_metrics = evaluate(trial)
                 actual_slope = float(obj @ (trial-x))

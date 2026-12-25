@@ -626,3 +626,20 @@ $PY benchmarks/rutsch_source_local_descent.py docs/assets/data/rutsch-source-exa
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/local-active.json
 $PY benchmarks/check_rutsch_local_kkt.py /tmp/local-active.json --output /tmp/local-active-kkt.json
 ```
+
+## Dual feasibility retry
+
+A bounded dual diagnostic found that the coordinate-polished L-BFGS-B
+solution can miss linear feasibility. Retrying the small dual with SLSQP
+when the residual exceeds 1e-7 improves the feasible screen. The active
+padding run reaches volume 0.271372 at the 100-evaluation cap, with both
+utilizations within 1e-8 of one. Independent assembly agrees within 2.80e-12
+relative. Projected stationarity is 0.7896 and complementarity is 0.00296.
+The derivative check is 7.69e-7. This remains far from qualification.
+
+[Design](../docs/assets/data/rutsch-source-exact-20261225/source-local-slsqp-active.json)
+· [State audit](../docs/assets/data/rutsch-source-exact-20261225/source-local-slsqp-audit.json)
+· [KKT audit](../docs/assets/data/rutsch-source-exact-20261225/source-local-slsqp-kkt.json)
+
+The preceding coordinate-only result used the implementation at commit
+`9cd5f46f`. The current implementation uses the retry with the same command.
