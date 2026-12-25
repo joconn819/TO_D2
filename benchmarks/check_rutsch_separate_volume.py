@@ -20,6 +20,10 @@ def check(path):
     n = grid[0] if depth else grid
     if n not in (20, 40) or (depth and grid != [20, 20, 2]) or result["stress_case"] != "vertical" or result["displacement_case"] != "horizontal":
         raise ValueError("incompatible pilot")
+    floor = result.get("stiffness_floor", 1e-6)
+    padding = result.get("padding", "active")
+    if floor not in (0., 1e-6) or padding not in ("active", "zero_exterior") or (depth and padding != "active"):
+        raise ValueError("unsupported stiffness or padding")
     model = LBracket(n, depth)
     x = np.asarray(result["design"])
     if x.shape != (len(model.dofs),) or np.any(~np.isfinite(x)) or np.any(x < 1e-9-1e-12) or np.any(x > 1+1e-12):
@@ -27,13 +31,16 @@ def check(path):
     spacing = np.array([1/n, 1/n, .2/depth] if depth else [1/n, 1/n])
     centers = (model.origins+.5)*spacing
     neighbors = cKDTree(centers).query_ball_point(centers, .015)
+    reach = int(np.ceil(.015*n))
+    full_weight = sum(max(0., .015-np.hypot(i/n, j/n))
+                      for i in range(-reach, reach+1) for j in range(-reach, reach+1))
     z = np.empty_like(x)
     for i, ids in enumerate(neighbors):
         weights = np.maximum(0., .015-np.linalg.norm(centers[ids]-centers[i], axis=1))
-        z[i] = weights @ x[ids]/weights.sum()
+        z[i] = weights @ x[ids]/(full_weight if padding == "zero_exterior" else weights.sum())
     rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+np.tanh(5*(z-.5)))/(2*np.tanh(2.5))
     _, _, b, d, ke = element_operators(spacing, .3)
-    matrix = coo_matrix(((1e5*(1e-6+(1.-1e-6)*rho**3)[:, None, None]*ke).ravel(),
+    matrix = coo_matrix(((1e5*(floor+(1.-floor)*rho**3)[:, None, None]*ke).ravel(),
                          (model.rows, model.cols)), shape=(model.size,)*2).tocsr()
     fx = np.zeros_like(model.force)
     fx[0::model.dim] = model.force[1::model.dim]

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
+from scipy.spatial import cKDTree
 
 from l_bracket_stress_reference import LBracket, element_operators, von_mises
 
@@ -14,17 +15,29 @@ from l_bracket_stress_reference import LBracket, element_operators, von_mises
 def check(path):
     result = json.loads(path.read_text())
     n = result["grid"][0] if isinstance(result["grid"], list) else result["grid"]
-    if n not in (20, 40):
+    if n not in (20, 40, 80, 160, 200):
         raise ValueError("audit limited to pilot grids")
     model = LBracket(n)
     x = np.asarray(result["design"])
     if x.shape != (len(model.dofs),) or np.any(~np.isfinite(x)) or np.any(x < 1e-9-1e-12) or np.any(x > 1.+1e-12):
         raise ValueError("invalid design")
-    # At these resolutions the 0.015 m radius contains only the cell itself.
-    if 1/n <= .015:
-        raise ValueError("identity-filter audit requires coarser grid")
+    padding = result.get("padding", "active")
+    if padding not in ("active", "zero_exterior"):
+        raise ValueError("unsupported padding")
+    centers = (model.origins+.5)/n
+    tree = cKDTree(centers)
+    distances = tree.sparse_distance_matrix(tree, .015, output_type="coo_matrix")
+    weights = np.maximum(0., .015-distances.data)
+    matrix_filter = coo_matrix((weights, (distances.row, distances.col)),
+                               shape=(len(x), len(x))).tocsr()
+    denominator = np.asarray(matrix_filter.sum(axis=1)).ravel()
+    if padding == "zero_exterior":
+        reach = int(np.ceil(.015*n))
+        denominator[:] = sum(max(0., .015-np.hypot(i/n, j/n))
+                             for i in range(-reach, reach+1) for j in range(-reach, reach+1))
+    filtered = (matrix_filter @ x)/denominator
     beta = result["history"][-1]["beta"]
-    rho = 1e-9+(1.-1e-9)*(np.tanh(beta/2)+np.tanh(beta*(x-.5)))/(2*np.tanh(beta/2))
+    rho = 1e-9+(1.-1e-9)*(np.tanh(beta/2)+np.tanh(beta*(filtered-.5)))/(2*np.tanh(beta/2))
     _, _, b, d, stiffness = element_operators((1/n, 1/n), .3)
     floor = result.get("stiffness_floor", 0.)
     modulus = 1e5*(floor+(1.-floor)*rho**3)

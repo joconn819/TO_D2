@@ -1,0 +1,17 @@
+{
+  "grid": 40,
+  "volume": 0.6457493230032231,
+  "constraint_residuals": [
+    -1.9685393600199497e-06,
+    -9.547750734736348e-05
+  ],
+  "fitted_multipliers": [
+    3.11514489038335,
+    55.070035333189715
+  ],
+  "objective_gradient_scale": 0.002461887054398852,
+  "projected_stationarity": 0.6850796370726896,
+  "complementarity": 0.0052579497031441874,
+  "maximum_violation": 0.0,
+  "directional_relative_error": 1.0968150410128885e-07
+}

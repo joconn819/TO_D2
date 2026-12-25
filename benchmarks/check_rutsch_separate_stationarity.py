@@ -15,7 +15,8 @@ def check(path):
     grid = data["grid"]
     depth = grid[2] if isinstance(grid, list) else 0
     n = grid[0] if depth else grid
-    ref = SeparateReference(n, data["displacement_limit"], depth, data.get("stress_limit", 70.))
+    ref = SeparateReference(n, data["displacement_limit"], depth, data.get("stress_limit", 70.),
+                            data.get("stiffness_floor", 1e-6), data.get("padding", "active"))
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (ref.p.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid design")

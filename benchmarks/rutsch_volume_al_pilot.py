@@ -18,8 +18,11 @@ from l_bracket_stress_reference import LBracket, element_operators, von_mises
 
 
 class Pilot:
-    def __init__(self, n, stiffness_floor=0.):
+    def __init__(self, n, stiffness_floor=0., padding="active"):
+        if padding not in ("active", "zero_exterior"):
+            raise ValueError("unsupported padding")
         self.stiffness_floor = stiffness_floor
+        self.padding = padding
         self.model = m = LBracket(n)
         self.young, self.epsilon = 1e5, .2
         _, _, b, d, self.unit = element_operators((1/n, 1/n), .3)
@@ -43,6 +46,9 @@ class Pilot:
             distances.append(np.linalg.norm(centers-a-t[:, None]*edge, axis=1))
         self.stress_cells = np.min(distances, axis=0) >= .015
         self.nstress = int(self.stress_cells.sum())
+        if padding == "zero_exterior":
+            from rutsch_padding_screen import zero_exterior_filter
+            self.filter = zero_exterior_filter(self, n)[0]
 
     def evaluate(self, x, beta, multipliers, penalties, gradient=True):
         m = self.model
@@ -94,9 +100,8 @@ class Pilot:
         evaluations = 0
         for iteration in range(0, updates, 20):
             fraction = min(1., (iteration+20)/continuation_updates)
-            beta = 5. if seed is not None or feasible_seed is not None else .1*(5./.1)**fraction
-            r = (100.*(1e4/100.)**fraction if feasible_seed is not None else
-                 .01*(1e4/.01)**fraction)
+            beta = .1*(5./.1)**fraction
+            r = .01*(1e4/.01)**fraction
             penalties = np.r_[np.full(self.nstress, r/self.nstress), np.full(self.nd, r/self.nd)]
             result = minimize(lambda v: self.evaluate(v, beta, multipliers, penalties),
                               x, jac=True, method="L-BFGS-B", bounds=[(1e-9, 1.)]*self.ns,
@@ -123,7 +128,8 @@ class Pilot:
             coarse = source["grid"][0]
             fine = int(round((self.ns/.64)**.5))
             if (coarse != 20 or fine != 40 or source["history"][-1]["beta"] != 5. or
-                    source.get("stiffness_floor") != self.stiffness_floor):
+                    source.get("stiffness_floor") != self.stiffness_floor or
+                    source.get("padding", "active") != self.padding):
                 raise ValueError("seed requires a matching 20-to-40 pilot at beta 5")
             origins = self.model.origins
             coarse_origins = LBracket(coarse).origins
@@ -134,7 +140,8 @@ class Pilot:
                 raise ValueError("choose one seed")
             source = json.loads(feasible_seed.read_text())
             if (source["grid"] != int(round((self.ns/.64)**.5)) or
-                    source["beta"] != 5. or source["stiffness_floor"] != self.stiffness_floor):
+                    source["beta"] != 5. or source["stiffness_floor"] != self.stiffness_floor or
+                    source.get("padding", "active") != self.padding):
                 raise ValueError("incompatible feasible seed")
             x = np.asarray(source["design"], dtype=float)
             if x.shape != (self.ns,) or np.any(x < 1e-9) or np.any(x > 1.):
@@ -185,11 +192,16 @@ class Pilot:
         multipliers = np.full(self.nstress+self.nd, .001)
         penalties = np.r_[np.full(self.nstress, 10./self.nstress), np.full(self.nd, 10./self.nd)]
         _, gradient = self.evaluate(x, .5, multipliers, penalties)
-        step = 1e-5
-        a = self.evaluate(x+step*direction, .5, multipliers, penalties, False)[0]
-        b = self.evaluate(x-step*direction, .5, multipliers, penalties, False)[0]
-        fd, adjoint = (a-b)/(2*step), gradient @ direction
-        error = abs(fd-adjoint)/max(abs(fd), abs(adjoint), 1e-12)
+        # Larger steps avoid subtractive cancellation in the summed local AL
+        # at the source grid. Check two steps to expose truncation error.
+        adjoint = gradient @ direction
+        errors = []
+        for step in (3e-4, 1e-4):
+            a = self.evaluate(x+step*direction, .5, multipliers, penalties, False)[0]
+            b = self.evaluate(x-step*direction, .5, multipliers, penalties, False)[0]
+            fd = (a-b)/(2*step)
+            errors.append(abs(fd-adjoint)/max(abs(fd), abs(adjoint), 1e-12))
+        error = max(errors)
         if error > 2e-5:
             raise ValueError(f"pilot derivative mismatch {error}")
         return float(error)
@@ -197,20 +209,22 @@ class Pilot:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--grid", type=int, choices=(20, 40), default=20)
+    parser.add_argument("--grid", type=int, choices=(20, 40, 80, 160, 200), default=20)
     parser.add_argument("--updates", type=int, choices=(20, 100, 200), default=200)
     parser.add_argument("--stiffness-floor", type=float, choices=(0., 1e-6), default=0.)
+    parser.add_argument("--padding", choices=("active", "zero_exterior"), default="active")
     parser.add_argument("--seed", type=Path)
     parser.add_argument("--feasible-seed", type=Path)
     parser.add_argument("--method", choices=("lbfgsb", "sdm"), default="lbfgsb")
     parser.add_argument("--continuation-updates", type=int, choices=(200, 1000), default=1000)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    pilot = Pilot(args.grid, args.stiffness_floor)
+    pilot = Pilot(args.grid, args.stiffness_floor, args.padding)
     error = pilot.derivative_check()
     if (args.seed or args.feasible_seed) and args.method != "sdm":
         parser.error("--seed requires --method sdm")
     result = (pilot.run_sdm(args.updates, args.seed, args.feasible_seed) if args.method == "sdm"
               else pilot.run(args.updates, args.continuation_updates))
     result["directional_relative_error"] = error
+    result["padding"] = args.padding
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

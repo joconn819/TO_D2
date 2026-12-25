@@ -12,9 +12,13 @@ from rutsch_separate_volume_reference import SeparateReference
 
 def run(seed):
     data = json.loads(seed.read_text())
-    if data["grid"] != [20, 20, 2] or data["stress_case"] != "vertical" or data["displacement_case"] != "horizontal":
-        raise ValueError("requires a 20x20x2 separate-load seed")
-    ref = SeparateReference(20, data["displacement_limit"], 2, data["stress_limit"])
+    grid = data["grid"]
+    if grid not in (40, [20, 20, 2]) or data["stress_case"] != "vertical" or data["displacement_case"] != "horizontal":
+        raise ValueError("requires a 40-grid or 20x20x2 separate-load seed")
+    depth = grid[2] if isinstance(grid, list) else 0
+    floor, padding = data.get("stiffness_floor", 1e-6), data.get("padding", "active")
+    ref = SeparateReference(20 if depth else 40, data["displacement_limit"], depth,
+                            data.get("stress_limit", 70.), floor, padding)
     error = ref.check_derivative()
     ref.evaluations, ref.cached_x, ref.best_feasible = 0, None, None
     x = np.asarray(data["design"], dtype=float)
@@ -67,11 +71,11 @@ def run(seed):
             if reason != "evaluation limit":
                 reason = "no feasible descent step"
             break
-    return dict(grid=[20, 20, 2], method="projected_feasible_direction",
+    return dict(grid=grid, method="projected_feasible_direction",
                 stress_case="vertical", displacement_case="horizontal",
                 displacement_measure="absolute_horizontal",
                 displacement_limit=data["displacement_limit"], stress_limit=data["stress_limit"],
-                stiffness_floor=1e-6, beta=5., ks_parameter=40.,
+                stiffness_floor=floor, padding=padding, beta=5., ks_parameter=40.,
                 iteration_cap=60, evaluation_cap=200, evaluations=ref.evaluations,
                 iterations=len(history)-1, stop_reason=reason, ks_feasible=True,
                 directional_relative_error=error, seed=str(seed), **metrics,

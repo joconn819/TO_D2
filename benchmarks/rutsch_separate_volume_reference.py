@@ -16,7 +16,8 @@ from rutsch_feasible_volume_reference import Reference
 
 
 class SeparateReference(Reference):
-    def __init__(self, n, displacement_limit, depth=0, stress_limit=70.):
+    def __init__(self, n, displacement_limit, depth=0, stress_limit=70.,
+                 stiffness_floor=1e-6, padding="active"):
         super().__init__(n)
         if not np.isfinite(displacement_limit) or displacement_limit <= 0:
             raise ValueError("positive finite displacement limit required")
@@ -24,6 +25,15 @@ class SeparateReference(Reference):
         if not np.isfinite(stress_limit) or stress_limit <= 0:
             raise ValueError("positive finite stress limit required")
         self.stress_limit = stress_limit
+        if stiffness_floor not in (0., 1e-6) or padding not in ("active", "zero_exterior"):
+            raise ValueError("unsupported stiffness floor or padding")
+        if depth and padding != "active":
+            raise ValueError("zero-exterior padding is currently limited to 2D")
+        self.stiffness_floor = stiffness_floor
+        self.padding = padding
+        if padding == "zero_exterior":
+            from rutsch_padding_screen import zero_exterior_filter
+            self.p.filter = zero_exterior_filter(self.p, n)[0]
         if depth:
             if n != 20 or depth != 2:
                 raise ValueError("3D pilot is limited to 20x20x2")
@@ -63,7 +73,7 @@ class SeparateReference(Reference):
         t = np.tanh(5*(z-.5))
         rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
         dr = (1.-1e-9)*5*(1-t*t)/(2*np.tanh(2.5))
-        modulus = p.young*(1e-6+(1.-1e-6)*rho**3)
+        modulus = p.young*(self.stiffness_floor+(1.-self.stiffness_floor)*rho**3)
         matrix = coo_matrix(((modulus[:, None, None]*p.unit).ravel(),
                              (m.rows, m.cols)), shape=(m.size, m.size)).tocsc()
         factor = splu(matrix[m.free][:, m.free])
@@ -94,7 +104,7 @@ class SeparateReference(Reference):
         physical[:, 0] = 1./p.ns
         for j in range(2):
             contraction = np.einsum("ci,ij,cj->c", adj[m.dofs, j], p.unit, states[m.dofs, j])
-            physical[:, j+1] = -3*p.young*(1.-1e-6)*rho**2*contraction
+            physical[:, j+1] = -3*p.young*(1.-self.stiffness_floor)*rho**2*contraction
         physical[:, 1] += ws*.2/den**2*vm/self.stress_limit
         gradients = np.asarray(p.filter.T @ (dr[:, None]*physical)).T
         values = np.array([rho.mean(), ls/40, ld/40])
@@ -114,6 +124,8 @@ if __name__ == "__main__":
     parser.add_argument("--depth", type=int, choices=(0, 2), default=0)
     parser.add_argument("--displacement-limit", type=float, default=.003)
     parser.add_argument("--stress-limit", type=float, default=70.)
+    parser.add_argument("--stiffness-floor", type=float, choices=(0., 1e-6), default=1e-6)
+    parser.add_argument("--padding", choices=("active", "zero_exterior"), default="active")
     parser.add_argument("--objective-scale", type=float, default=1.)
     parser.add_argument("--seed", type=Path)
     parser.add_argument("--output", type=Path, required=True)
@@ -125,12 +137,14 @@ if __name__ == "__main__":
         if seed["grid"] != grid or seed["stress_case"] != "vertical" or seed["displacement_case"] != "horizontal":
             raise ValueError("incompatible seed")
         initial = seed["design"]
-    result = SeparateReference(args.grid, args.displacement_limit, args.depth, args.stress_limit).run(
+    result = SeparateReference(args.grid, args.displacement_limit, args.depth, args.stress_limit,
+                               args.stiffness_floor, args.padding).run(
         initial, args.objective_scale)
     result.update(method="separate_load_slsqp_ks", stress_case="vertical",
                   displacement_case="horizontal", displacement_measure="absolute_horizontal",
                   displacement_limit=args.displacement_limit, stress_limit=args.stress_limit,
-                  objective_scale=args.objective_scale,
+                  objective_scale=args.objective_scale, stiffness_floor=args.stiffness_floor,
+                  padding=args.padding,
                   ks_feasible=bool(max(result["stress_ks_residual"], result["displacement_ks_residual"]) <= 1e-9))
     if args.depth:
         result["grid"] = [args.grid, args.grid, args.depth]

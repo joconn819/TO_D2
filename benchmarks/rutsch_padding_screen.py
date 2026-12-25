@@ -12,7 +12,6 @@ import numpy as np
 from scipy.sparse import diags
 from scipy.spatial import cKDTree
 
-from rutsch_separate_volume_reference import SeparateReference
 
 
 def zero_exterior_filter(p, n):
@@ -35,6 +34,7 @@ def zero_exterior_filter(p, n):
 
 
 def run(n):
+    from rutsch_separate_volume_reference import SeparateReference
     ref = SeparateReference(n, .003)
     p = ref.p
     padded, row_sums, interior = zero_exterior_filter(p, n)

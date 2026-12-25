@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 exact stiffness.** The
+[source-grid pilot](benchmarks/rutsch-l-bracket-source-crosswalk.md#exact-stiffness-and-source-grid-pilot)
+runs at 200² with exact SIMP and an assumed zero-exterior filter.
+Its constraints remain violated after 200 updates. A separate solid-segment
+restoration gives a feasible field at volume 0.28867. The two-load 40²
+experiment also passes feasibility at volume 0.64575, with stationarity
+residual 0.6851. Source optimization and padding qualification remain open.
+
 **December 25 checkpoint — 2.D.5 vector traction.** The
 [fixed-field vector bound](benchmarks/clipped-traction-bound.md#rectangular-vector-traction)
 covers axial and transverse rectangular patch tractions in 2D and 3D.

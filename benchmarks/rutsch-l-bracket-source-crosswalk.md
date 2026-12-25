@@ -344,3 +344,60 @@ ulimit -v 4194304
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 build/reference-venv/bin/python benchmarks/rutsch_padding_transfer.py   docs/assets/data/rutsch-separate-volume-20261225/field-warm-40.json   --grid 80 --output /tmp/padding-transfer-80.json
 ```
+
+## Exact stiffness and source-grid pilot
+
+The source-inspired local augmented-Lagrangian pilot now supports an explicit
+zero-exterior filter convention and the 200² source grid. It uses exact
+SIMP stiffness (no added stiffness floor), the source's single load, center
+stress relaxation, and downward displacement constraints. Zero exterior is
+an assumption about padding. The continuation is compressed to 200 updates.
+
+| Grid | Volume | Stress utilization | Displacement utilization |
+| --- | ---: | ---: | ---: |
+| [80²](../docs/assets/data/rutsch-source-exact-20261225/source-pad-audit-80.json) | 0.28858 | 0.97872 | 1.00118 |
+| [200²](../docs/assets/data/rutsch-source-exact-20261225/source-pad-audit-200.json) | 0.27859 | 1.02984 | 1.01868 |
+| [200² restored](../docs/assets/data/rutsch-source-exact-20261225/source-restored-audit-200.json) | 0.28867 | 0.96887 | 0.99999 |
+
+The source-grid run took 126.6 seconds and peaked at 349,788 KiB under
+the 4 GiB cap. The directional derivative error was 3.0e−7. Both
+unrestored constraints exceed the 0.001 utilization tolerance. A separate
+19-evaluation segment restoration toward solid recovered feasibility.
+It provides a feasible field, with no stationarity or source-volume claim.
+The published 0.206 comparison is for stress-only optimization.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+timeout 300 $PY benchmarks/rutsch_volume_al_pilot.py --grid 200 \
+  --updates 200 --method sdm --stiffness-floor 0 --padding zero_exterior \
+  --output /tmp/source-pad-200.json
+$PY benchmarks/rutsch_source_restore.py /tmp/source-pad-200.json \
+  --output /tmp/source-restored-200.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-restored-200.json
+```
+
+## Exact stiffness with separate loads
+
+The [two-load pilot](rutsch_separate_volume_reference.py) also accepts
+exact stiffness and 2D zero-exterior padding. Its vertical stress and
+horizontal displacement states remain separate. A 1% solid restoration
+made the prior 40² seed feasible under the changed stiffness. The bounded
+SLSQP run reached 60 iterations at volume 0.65522. Projected feasible
+descent reduced this to 0.64575 in 33 accepted updates and 200 evaluations.
+Independent reassembly passes both KS constraints. The projected
+stationarity residual is 0.6851, so the result remains unqualified.
+
+[Fields, independent audits and KKT checks](../docs/assets/data/rutsch-separate-exact-20261225/)
+
+```sh
+$PY benchmarks/rutsch_exact_stiffness_restore.py \
+  docs/assets/data/rutsch-separate-volume-20261225/field-warm-40.json \
+  --output /tmp/exact-restored.json
+$PY benchmarks/rutsch_separate_volume_reference.py --grid 40 \
+  --displacement-limit .00085 --stiffness-floor 0 --padding zero_exterior \
+  --seed /tmp/exact-restored.json --output /tmp/exact-optimized.json
+$PY benchmarks/rutsch_feasible_direction.py /tmp/exact-optimized.json \
+  --output /tmp/exact-direction.json
+```
