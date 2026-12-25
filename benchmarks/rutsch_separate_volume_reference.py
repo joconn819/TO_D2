@@ -119,10 +119,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     initial = None
     if args.seed:
-        if args.depth:
-            raise ValueError("warm starts are currently limited to 2D pilots")
         seed = json.loads(args.seed.read_text())
-        if seed["grid"] != args.grid or seed["stress_case"] != "vertical" or seed["displacement_case"] != "horizontal":
+        grid = [args.grid, args.grid, args.depth] if args.depth else args.grid
+        if seed["grid"] != grid or seed["stress_case"] != "vertical" or seed["displacement_case"] != "horizontal":
             raise ValueError("incompatible seed")
         initial = seed["design"]
     result = SeparateReference(args.grid, args.displacement_limit, args.depth, args.stress_limit).run(initial)

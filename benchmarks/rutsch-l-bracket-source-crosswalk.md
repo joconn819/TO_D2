@@ -275,6 +275,13 @@ inequalities are feasible, and independent reassembly differs by less
 than 4.5e−14. The run reaches its 60-iteration cap. The 3D geometry
 and bound scaling are extensions of the 2D source problem.
 
+A warm run tightens the illustrative stress limit to 300, using the
+350-limit field as its feasible seed. At the 60-iteration cap the volume
+is 0.66923, stress utilization 0.999689 and displacement utilization
+0.979160. Both KS constraints are active within 1.1e−6 of zero.
+Independent reassembly agrees within 1.0e−13. This remains a bounded
+discrete result without an optimality or mesh-convergence certificate.
+
 [3D fields and audits](../docs/assets/data/rutsch-separate-volume-20261225/)
 
 ```sh
@@ -282,6 +289,9 @@ build/reference-venv/bin/python benchmarks/rutsch_separate_volume_reference.py \
   --grid 20 --depth 2 --stress-limit 350 --output /tmp/bracket-3d.json
 build/reference-venv/bin/python benchmarks/check_rutsch_separate_volume.py \
   /tmp/bracket-3d.json --output /tmp/bracket-3d-audit.json
+build/reference-venv/bin/python benchmarks/rutsch_separate_volume_reference.py \
+  --grid 20 --depth 2 --stress-limit 300 --seed /tmp/bracket-3d.json \
+  --output /tmp/bracket-3d-warm.json
 ```
 
 A [feasibility-preserving descent pilot](rutsch_feasible_descent.py)
