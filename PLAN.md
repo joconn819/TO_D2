@@ -20,6 +20,29 @@ projected elasticity on serial and CUDA. Projected heat remains limited at
 The canonical 512×256 elasticity run meets the native combined gate at
 update 541 in 2,418 seconds. It lacks an independent final-field audit.
 
+**Remaining qualification blockers, December 25.** Preserve the existing
+run stops and resource caps.
+
+- **2.C.3** The fixed two-field 2D defaults now pass native combined
+  stopping gates. The high-cost 3D elasticity stack remains capped at
+  60 updates, and plain CG reached its 3,000-iteration limit. The new
+  search excludes response constraints and continuations. Qualifying
+  those stacks requires a validated algorithm change or an authorized
+  change to the corresponding budgets.
+- **2.D.3** The 48×24×24 prismatic optimization reached its 100-update
+  cap with change 0.04676. Fixed-field Q2 measurements do not certify
+  optimized mesh convergence. A further optimized rung needs a justified
+  method and a resource envelope within the existing limits.
+- **2.D.5** The adaptive checks certify comparisons against finite uniform
+  references. The available continuum bounds cover restricted loads and
+  fields. General clipped-load bounds and adaptive optimized convergence
+  remain unproved.
+- **8.A.2** The separate-load 3D bracket meets its two KS bounds, but its
+  projected stationarity residual is 0.594. A scaled-objective restart
+  returned the same feasible field. Source padding, exact stiffness and
+  source-matched convergence remain unqualified. The bounded pilot is
+  documented in the [crosswalk](benchmarks/rutsch-l-bracket-source-crosswalk.md).
+
 
 **December 25 checkpoint — 2.C.3 spectral search.** The
 [fixed two-field spectral search](benchmarks/spectral-volume-search.md)
