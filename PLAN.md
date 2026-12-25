@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — independent constraint controls.** The
+[compression/transverse example](benchmarks/scoped-compression-transverse.md)
+now checks separate first-step bound relaxations on Serial and CUDA.
+Both change the design and agree with independent MMA checks. The final
+transverse bound remains inactive in the 80-update example.
+
 **December 24 checkpoint — 2.D.5 multilevel reference.** A bounded
 [conforming quadtree study](benchmarks/adaptive-multilevel-reference.md)
 checks three refinement rounds against uniform Q1 heat and elasticity

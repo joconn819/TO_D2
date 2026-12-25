@@ -31,6 +31,11 @@ def variants():
     for load, weight in zip(weighted["load"]["cases"], (.9, .1), strict=True):
         load["weight"] = weight
     yield weighted, "first"
+    for index, name, bound in ((0, "transverse", 300.), (1, "compression", 1.3)):
+        relaxed = deepcopy(first)
+        relaxed["name"] = "compression-transverse-relaxed-" + name
+        relaxed["constraints"][index].update(upper_bound=bound, scale=bound)
+        yield relaxed, "first"
 
 
 def verify(directory):
@@ -46,6 +51,12 @@ def verify(directory):
         gap = float(np.max(np.abs(fields[name]-reference)))
         if gap > 1e-7:
             raise ValueError(f"named responses changed with ordering or weights: {gap}")
+        reports[name]["density_control_gap"] = gap
+    for kind in ("transverse", "compression"):
+        name = "compression-transverse-relaxed-" + kind
+        gap = float(np.max(np.abs(fields[name]-reference)))
+        if gap < 1e-4:
+            raise ValueError(f"relaxing {kind} did not affect the first update: {gap}")
         reports[name]["density_control_gap"] = gap
     return reports
 

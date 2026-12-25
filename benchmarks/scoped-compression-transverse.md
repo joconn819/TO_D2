@@ -42,7 +42,10 @@ the first update. Reversing case and constraint order or changing explicit
 weights leaves that update unchanged. Serial and CUDA have identical exported
 density fields and a maximum normalized history difference below 3.5e-9.
 The solve trace checks two state solves and one adjoint for each selected
-response per evaluation.
+response per evaluation. Relaxing only the transverse bound or only the
+compression stress bound changes the first physical density by up to 0.08252
+or 0.03785 respectively. Both controls pass the independent first-step check
+on both backends. The final 80-update transverse bound is inactive.
 
 ```bash
 OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python benchmarks/check_scoped_compression.py /tmp/scoped-serial --run serial

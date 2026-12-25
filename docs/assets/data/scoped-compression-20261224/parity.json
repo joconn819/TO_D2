@@ -30,5 +30,21 @@
     "value": 4.2199215240898634e-14,
     "normalized_residual": 4.249725571447982e-14,
     "density_max_difference": 0.0
+  },
+  "compression-transverse-relaxed-transverse": {
+    "compliance": 2.514281988334235e-15,
+    "volume_fraction": 1.6653345369377348e-16,
+    "max_design_change": 1.1657341758564144e-15,
+    "value": 1.4612223111149284e-14,
+    "normalized_residual": 1.2684298056342413e-14,
+    "density_max_difference": 0.0
+  },
+  "compression-transverse-relaxed-compression": {
+    "compliance": 1.4345391634553594e-14,
+    "volume_fraction": 3.885780586188048e-16,
+    "max_design_change": 0.0,
+    "value": 1.4806098567522884e-14,
+    "normalized_residual": 1.529332216421153e-14,
+    "density_max_difference": 0.0
   }
 }
