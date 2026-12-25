@@ -92,3 +92,19 @@ The 2D scoped response CSV now also records `load_case` for each row,
 including mixed stress and displacement constraints. Aggregate scopes use
 `weighted_sum` or `worst_case`. The 3D CSV already includes the name.
 The isolation regression checks these labels as well as the values.
+
+## Full test suite
+
+The serialized Serial suite ran 364 tests and the CUDA suite ran 601.
+Each initially had two failures from the system Python lacking SciPy.
+Both failed tests passed on rerun with the reference environment's
+site-packages on `PYTHONPATH`. All other tests passed in the full runs.
+Set `HWLOC_COMPONENTS=-gl` for the portable prototype on this host.
+
+```sh
+export HWLOC_COMPONENTS=-gl OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1
+export PYTHONPATH="$PWD/build/reference-venv/lib/python3.14/site-packages${PYTHONPATH:+:$PYTHONPATH}"
+ctest --test-dir build/repo-serial --output-on-failure --parallel 1
+ctest --test-dir build/repo-cuda --output-on-failure --parallel 1
+```
