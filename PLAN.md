@@ -35,6 +35,12 @@ energy and gradient gates. These task completions do not establish general
 continuum or optimized-topology convergence. Those research questions
 remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
 
+**December 25 checkpoint — 8.A.2 stress-only comparison.**
+The stress-only source screen reaches volume 0.27972 and stress utilization
+0.99996 within 100 evaluations. Its projected stationarity is 0.7275,
+so the published volume 0.206 remains unqualified. Displacement is
+unconstrained in this comparison. See the [stress-only report](benchmarks/rutsch-l-bracket-source-crosswalk.md#stress-only-source-comparison).
+
 **December 25 checkpoint — 8.A.2 scaled augmented-Lagrangian screen.**
 The scaled screen reaches feasible volume 0.2838834 within 85 evaluations,
 but projected stationarity 0.9105 and complementarity 0.6414 remain poor.

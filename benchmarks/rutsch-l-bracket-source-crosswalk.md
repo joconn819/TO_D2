@@ -491,3 +491,22 @@ $PY benchmarks/rutsch_source_scaled_al.py docs/assets/data/rutsch-source-exact-2
 $PY benchmarks/check_rutsch_source_kkt.py /tmp/source-scaled-al.json --output /tmp/source-scaled-al-kkt.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-scaled-al.json
 ```
+
+## Stress-only source comparison
+
+The [stress-only screen](rutsch_source_stress_only.py) removes the
+displacement inequality from the scaled augmented Lagrangian and starts
+from the same restored field. It retains the 100-evaluation cap. The
+result has volume 0.27972 and stress utilization 0.99996. Displacement
+utilization is 1.05628 and is reported for information only. Independent
+state reassembly agrees within 7.18e−12 relative. Projected stationarity
+is 0.7275, so the result does not qualify the published stress-only
+volume of 0.206. The source padding assumption remains unresolved.
+
+[Field and audits](../docs/assets/data/rutsch-source-exact-20261225/)
+
+```sh
+$PY benchmarks/rutsch_source_stress_only.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/source-stress-only.json
+$PY benchmarks/check_rutsch_source_kkt.py /tmp/source-stress-only.json --output /tmp/source-stress-only-kkt.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-stress-only.json
+```

@@ -19,11 +19,16 @@ def check(path):
     if x.shape != (ref.p.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid design")
     values, gradients, _ = ref.evaluate(x)
+    families = data.get("constrained_families", ["stress", "displacement"])
+    if families not in (["stress"], ["stress", "displacement"]):
+        raise ValueError("unsupported constraint families")
+    indices = [1] if families == ["stress"] else [1, 2]
+    values, gradients = values[[0]+indices], gradients[[0]+indices]
     scale = max(float(np.max(abs(gradients[0]))), 1e-30)
     def residual(lam):
         lag = gradients[0]/scale + lam @ gradients[1:]
         return np.r_[x-np.clip(x-lag, 1e-9, 1.), lam*values[1:]]
-    fit = least_squares(residual, np.ones(2), bounds=(0., np.inf),
+    fit = least_squares(residual, np.ones(len(indices)), bounds=(0., np.inf),
                         xtol=1e-12, ftol=1e-12, gtol=1e-12, max_nfev=2000)
     if not fit.success:
         raise ValueError(f"multiplier fit failed: {fit.message}")

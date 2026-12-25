@@ -65,9 +65,14 @@ def check(path):
     residual = np.linalg.norm((matrix @ u-model.force)[model.free])/np.linalg.norm(model.force[model.free])
     if gap > 1e-7 or residual > 1e-8:
         raise ValueError(f"reassembly mismatch {gap}, residual {residual}")
+    families = result.get("constrained_families", ["stress", "displacement"])
+    if families not in (["stress"], ["stress", "displacement"]):
+        raise ValueError("unsupported constraint families")
+    constrained_max = stress if families == ["stress"] else max(stress, displacement)
     return dict(grid=n, **metrics, maximum_relative_gap=float(gap),
                 relative_state_residual=float(residual),
-                feasible_to_1e_3=bool(max(stress, displacement) <= 1.001))
+                feasible_to_1e_3=bool(max(stress, displacement) <= 1.001),
+                constrained_families=families, constrained_feasible_to_1e_3=bool(constrained_max <= 1.001))
 
 
 if __name__ == "__main__":
