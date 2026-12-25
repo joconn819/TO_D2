@@ -18,6 +18,19 @@ correction energy is bounded by the global fine-space error in these
 checks. Overlapping patch energies cannot be summed as an error lower bound
 without accounting for overlap.
 
+For the nested discrete error, a bound follows from the patch overlap.
+Let $e$ be the fine-space error and $e_p$ its energy projection onto
+the zero-artificial-boundary patch space. At most $m=3^d$ patches
+cover an element. With $S=\sum_p\|e_p\|_A^2$, projection and
+Cauchy–Schwarz give
+$S=\langle e,\sum_p e_p\rangle_A
+\le \|e\|_A\sqrt{mS}$. Thus $S/m\le\|e\|_A^2$.
+The centered sum divided by $m$ is also a lower bound because each
+center contributes only part of its patch energy. The reference checks
+these inequalities for every field. This bound applies to the nested
+discrete correction with matching coefficients and boundary conditions.
+It gives no upper bound on the continuum error.
+
 The [nested results](../docs/assets/data/local-patch-indicator-20261224/nested.json)
 and [Serial comparison](../docs/assets/data/local-patch-indicator-20261224/native-serial.json)
 and [CUDA comparison](../docs/assets/data/local-patch-indicator-20261224/native-cuda.json)

@@ -1568,6 +1568,16 @@
       "reproduce": "See two-scoped-stresses.md",
       "limits": "80 updates; 4 GiB; one thread",
       "source_revision": "Case and checker in this revision"
+    },
+    {
+      "run_id": "cut-elasticity-192-preflight-20261224",
+      "cases": [],
+      "report": "benchmarks/cut-elasticity-192-preflight.md",
+      "artifacts": "docs/assets/data/cut-elasticity-192-preflight-20261224",
+      "classification": "preflight-blocked",
+      "reproduce": "See cut-elasticity-192-preflight.md",
+      "limits": "12000 displacement DoFs",
+      "source_revision": "Preflight script in this revision"
     }
   ]
 }

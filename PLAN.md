@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — cut-elasticity size guard.** The proposed
+192×192 ellipse placements each require 15,802 displacement DoFs, above
+the existing 12,000 guard. The preflight reproduces archived native counts.
+The solve remains blocked pending a measured larger-size envelope. See the
+[preflight](benchmarks/cut-elasticity-192-preflight.md).
+
 **December 24 checkpoint — two separate stress limits.** Generated 2D
 MMA cantilevers now support two independently scoped KS stress inequalities
 alongside volume. Serial and CUDA runs pass independent Q1 and first-step

@@ -25,6 +25,10 @@ class PatchIndicatorTests(unittest.TestCase):
                 self.assertLessEqual(result["maximum_patch_effectivity"], 1+1e-7)
                 self.assertGreaterEqual(result["overlapping_sum_effectivity"],
                                         result["maximum_patch_effectivity"])
+                self.assertLessEqual(result["centered_nested_lower_bound"],
+                                     result["certified_nested_lower_bound"]+1e-12)
+                self.assertLessEqual(result["certified_nested_lower_bound"],
+                                     result["energy_error_squared"]+1e-12)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,9 @@
     "energy_error_squared": 0.025909657219449028,
     "maximum_patch_effectivity": 0.2880561214248351,
     "overlapping_sum_effectivity": 5.736514125586945,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 0.016514568292053902,
+    "centered_nested_lower_bound": 0.002756773002870523,
     "patch": {
       "correlation": 0.9664109966019824,
       "captured": 0.7403085998794947
@@ -22,6 +25,9 @@
     "energy_error_squared": 0.13019258216863655,
     "maximum_patch_effectivity": 0.47672122194577254,
     "overlapping_sum_effectivity": 6.5422064531422315,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 0.09463852791276714,
+    "centered_nested_lower_bound": 0.014068719692004714,
     "patch": {
       "correlation": 0.9148351648351647,
       "captured": 0.7125469425144094
@@ -40,6 +46,9 @@
     "energy_error_squared": 0.30982161690836063,
     "maximum_patch_effectivity": 0.23172654661350736,
     "overlapping_sum_effectivity": 5.751617768953993,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 0.1979972796684649,
+    "centered_nested_lower_bound": 0.03382079254714901,
     "patch": {
       "correlation": 0.8286172161172161,
       "captured": 0.539405176341692
@@ -58,6 +67,9 @@
     "energy_error_squared": 0.3495634769517465,
     "maximum_patch_effectivity": 0.26623126415770865,
     "overlapping_sum_effectivity": 5.214876033732736,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 0.20254779980266094,
+    "centered_nested_lower_bound": 0.035019215363057646,
     "patch": {
       "correlation": 0.8673534798534797,
       "captured": 0.6184183090164806
@@ -76,6 +88,9 @@
     "energy_error_squared": 5.92512148598424,
     "maximum_patch_effectivity": 0.3970964687333571,
     "overlapping_sum_effectivity": 4.387241945306301,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 2.888326834927296,
+    "centered_nested_lower_bound": 0.6168817342302294,
     "patch": {
       "correlation": 0.9360226193678651,
       "captured": 0.9288134749186948
@@ -94,6 +109,9 @@
     "energy_error_squared": 14.91137486072039,
     "maximum_patch_effectivity": 0.40943898070284573,
     "overlapping_sum_effectivity": 5.4326704790836855,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 9.000954000931806,
+    "centered_nested_lower_bound": 1.4665103599672007,
     "patch": {
       "correlation": 0.79757326007326,
       "captured": 0.6840168404670741
@@ -112,6 +130,9 @@
     "energy_error_squared": 17.028950419732617,
     "maximum_patch_effectivity": 0.20503101993351544,
     "overlapping_sum_effectivity": 5.7577126277635955,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 10.894200318806075,
+    "centered_nested_lower_bound": 1.7615743829356605,
     "patch": {
       "correlation": 0.6528846153846153,
       "captured": 0.4286423201533742
@@ -130,6 +151,9 @@
     "energy_error_squared": 11.724192131839335,
     "maximum_patch_effectivity": 0.24296362828783422,
     "overlapping_sum_effectivity": 4.964834924371343,
+    "overlap_multiplicity": 9,
+    "certified_nested_lower_bound": 6.467630950688404,
+    "centered_nested_lower_bound": 1.120491190786029,
     "patch": {
       "correlation": 0.6742673992673992,
       "captured": 0.5284276365310092
@@ -148,6 +172,9 @@
     "energy_error_squared": 0.05145418240307845,
     "maximum_patch_effectivity": 0.187678055260913,
     "overlapping_sum_effectivity": 12.459154237464098,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 0.023743540545280203,
+    "centered_nested_lower_bound": 0.0018012705649548073,
     "patch": {
       "correlation": 0.927949817985639,
       "captured": 0.28043849691493483
@@ -166,6 +193,9 @@
     "energy_error_squared": 0.3043829775365383,
     "maximum_patch_effectivity": 0.2405991767677629,
     "overlapping_sum_effectivity": 13.952337592842285,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 0.15729089111497455,
+    "centered_nested_lower_bound": 0.01077166180456346,
     "patch": {
       "correlation": 0.9219695458672582,
       "captured": 0.4945310830184859
@@ -184,6 +214,9 @@
     "energy_error_squared": 0.3197628402341153,
     "maximum_patch_effectivity": 0.16727962361975454,
     "overlapping_sum_effectivity": 13.650794058009648,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 0.16166728442370923,
+    "centered_nested_lower_bound": 0.01134129502210131,
     "patch": {
       "correlation": 0.8227367719124418,
       "captured": 0.28018789696684226
@@ -202,6 +235,9 @@
     "energy_error_squared": 0.22089814292631715,
     "maximum_patch_effectivity": 0.2288407659441829,
     "overlapping_sum_effectivity": 12.303628452551807,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 0.10066106208978116,
+    "centered_nested_lower_bound": 0.007536019987124542,
     "patch": {
       "correlation": 0.8312566236797293,
       "captured": 0.32356481664731745
@@ -220,6 +256,9 @@
     "energy_error_squared": 11.972797822732026,
     "maximum_patch_effectivity": 0.20523993605483093,
     "overlapping_sum_effectivity": 9.929005545447362,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 4.402887999126904,
+    "centered_nested_lower_bound": 0.40645287790725715,
     "patch": {
       "correlation": 0.8749008680741613,
       "captured": 0.27563007872020423
@@ -238,6 +277,9 @@
     "energy_error_squared": 16.59781750714268,
     "maximum_patch_effectivity": 0.2178809944190895,
     "overlapping_sum_effectivity": 12.826516152561702,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 7.884895346393962,
+    "centered_nested_lower_bound": 0.5360342457347748,
     "patch": {
       "correlation": 0.8093329312486012,
       "captured": 0.29592414922088317
@@ -256,6 +298,9 @@
     "energy_error_squared": 19.254079378054122,
     "maximum_patch_effectivity": 0.13342955568518008,
     "overlapping_sum_effectivity": 13.378726243410659,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 9.540557669180915,
+    "centered_nested_lower_bound": 0.6521630881883046,
     "patch": {
       "correlation": 0.5912013717715142,
       "captured": 0.19338670330528868
@@ -274,6 +319,9 @@
     "energy_error_squared": 9.886325344623145,
     "maximum_patch_effectivity": 0.15133232217518225,
     "overlapping_sum_effectivity": 11.248932791897829,
+    "overlap_multiplicity": 27,
+    "certified_nested_lower_bound": 4.118911457796367,
+    "centered_nested_lower_bound": 0.31546303391087244,
     "patch": {
       "correlation": 0.49507614998987837,
       "captured": 0.23569713796945843

@@ -1,0 +1,26 @@
+{
+  "guard": 12000,
+  "archived_173x153_dofs": [
+    11440,
+    11436,
+    11424
+  ],
+  "proposed_192x192": [
+    {
+      "placement": "p0",
+      "displacement_dofs": 15802,
+      "exceeds_guard": true
+    },
+    {
+      "placement": "p1",
+      "displacement_dofs": 15802,
+      "exceeds_guard": true
+    },
+    {
+      "placement": "p2",
+      "displacement_dofs": 15802,
+      "exceeds_guard": true
+    }
+  ],
+  "solve_executed": false
+}

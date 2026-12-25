@@ -68,6 +68,10 @@
       "bytes": 3117,
       "sha256": "d3fa0abda42e713360629fa6187eb767e7bba33bda2fac807f6389ef7072d88c"
     },
+    "benchmarks/cut-elasticity-192-preflight.md": {
+      "bytes": 1161,
+      "sha256": "17a3a8643ae2d8512c7edaa0981ab61159405d4e1c583caf28ea8ed134b4158c"
+    },
     "benchmarks/cut-polygon-q1-variation.md": {
       "bytes": 6120,
       "sha256": "1a049f952426537e9c1d14e9ce4f0cf61921e656a88f125408c0c735a38a8048"
@@ -193,8 +197,8 @@
       "sha256": "ab165ac800b6c5657c11898481f25ea0d5b5aaefa1cc30f4c096b284b7dcf625"
     },
     "benchmarks/local-patch-indicator.md": {
-      "bytes": 2972,
-      "sha256": "24cf91df31796dd3a0d6cffa456203db432b46b65dd2d87c25e9e8b7926a720f"
+      "bytes": 3669,
+      "sha256": "9826a564ce685c45123563d11dfb1c7caf89f982da6424cebeaf774331a33f38"
     },
     "benchmarks/mbb-full-independent-reference.md": {
       "bytes": 8277,
@@ -5564,6 +5568,10 @@
       "bytes": 242,
       "sha256": "4e7ba28efed2085a297d198f1a02db9ea40f977c1815b43e0a68982b7e456a66"
     },
+    "docs/assets/data/cut-elasticity-192-preflight-20261224/preflight.json": {
+      "bytes": 442,
+      "sha256": "8169e31a93bd91f0e609522de0160011ca16c6249af3f1283108de2d0d59594b"
+    },
     "docs/assets/data/cut-heat-ghost-adjoint-20261224/cuda-ctest.log": {
       "bytes": 240,
       "sha256": "503e1eb39fb20ebbc8d74241069204963a4a5a51fe2e481b471c874da97c2246"
@@ -7133,8 +7141,8 @@
       "sha256": "6255f939accdde2c94352087f37dad337d3a94f555fc07453c3dba83596685a3"
     },
     "docs/assets/data/local-patch-indicator-20261224/nested.json": {
-      "bytes": 8642,
-      "sha256": "4443604f8e2dc1860398d5519745d85d9e407a34895e8df6d68d1cc334f9e3b9"
+      "bytes": 10939,
+      "sha256": "e4033001386f0bd759545a67f7568aadc4c6b5d36149e4e5f1f2cceb1e37dda5"
     },
     "docs/assets/data/local-patch-indicator-20261224/optimized.json": {
       "bytes": 32300,
@@ -12402,5 +12410,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "efe236fb7f81938059304cfe57f348ef7ecaad9b0c0e854edd4ed19f32df60db"
+  "spec_sha256": "02cb036b49e1aa090cca156b90ead94c5706ab80d46f726cf3857ead2b63febe"
 }

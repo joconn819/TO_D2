@@ -142,6 +142,13 @@ def assess(coef, elastic, lengths=None, load=None, return_scores=False):
     # into a lower bound without accounting for their overlap.
     if indicator.max() > total*(1+1e-7)+1e-10:
         raise ValueError("local correction exceeds global energy error")
+    # At most 3**dim one-cell-halo patches cover any fine element.
+    # The local corrections are energy projections of the global error.
+    overlap = 3**dim
+    if indicator.sum() > overlap*total*(1+1e-7)+1e-10:
+        raise ValueError("overlapping corrections exceed the overlap bound")
+    if centered.sum() > indicator.sum()*(1+1e-7)+1e-10:
+        raise ValueError("centered energy exceeds whole-patch energy")
     # Center-flux jump baseline with coefficient weighting.
     field = coarse["u"][coarse["dofs"]].reshape((-1, len(coarse["corners"]), comp))
     grad = np.stack([field[i].T @ coarse["gradients"]([.5]*dim)
@@ -175,6 +182,9 @@ def assess(coef, elastic, lengths=None, load=None, return_scores=False):
     result = dict(coarse_compliance=float(coarse["rhs"] @ coarse["u"]),
                 energy_error_squared=total, maximum_patch_effectivity=float(indicator.max()/total),
                 overlapping_sum_effectivity=float(indicator.sum()/total),
+                overlap_multiplicity=overlap,
+                certified_nested_lower_bound=float(indicator.sum()/overlap),
+                centered_nested_lower_bound=float(centered.sum()/overlap),
                 patch=score(indicator), centered_patch=score(centered), jump=score(jump))
     return (result, centered) if return_scores else result
 
