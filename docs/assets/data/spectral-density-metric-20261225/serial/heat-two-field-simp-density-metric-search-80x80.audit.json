@@ -1,0 +1,11 @@
+{
+  "objective": 2.118866424879373,
+  "relative_gap": 1.4063362197376657e-13,
+  "volume": 0.4000000000000006,
+  "projected_stationarity": 0.0010089447219313527,
+  "updates": 120,
+  "stop_reason": "iteration_limit",
+  "candidate_solves": 155,
+  "objective_increases": 0,
+  "last_change": 0.021521168995039197
+}

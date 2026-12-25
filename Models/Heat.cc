@@ -989,11 +989,13 @@ namespace topd2
         gmsh_boundary_id_remapping = {},
       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
       const std::vector<double> &initial_design = {},
-      const bool oc_line_search = false, const bool spectral_gradient = false)
+      const bool oc_line_search = false, const bool spectral_gradient = false,
+                                 const bool spectral_density_metric = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if (spectral_gradient && (!oc_line_search || projection.enabled))
+      if ((spectral_density_metric && !spectral_gradient) ||
+          (spectral_gradient && (!oc_line_search || projection.enabled)))
         throw std::invalid_argument("spectral gradient requires unprojected OC line search");
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
@@ -1525,7 +1527,7 @@ namespace topd2
               for (unsigned int i = 0; i < n_design; ++i)
                 { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
               const auto proposal_values = spectral_step.propose(
-                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * domain_area, minimum_density, move_limit);
+                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * domain_area, minimum_density, move_limit, spectral_density_metric);
               auto proposal_host = Kokkos::create_mirror_view(updated_design);
               for (unsigned int i = 0; i < n_design; ++i) proposal_host(i) = proposal_values[i];
               Kokkos::deep_copy(updated_design, proposal_host);
@@ -3193,7 +3195,7 @@ namespace topd2
     const std::vector<std::pair<unsigned int, unsigned int>> &
       gmsh_boundary_id_remapping,
     const HeatBoundaryFluxes2D &gmsh_boundary_fluxes,
-    const std::vector<double> &initial_design, const bool oc_line_search, const bool spectral_gradient)
+    const std::vector<double> &initial_design, const bool oc_line_search, const bool spectral_gradient, const bool spectral_density_metric)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -3263,7 +3265,7 @@ namespace topd2
                                                    gmsh_mesh_file,
                                                    gmsh_boundary_id_remapping,
                                                    gmsh_boundary_fluxes,
-                                                   initial_design, oc_line_search, spectral_gradient);
+                                                   initial_design, oc_line_search, spectral_gradient, spectral_density_metric);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -3306,7 +3308,7 @@ namespace topd2
                                                  gmsh_mesh_file,
                                                  gmsh_boundary_id_remapping,
                                                  gmsh_boundary_fluxes,
-                                                 initial_design, oc_line_search, spectral_gradient);
+                                                 initial_design, oc_line_search, spectral_gradient, spectral_density_metric);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

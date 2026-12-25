@@ -16,7 +16,8 @@ namespace topd2
     std::vector<double> propose(const std::vector<double> &x,
                                 const std::vector<double> &gradient,
                                 const std::vector<double> &volume_gradient,
-                                double volume_slack, double lower, double move)
+                                double volume_slack, double lower, double move,
+                                bool density_metric = false)
     {
       const auto n = x.size();
       if (n == 0 || gradient.size() != n || volume_gradient.size() != n || move <= 0.)
@@ -28,14 +29,26 @@ namespace topd2
           max_volume = std::max(max_volume, volume_gradient[i]);
         }
       if (!(max_volume > 0.)) throw std::invalid_argument("invalid volume gradient");
-      double alpha = max_gradient > 0. ? move / max_gradient : 1.;
+      std::vector<double> metric(n, 1.);
+      if (density_metric && max_gradient > 0.)
+        for (std::size_t i = 0; i < n; ++i)
+          metric[i] = std::max(x[i], lower) /
+                      std::max(std::abs(gradient[i]), max_gradient*1e-8);
+      double max_direction = 0., max_metric_volume = 0.;
+      for (std::size_t i = 0; i < n; ++i)
+        {
+          max_direction = std::max(max_direction, std::abs(metric[i]*gradient[i]));
+          max_metric_volume = std::max(max_metric_volume, metric[i]*volume_gradient[i]);
+        }
+      if (!(max_metric_volume > 0.)) throw std::invalid_argument("invalid metric volume");
+      double alpha = max_direction > 0. ? move / max_direction : 1.;
       if (previous_x.size() == n)
         {
           double ss = 0., sy = 0.;
           for (std::size_t i = 0; i < n; ++i)
             {
               const double s = x[i] - previous_x[i];
-              ss += s*s;
+              ss += s*s/metric[i];
               sy += s*(gradient[i] - previous_gradient[i]);
             }
           if (sy > 0. && ss > 0.)
@@ -49,8 +62,8 @@ namespace topd2
         double volume_change = 0.;
         for (std::size_t i = 0; i < n; ++i)
           {
-            result[i] = std::clamp(x[i] - alpha*gradient[i] -
-                                    multiplier*(volume_gradient[i]/max_volume),
+            result[i] = std::clamp(x[i] - alpha*metric[i]*gradient[i] -
+                                    multiplier*(metric[i]*volume_gradient[i]/max_metric_volume),
                                     std::max(lower, x[i]-move), std::min(1., x[i]+move));
             volume_change += volume_gradient[i]*(result[i]-x[i]);
           }

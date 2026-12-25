@@ -1791,6 +1791,8 @@ def main():
     ]
     if case["optimization"].get("oc_line_search", False):
         command.extend(["--oc-line-search", "true"])
+    if case["optimization"].get("spectral_density_metric", False):
+        command.extend(["--spectral-density-metric", "true"])
     if case["optimization"].get("spectral_gradient", False):
         command.extend(["--spectral-gradient", "true"])
     projection_field = resolved_case["outputs"]["projection_field"]

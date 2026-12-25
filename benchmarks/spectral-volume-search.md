@@ -64,3 +64,19 @@ unpreconditioned CG failure.
 [Large elasticity evidence](../docs/assets/data/spectral-volume-20261224/large-elasticity/scale-manifest.json)
 · [Large heat evidence](../docs/assets/data/spectral-volume-20261224/large-heat/scale-manifest.json)
 · [Timeout record](../docs/assets/data/spectral-volume-20261224/elasticity-timeout.json)
+
+## Density-scaled metric screen
+
+The optional `spectral_density_metric` scales the diagonal metric by
+design density divided by the local gradient magnitude, with a relative
+floor of 1e−8. The volume projection uses the same metric. This variant
+was screened under the existing 120-update budget.
+
+| Grid | Serial | CUDA |
+| --- | --- | --- |
+| Elasticity 80×40 | Limit at 120, change 0.1 | Tolerance at 74 |
+| Heat 80×80 | Limit at 120, change 0.0215 | Limit at 120, change 0.0247 |
+
+Independent reassembly passes, but the variant fails the combined gates
+on three of four screens. No canonical large run was launched for it.
+[Screen evidence](../docs/assets/data/spectral-density-metric-20261225/).

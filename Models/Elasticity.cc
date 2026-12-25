@@ -1917,11 +1917,13 @@ namespace topd2
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    second_ks_stress_constraint,
-                                 const bool oc_line_search = false, const bool spectral_gradient = false)
+                                 const bool oc_line_search = false, const bool spectral_gradient = false,
+                                 const bool spectral_density_metric = false)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
-      if (spectral_gradient && (!oc_line_search || projection.enabled))
+      if ((spectral_density_metric && !spectral_gradient) ||
+          (spectral_gradient && (!oc_line_search || projection.enabled)))
         throw std::invalid_argument("spectral gradient requires unprojected OC line search");
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
@@ -3256,7 +3258,7 @@ namespace topd2
               for (unsigned int i = 0; i < n_design; ++i)
                 { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
               const auto proposal_values = spectral_step.propose(
-                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * volume_constraint_area, minimum_density, move_limit);
+                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * volume_constraint_area, minimum_density, move_limit, spectral_density_metric);
               auto proposal_host = Kokkos::create_mirror_view(updated_design);
               for (unsigned int i = 0; i < n_design; ++i) proposal_host(i) = proposal_values[i];
               Kokkos::deep_copy(updated_design, proposal_host);
@@ -5473,7 +5475,7 @@ namespace topd2
                                  const bool worst_case_loads,
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   second_ks_stress_constraint, const bool oc_line_search, const bool spectral_gradient)
+                                   second_ks_stress_constraint, const bool oc_line_search, const bool spectral_gradient, const bool spectral_density_metric)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5697,7 +5699,7 @@ namespace topd2
                                                           report_maximum_von_mises_stress,
                                                           ks_stress_constraint,
                                                           worst_case_loads, objective_case,
-                                                          second_ks_stress_constraint, oc_line_search, spectral_gradient);
+                                                          second_ks_stress_constraint, oc_line_search, spectral_gradient, spectral_density_metric);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5736,7 +5738,7 @@ namespace topd2
                                                         report_maximum_von_mises_stress,
                                                         ks_stress_constraint,
                                                         worst_case_loads, objective_case,
-                                                        second_ks_stress_constraint, oc_line_search, spectral_gradient);
+                                                        second_ks_stress_constraint, oc_line_search, spectral_gradient, spectral_density_metric);
   }
 
   void

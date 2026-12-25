@@ -7,6 +7,8 @@ Large 512×256 heat reaches change and KKT tolerance at update 77.
 Large elasticity completes 750 updates with state reuse but remains
 iteration-limited despite change 0.00338. The full gate remains open.
 The first elasticity run timed out at 3,600 seconds. Keep its stop.
+A density-scaled metric fails three of four medium change gates; no large
+run was launched for that variant.
 
 **December 24 checkpoint — 8.A.2 volume pilot.** The
 [bounded L-bracket pilot](benchmarks/rutsch-l-bracket-source-crosswalk.md#bounded-volume-optimization-pilot)

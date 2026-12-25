@@ -711,7 +711,8 @@ namespace topd2
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    second_ks_stress_constraint = {},
                                  bool oc_line_search = false,
-                                 bool spectral_gradient = false);
+                                 bool spectral_gradient = false,
+                                 bool spectral_density_metric = false);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

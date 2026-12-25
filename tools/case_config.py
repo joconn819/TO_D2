@@ -125,6 +125,7 @@ DEFAULTS = {
         "change_tolerance": 0.0,
         "oc_line_search": False,
         "spectral_gradient": False,
+        "spectral_density_metric": False,
         "stationarity_tolerance": None,
         "stationarity_metric": None,
         "beso_rate_decay_iterations": 0,
@@ -4368,6 +4369,9 @@ def load_case(path):
                     )
 
     optimization = resolved["optimization"]
+    if type(optimization["spectral_density_metric"]) is not bool or (
+            optimization["spectral_density_metric"] and not optimization["spectral_gradient"]):
+        raise CaseConfigError("spectral density metric requires spectral gradient")
     if type(optimization["spectral_gradient"]) is not bool:
         raise CaseConfigError("optimization.spectral_gradient must be boolean")
     if optimization["spectral_gradient"] and not (

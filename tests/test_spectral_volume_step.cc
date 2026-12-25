@@ -25,6 +25,12 @@ int main()
   const auto relaxed = step.propose(second, g, v, .2, .001, .1);
   const bool passed = check(x, first, 0., .1) && check(first, second, 0., .1) &&
                       check(second, relaxed, .2, .1);
+  topd2::SpectralVolumeStep density_step;
+  const auto density_first = density_step.propose(x, g, v, 0., .001, .1, true);
+  const auto density_second = density_step.propose(
+    density_first, next_gradient, v, 0., .001, .1, true);
+  if (!check(x, density_first, 0., .1) || !check(density_first, density_second, 0., .1))
+    return 1;
   if (!passed) std::cerr << "spectral projection violated a bound\n";
   return passed ? 0 : 1;
 }
