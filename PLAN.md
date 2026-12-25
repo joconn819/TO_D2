@@ -1,5 +1,9 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — nested clipped-load primal bound.** The
+[fixed-density ladder](benchmarks/clipped-traction-bound.md) raises the
+lower bound to 0.24830 on 24×12×12. The 0.70114 upper bound remains loose.
+
 **December 24 checkpoint — spline clipped stress.** Locally supported
 [Airy spline corrections](benchmarks/clipped-traction-bound.md) reduce the
 archived prismatic upper bound to 0.70114 at 16 spans. The lower bound is

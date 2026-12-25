@@ -86,3 +86,20 @@ ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/clipped_spline_bound.py --spans 16 --output /tmp/clipped-spline-16.json
 ```
+
+## Nested primal lower bounds
+
+The [primal ladder](clipped_primal_ladder.py) subdivides each archived
+cell in all three directions while retaining its material coefficient and
+integrating the same clipped traction. The conforming Q1 lower bound rises
+from 0.23855973 on 12×6×6 to 0.24830415 on 24×12×12. The refined free
+residual is 2.38e−13. The 16-span stress upper bound remains 0.70113798,
+leaving a gap of 0.45283382. This is a fixed-density comparison.
+
+[Primal ladder data](../docs/assets/data/equilibrated-bounds-20261224/clipped-primal-ladder.json)
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/clipped_primal_ladder.py --output /tmp/clipped-primal-ladder.json
+```
