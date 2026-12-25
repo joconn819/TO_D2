@@ -73,3 +73,17 @@ also passes for the tight example on both backends. No speedup is claimed
 from these solve counts alone.
 
 [Comparison and independent checks](../docs/assets/data/shared-stress-states-20261225/)
+
+## Load isolation regression
+
+The `scoped_load_isolation` CTest independently changes the compression
+and transverse traction amplitudes in 2D and 3D. At the initial design,
+changing compression leaves transverse displacement unchanged, and changing
+transverse traction leaves compression stress unchanged. Halving transverse
+traction halves its displacement. Both serialized builds and their
+Serial/CUDA test configurations pass.
+
+```sh
+python3 tools/cmake_build.py build/repo-serial --parallel 1
+ctest --test-dir build/repo-serial -R '^scoped_load_isolation$' --output-on-failure --parallel 1
+```
