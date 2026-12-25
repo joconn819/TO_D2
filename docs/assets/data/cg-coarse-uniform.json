@@ -1,0 +1,27 @@
+{
+  "grid": [
+    512,
+    256
+  ],
+  "maximum_iterations": 3000,
+  "relative_tolerance": 1e-08,
+  "density_source": "uniform 0.4",
+  "results": {
+    "zero": {
+      "iterations": 2577,
+      "converged": true,
+      "relative_true_residual": 9.904225737690862e-09,
+      "setup_seconds": 1.0719522833824158e-06,
+      "total_seconds": 7.836900589987636,
+      "compliance": 21.708855835380547
+    },
+    "coarse_q1": {
+      "iterations": 2269,
+      "converged": true,
+      "relative_true_residual": 9.74854673422159e-09,
+      "setup_seconds": 0.9732105339644477,
+      "total_seconds": 7.8819955489598215,
+      "compliance": 21.70885583460219
+    }
+  }
+}

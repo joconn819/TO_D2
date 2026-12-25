@@ -21,3 +21,32 @@ Both successful probes reached the same volume (0.4) and essentially the same ob
 The archived manifests record source commit `fd5461771151899b77dadb7c84e2239e4543dd15`, resolved settings, execution environment, logs, timing files, histories, and density fields where the run completed. Large-run artifacts live under [`docs/assets/data/preconditioner-512x256-matched/`](../docs/assets/data/preconditioner-512x256-matched/); fixed-density reference run records are under its `8x4-reference/` directory. The archived runner records predate the current scale-manifest schema, so they are kept as run records; the three 512×256 scale manifests validate against the current schema. All records point to local relative artifact paths.
 
 This completes the current assembled preconditioner comparison. It does not qualify AMG, matrix-free preconditioners, GPU PDE solves, or convergence of the optimization designs. The next roadmap item is task 2.B.4: predict filter storage and index growth before allocation, then compare those predictions with measured neighbor counts.
+
+## Coarse initial guess screen
+
+An [independent sparse screen](cg_coarse_initial_guess.py) compares
+unpreconditioned CG with zero and one-time coarse Q1 initial guesses.
+The coarse guess uses a Galerkin solve at half resolution, prolongated
+to the fine grid. The screen keeps the 3,000-iteration cap and 1e−8
+tolerance. It uses exact clipped traction integration.
+
+On uniform density 0.4, both guesses converge in 2,577 and 2,269
+iterations respectively. On the archived two-update VTU density, both
+reach the cap. The true residuals are 0.2553 and 2.29e−4 respectively.
+The VTU reader reconstructs cell values from exported fields, and the
+screen uses the current clipped-load rule. This is a diagnostic of the
+current discretization, not a replay of the historical failed solve.
+A one-time coarse guess does not qualify the plain-CG path.
+
+[Uniform screen](../docs/assets/data/cg-coarse-uniform.json)
+· [Archived-field screen](../docs/assets/data/cg-coarse-field.json)
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/cg_coarse_initial_guess.py --output /tmp/cg-uniform.json
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/cg_coarse_initial_guess.py --density-vtu \
+  docs/assets/data/preconditioner-512x256-matched/512x256-cgjacobi/elasticity-cantilever-512x256-assembled-cg-jacobi-probe.vtu \
+  --output /tmp/cg-field.json
+```

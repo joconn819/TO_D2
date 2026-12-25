@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 plain-CG initialization.** The
+[coarse-guess screen](benchmarks/preconditioner-comparison-2d.md#coarse-initial-guess-screen)
+passes on uniform density but both guesses hit 3,000 iterations on an
+archived heterogeneous field. The coarse guess reduces the true residual
+to 2.29e−4 and remains above 1e−8. The historical plain-CG gate stays open.
+
 **December 25 checkpoint — 2.D.5 uniform SQP screen.** The
 [bounded SQP fallback](benchmarks/adaptive-frozen-selection.md#uniform-sqp-fallback)
 improves the 2D elasticity and 3D heat uniform residuals to 0.0002012
