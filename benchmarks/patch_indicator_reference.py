@@ -91,6 +91,8 @@ def assemble(coef, elastic, lengths=None, load=None):
 
 def assess(coef, elastic, lengths=None, load=None, return_scores=False):
     dim = coef.ndim
+    if not np.all(np.isfinite(coef)) or np.min(coef) <= 0:
+        raise ValueError("positive finite coefficients required for energy bounds")
     coarse = assemble(coef, elastic, lengths, load)
     fine_coef = coef
     for d in range(dim):
@@ -113,6 +115,16 @@ def assess(coef, elastic, lengths=None, load=None, return_scores=False):
     if not np.isclose(total, difference, rtol=1e-7, atol=1e-10):
         raise ValueError("nested energy identity failed")
     residual = fine["rhs"]-fine["matrix"] @ prolong
+    # Coefficient ordering gives c_min A0 <= A <= c_max A0 on free DoFs.
+    # Inverting reverses the ordering, giving bounds on r^T A^-1 r.
+    unit = assemble(np.ones_like(fine_coef), elastic, lengths, load)
+    fixed = unit["node_ids"][(slice(None),)*(dim-1)+(0, slice(None))].ravel()
+    free = np.setdiff1d(np.arange(len(residual)), fixed)
+    rfree = residual[free]
+    unit_dual = float(rfree @ spsolve(unit["matrix"][free][:, free], rfree))
+    lower, upper = unit_dual/float(coef.max()), unit_dual/float(coef.min())
+    if not lower-1e-9*max(1., total) <= total <= upper+1e-9*max(1., total):
+        raise ValueError("coefficient energy bounds failed")
     node_ids = fine["node_ids"]
     indicator = np.zeros(coef.shape)
     centered = np.zeros(coef.shape)
@@ -185,6 +197,7 @@ def assess(coef, elastic, lengths=None, load=None, return_scores=False):
                 overlap_multiplicity=overlap,
                 certified_nested_lower_bound=float(indicator.sum()/overlap),
                 centered_nested_lower_bound=float(centered.sum()/overlap),
+                coefficient_nested_lower_bound=lower, coefficient_nested_upper_bound=upper,
                 patch=score(indicator), centered_patch=score(centered), jump=score(jump))
     return (result, centered) if return_scores else result
 

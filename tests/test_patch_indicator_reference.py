@@ -29,6 +29,10 @@ class PatchIndicatorTests(unittest.TestCase):
                                      result["certified_nested_lower_bound"]+1e-12)
                 self.assertLessEqual(result["certified_nested_lower_bound"],
                                      result["energy_error_squared"]+1e-12)
+                self.assertAlmostEqual(result["coefficient_nested_lower_bound"],
+                                       result["energy_error_squared"], places=11)
+                self.assertAlmostEqual(result["coefficient_nested_upper_bound"],
+                                       result["energy_error_squared"], places=11)
 
 
 if __name__ == "__main__":

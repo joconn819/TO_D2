@@ -31,6 +31,16 @@ these inequalities for every field. This bound applies to the nested
 discrete correction with matching coefficients and boundary conditions.
 It gives no upper bound on the continuum error.
 
+A separate coefficient bound brackets the same nested discrete error.
+On the free DoFs, the unit-coefficient matrix $A_0$ satisfies
+$c_{min} A_0 \le A \le c_{max} A_0$ in energy order. For the fine
+residual $r$, let $D=r^T A_0^{-1}r$. The nested error energy lies
+between $D/c_{max}$ and $D/c_{min}$. The reference verifies this
+on all 16 fields. The upper bound is 2.01 to 103.28 times the
+measured error, so it can be too loose to guide refinement. Computing
+$D$ requires a unit-coefficient solve. This bound also applies only
+to the specified discrete spaces and positive coefficients.
+
 The [nested results](../docs/assets/data/local-patch-indicator-20261224/nested.json)
 and [Serial comparison](../docs/assets/data/local-patch-indicator-20261224/native-serial.json)
 and [CUDA comparison](../docs/assets/data/local-patch-indicator-20261224/native-cuda.json)

@@ -132,13 +132,18 @@
       0.3114935474863355,
       0.2991704627646803
     ],
-    "elapsed_seconds": 1.3727596700191498,
+    "elapsed_seconds": 1.3565632249810733,
     "updates": 6,
     "reference": {
       "coarse_compliance": 3.5385778532256613,
       "energy_error_squared": 0.018946813266315934,
       "maximum_patch_effectivity": 0.21556097960350035,
       "overlapping_sum_effectivity": 6.399509573832693,
+      "overlap_multiplicity": 9,
+      "certified_nested_lower_bound": 0.013472256987934342,
+      "centered_nested_lower_bound": 0.0020068423654846118,
+      "coefficient_nested_lower_bound": 0.007165250724076349,
+      "coefficient_nested_upper_bound": 0.03846903903323746,
       "patch": {
         "correlation": 0.9063061619888877,
         "captured": 0.41309043495585074
@@ -590,13 +595,18 @@
       0.32983173127172605,
       0.31040891254289243
     ],
-    "elapsed_seconds": 1.9687783709960058,
+    "elapsed_seconds": 1.9692676529521123,
     "updates": 6,
     "reference": {
       "coarse_compliance": 3.5791063850049136,
       "energy_error_squared": 0.03284775942964212,
       "maximum_patch_effectivity": 0.156230998512918,
       "overlapping_sum_effectivity": 14.365348944836718,
+      "overlap_multiplicity": 27,
+      "certified_nested_lower_bound": 0.01747664912084666,
+      "centered_nested_lower_bound": 0.0011432494110337932,
+      "coefficient_nested_lower_bound": 0.012943398521286932,
+      "coefficient_nested_upper_bound": 0.06638702211553667,
       "patch": {
         "correlation": 0.840732802248181,
         "captured": 0.1948480253277919
@@ -744,13 +754,18 @@
       0.33929068565847165,
       0.3268345096347314
     ],
-    "elapsed_seconds": 1.3828268400393426,
+    "elapsed_seconds": 1.3961209290428087,
     "updates": 6,
     "reference": {
       "coarse_compliance": 370.5847109016514,
       "energy_error_squared": 9.062279244279964,
       "maximum_patch_effectivity": 0.21648059324448984,
       "overlapping_sum_effectivity": 4.773065958064909,
+      "overlap_multiplicity": 9,
+      "certified_nested_lower_bound": 4.806095173705653,
+      "centered_nested_lower_bound": 0.8436536878487657,
+      "coefficient_nested_lower_bound": 5.139572393003608,
+      "coefficient_nested_upper_bound": 23.354115050193382,
       "patch": {
         "correlation": 0.7709706959706959,
         "captured": 0.4436663226304123
@@ -1202,13 +1217,18 @@
       0.36270617109593956,
       0.3516340737845703
     ],
-    "elapsed_seconds": 4.623691082000732,
+    "elapsed_seconds": 4.634006751002744,
     "updates": 6,
     "reference": {
       "coarse_compliance": 89.75184079133882,
       "energy_error_squared": 2.5743706341806973,
       "maximum_patch_effectivity": 0.11723527889370364,
       "overlapping_sum_effectivity": 11.332057869585672,
+      "overlap_multiplicity": 27,
+      "certified_nested_lower_bound": 1.0804784075665788,
+      "centered_nested_lower_bound": 0.08997508777806403,
+      "coefficient_nested_lower_bound": 1.6576667921347692,
+      "coefficient_nested_upper_bound": 4.547846035795834,
       "patch": {
         "correlation": 0.6062348920563474,
         "captured": 0.11511183658178707

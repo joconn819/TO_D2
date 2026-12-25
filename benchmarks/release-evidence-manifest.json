@@ -197,8 +197,8 @@
       "sha256": "ab165ac800b6c5657c11898481f25ea0d5b5aaefa1cc30f4c096b284b7dcf625"
     },
     "benchmarks/local-patch-indicator.md": {
-      "bytes": 3669,
-      "sha256": "9826a564ce685c45123563d11dfb1c7caf89f982da6424cebeaf774331a33f38"
+      "bytes": 4259,
+      "sha256": "ae4c12b7a741520d2d1978a7b5414c8856ce1091923f79ad957c2a0368a1e399"
     },
     "benchmarks/mbb-full-independent-reference.md": {
       "bytes": 8277,
@@ -7141,12 +7141,12 @@
       "sha256": "6255f939accdde2c94352087f37dad337d3a94f555fc07453c3dba83596685a3"
     },
     "docs/assets/data/local-patch-indicator-20261224/nested.json": {
-      "bytes": 10939,
-      "sha256": "e4033001386f0bd759545a67f7568aadc4c6b5d36149e4e5f1f2cceb1e37dda5"
+      "bytes": 12795,
+      "sha256": "403799f5a59bbcf34ed8da4efa20010f837997ac091b78e988ca1ec4b7ed1fd9"
     },
     "docs/assets/data/local-patch-indicator-20261224/optimized.json": {
-      "bytes": 32300,
-      "sha256": "60e5ef5f6c8af1fd2b08201f7f8ab24bbc0d5ef8f8ce469b28328e39cf71fd80"
+      "bytes": 33387,
+      "sha256": "4fd0475a2cd55ec227093ecb1b100646d3d8c7783541b9cc9c67bf3ad56fee8b"
     },
     "docs/assets/data/mbb-full-refinement-20261224/comparison.json": {
       "bytes": 475,

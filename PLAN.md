@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — nested error bounds.** The patch reference now
+checks overlap-based lower bounds and coefficient-based two-sided bounds
+on the nested discrete error. The upper bound is 2.01–103.28 times the
+measured error. Continuum reliability and useful contrast-independent
+bounds remain open. See the [derivation](benchmarks/local-patch-indicator.md).
+
 **December 24 checkpoint — cut-elasticity size guard.** The proposed
 192×192 ellipse placements each require 15,802 displacement DoFs, above
 the existing 12,000 guard. The preflight reproduces archived native counts.
