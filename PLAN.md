@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — projected adaptive optimization.** A
+[projected spectral-gradient study](benchmarks/adaptive-frozen-selection.md)
+reaches the frozen stationarity gate for 2D heat and 3D elasticity.
+Independent uniform reanalysis passes. The other two fixtures exhaust the
+240-evaluation budget. Frozen stationarity does not establish adaptive or
+uniform convergence.
+
 **December 24 checkpoint — 2.D.5 frozen selection.** Native local transfer
 now accepts explicit patch parents. Both builds pass response, gradient and
 invalid-selection tests in both dimensions. The

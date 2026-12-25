@@ -57,3 +57,33 @@ $PY benchmarks/adaptive_descent_reference.py --freeze-selection --executable "$E
 $PY benchmarks/adaptive_sqp_reference.py --executable "$EXE" --output /tmp/sqp.json
 $PY benchmarks/adaptive_projected_lbfgs.py --executable "$EXE" --output /tmp/lbfgs.json
 ```
+
+## Projected spectral gradient
+
+A [projected spectral-gradient study](adaptive_projected_gradient.py)
+uses a Barzilai–Borwein step estimate and Armijo backtracking on the
+frozen mesh. It projects onto the volume equality and density bounds.
+The study permits 240 state evaluations per fixture and checks a projected
+residual of 1e−4 using the initial-compliance scaling. A new selection is
+accepted only if it reduces the objective.
+
+| Fixture | State evaluations | Frozen residual | Stop |
+|---|---:|---:|---|
+| Heat 2D | 104 | 7.44e−5 | Frozen stationary |
+| Elasticity 2D | 240 | 2.77e−4 | Evaluation limit |
+| Heat 3D | 240 | 3.97e−3 | Evaluation limit |
+| Elasticity 3D | 29 | 7.64e−5 | Frozen stationary |
+
+The [independent audit](../docs/assets/data/adaptive-descent-20261224/gradient-audit.json)
+checks final frozen responses and stationarity, volume, objective monotonicity,
+and uniform reanalysis against SciPy. The largest uniform-response relative
+gap is 3.97e−13. The 3D elasticity uniform response is 234.00 versus 185.60
+on the frozen mesh, illustrating why the frozen stationarity result does
+not qualify the uniform problem.
+
+[Full histories and designs](../docs/assets/data/adaptive-descent-20261224/projected-gradient.json)
+
+```sh
+$PY benchmarks/adaptive_projected_gradient.py --executable "$EXE" --output /tmp/gradient.json
+$PY benchmarks/check_adaptive_gradient.py /tmp/gradient.json --executable "$EXE" --output /tmp/audit.json
+```
