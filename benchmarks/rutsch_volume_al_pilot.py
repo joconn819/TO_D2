@@ -58,13 +58,17 @@ class Pilot:
             from rutsch_boundary_filter import boundary_solid_offset
             self.filter_offset = boundary_solid_offset(self, n)
 
-    def evaluate(self, x, beta, multipliers, penalties, gradient=True, details=False):
-        m = self.model
-        filtered = self.filter @ x + self.filter_offset
+    def project(self, filtered, beta):
         denominator = 2*np.tanh(beta/2)
         t = np.tanh(beta*(filtered-.5))
         rho = 1e-9 + (1.-1e-9)*(np.tanh(beta/2)+t)/denominator
         projection_derivative = (1.-1e-9)*beta*(1-t*t)/denominator
+        return rho, projection_derivative
+
+    def evaluate(self, x, beta, multipliers, penalties, gradient=True, details=False):
+        m = self.model
+        filtered = self.filter @ x + self.filter_offset
+        rho, projection_derivative = self.project(filtered, beta)
         modulus = self.young*(self.stiffness_floor+(1.-self.stiffness_floor)*rho**3)
         matrix = coo_matrix(((modulus[:, None, None]*self.unit).ravel(),
                              (m.rows, m.cols)), shape=(m.size, m.size)).tocsc()

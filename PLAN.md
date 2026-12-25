@@ -24,6 +24,12 @@ and the 60-update change remains 0.1. The small pilot estimates 0.00675.
 Both serialized builds and scoped constraint regressions pass. Preserve
 the large run cap; 2.C.3 remains open.
 
+**December 25 checkpoint — 8.A.2 source projection.** The
+[source-schedule screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#source-projection-and-continuation-screen)
+checks the inverse physical-density floor and published continuation rate.
+At 84 evaluations both constraints remain violated. The final continuation
+and padding convention remain unqualified.
+
 **December 25 checkpoint — 8.A.2 additional local screens.** The
 [trust-region and scaled local AL screens](benchmarks/rutsch-l-bracket-source-crosswalk.md#trust-region-and-scaled-local-al-screens)
 remain within 100 evaluations. Trust descent reaches volume 0.27865 with

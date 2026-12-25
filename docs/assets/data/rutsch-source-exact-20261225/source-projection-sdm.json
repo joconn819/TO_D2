@@ -1,0 +1,53 @@
+{
+  "grid": [
+    200,
+    200
+  ],
+  "padding": "active",
+  "method": "source_schedule_sdm_screen",
+  "physical_minimum": 1e-09,
+  "evaluation_count": 84,
+  "stop_reason": "screen_budget",
+  "history": [
+    {
+      "subproblem": 1,
+      "beta": 0.1,
+      "penalty": 0.01,
+      "design_minimum": 1.0016675822122068e-09,
+      "volume": 0.20003569612916258,
+      "stress_utilization": 9.521328069895437,
+      "displacement_utilization": 16.478399056859885,
+      "maximum_violation": 15.478399056859885
+    },
+    {
+      "subproblem": 2,
+      "beta": 0.10831107274360413,
+      "penalty": 0.013257113655901091,
+      "design_minimum": 1.0019563512209118e-09,
+      "volume": 0.19854645670986468,
+      "stress_utilization": 6.479446762657491,
+      "displacement_utilization": 4.432414571746227,
+      "maximum_violation": 5.479446762657491
+    },
+    {
+      "subproblem": 3,
+      "beta": 0.11731288478870301,
+      "penalty": 0.01757510624854792,
+      "design_minimum": 1.002295357821481e-09,
+      "volume": 0.19107430385067084,
+      "stress_utilization": 5.010456920930659,
+      "displacement_utilization": 3.9365280374096927,
+      "maximum_violation": 4.010456920930659
+    },
+    {
+      "subproblem": 4,
+      "beta": 0.12706284398111262,
+      "penalty": 0.02329951810515372,
+      "design_minimum": 1.0026929286865993e-09,
+      "volume": 0.18584854748288668,
+      "stress_utilization": 4.149393420066911,
+      "displacement_utilization": 3.653820194602163,
+      "maximum_violation": 3.149393420066911
+    }
+  ]
+}

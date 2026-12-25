@@ -749,3 +749,29 @@ $PY benchmarks/rutsch_source_scaled_local_al.py "$SEED" --output /tmp/scaled-loc
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/trust.json
 $PY benchmarks/check_rutsch_local_kkt.py /tmp/trust.json --output /tmp/trust-kkt.json
 ```
+
+## Source projection and continuation screen
+
+The [bounded source-schedule screen](rutsch_source_projection_sdm.py)
+uses the inverse projection for the design lower bound in Appendix A.10.
+The physical projection has no added density offset. Active-normalized
+filtering preserves constant fields and the physical floor. The screen
+uses the published 20 steps per subproblem and the continuation rate
+toward 1,000 iterations, with four subproblems and 84 evaluations including
+the four multiplier updates. The assumed padding convention remains open.
+
+At 200² the final screened volume is 0.18585, with stress utilization 4.1494
+and displacement utilization 3.6538. Both limits fail. The screen stops
+before the final continuation parameters and cannot qualify the source
+result. The new projection derivative passes directional checks at 20²
+and 200² with maximum relative errors 9.25e−7 and 1.07e−6.
+
+[Screen history](../docs/assets/data/rutsch-source-exact-20261225/source-projection-sdm.json)
+· [Derivative checks](../docs/assets/data/rutsch-source-exact-20261225/source-projection-derivative.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+build/reference-venv/bin/python benchmarks/rutsch_source_projection_sdm.py \
+  --grid 200 --output /tmp/source-projection-sdm.json
+```
