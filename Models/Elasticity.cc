@@ -1920,7 +1920,7 @@ namespace topd2
                                       !checkpoint.resume_file.empty();
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
-           !projection.enabled || sensitivity_filter || displacement_constraint ||
+           sensitivity_filter || displacement_constraint ||
            ks_stress_constraint || second_ks_stress_constraint ||
            !domain_regions.empty() || load_cases.size() != 1 ||
            regularization.type != DensityRegularizationType::none ||
@@ -1928,7 +1928,7 @@ namespace topd2
            ramp_parameter_continuation_iterations != 0 ||
            projection.continuation_iterations != 0 || checkpoint_enabled))
         throw std::invalid_argument(
-          "OC line search requires fixed projected single-load elasticity compliance without regions, constraints or checkpointing");
+          "OC line search requires fixed density-filtered single-load elasticity compliance without regions, constraints or checkpointing");
       if (checkpoint_enabled &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
            material_interpolation != MaterialInterpolation::ramp ||
@@ -3256,7 +3256,8 @@ namespace topd2
                     KOKKOS_LAMBDA(const unsigned int i) {
                       trial(i) = original(i) + step * (proposal(i) - original(i));
                     });
-                  correct_volume(design, updated_design, move_limit);
+                  if (projection.enabled)
+                    correct_volume(design, updated_design, move_limit);
                   const auto host_trial = Kokkos::create_mirror_view_and_copy(
                     Kokkos::HostSpace(), updated_design);
                   const auto host_original = Kokkos::create_mirror_view_and_copy(
@@ -3431,8 +3432,9 @@ namespace topd2
               for (unsigned int i = 0; i < n_design; ++i)
                 physical_gradient(i) = current_evaluation.sensitivities[i];
               Kokkos::deep_copy(physical_sensitivity, physical_gradient);
-              apply_smooth_heaviside_derivative<ExecutionSpace>(
-                unprojected, physical_sensitivity, current_projection_beta, thresholds.eroded);
+              if (projection.enabled)
+                apply_smooth_heaviside_derivative<ExecutionSpace>(
+                  unprojected, physical_sensitivity, current_projection_beta, thresholds.eroded);
               filter.apply_transpose(physical_sensitivity, design_sensitivity);
               const auto g = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_sensitivity);
@@ -3551,7 +3553,7 @@ namespace topd2
       record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
-      if ((optimizer_type == OptimizerType::optimality_criteria && projection.enabled) ||
+      if ((optimizer_type == OptimizerType::optimality_criteria && (projection.enabled || oc_line_search)) ||
           displacement_constraint || !checkpoint.initial_design.empty())
         {
           const auto raw = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);

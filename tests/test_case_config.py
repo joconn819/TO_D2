@@ -62,6 +62,16 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "OC line search"):
             load_case(self.write_case(case))
 
+    def test_two_field_oc_line_search_contract(self):
+        for physics, size in (("elasticity", "32x16"), ("heat", "16x16")):
+            with self.subTest(physics=physics):
+                path = ROOT / f"cases/{physics}-two-field-simp-oc-search-{size}.json"
+                case = json.loads(path.read_text())
+                self.assertTrue(load_case(path)["optimization"]["oc_line_search"])
+                case["optimization"]["design_filter"] = "one_field_sensitivity"
+                with self.assertRaisesRegex(CaseConfigError, "OC line search"):
+                    load_case(self.write_case(case))
+
     def test_design_dependent_heat_source_contract(self):
         path = ROOT / "cases/heat-burger-dirker-meyer-20.json"
         case = json.loads(path.read_text())

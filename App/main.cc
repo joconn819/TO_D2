@@ -4943,10 +4943,10 @@ int main(int argc, char **argv)
               required(options, "--response-type") == "thermal_compliance") ||
              (physics == "elasticity" && benchmark == "cantilever" &&
               required(options, "--response-type") == "compliance")) ||
-           !projection.enabled || options.count("--checkpoint-file") ||
+           options.count("--checkpoint-file") ||
            options.count("--resume-from") || options.count("--fixed-density-reference")))
         throw std::invalid_argument(
-          "--oc-line-search true requires projected 2D compliance OC optimization without checkpointing");
+          "--oc-line-search true requires 2D compliance OC optimization without checkpointing");
       if (formulation == topd2::OptimizationFormulation::sand)
         {
           const auto design_filter = options.find("--design-filter");

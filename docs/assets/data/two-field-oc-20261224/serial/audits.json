@@ -1,0 +1,46 @@
+{
+  "elasticity-two-field-simp-oc-search-80x40": {
+    "objective": 3.5416711279487814,
+    "relative_gap": 5.963535872598508e-12,
+    "volume": 0.4000000000000199,
+    "projected_stationarity": 0.014020027762239151,
+    "updates": 120,
+    "stop_reason": "iteration_limit",
+    "candidate_solves": 120,
+    "objective_increases": 0,
+    "last_change": 0.03104513119358354
+  },
+  "heat-two-field-simp-oc-search-80x80": {
+    "objective": 2.1214652518175545,
+    "relative_gap": 1.3250675192263997e-13,
+    "volume": 0.399999999999993,
+    "projected_stationarity": 0.004808685964629718,
+    "updates": 120,
+    "stop_reason": "iteration_limit",
+    "candidate_solves": 120,
+    "objective_increases": 0,
+    "last_change": 0.024346327818645208
+  },
+  "heat-two-field-simp-oc-search-16x16": {
+    "objective": 1.911056220607088,
+    "relative_gap": 2.323789353036344e-15,
+    "volume": 0.4000000000000001,
+    "projected_stationarity": 0.008943232053957605,
+    "updates": 104,
+    "stop_reason": "change_tolerance",
+    "candidate_solves": 104,
+    "objective_increases": 0,
+    "last_change": 0.009734526174996816
+  },
+  "elasticity-two-field-simp-oc-search-32x16": {
+    "objective": 3.4972109376844047,
+    "relative_gap": 1.2012669524484676e-13,
+    "volume": 0.399999999999999,
+    "projected_stationarity": 0.009715532718189878,
+    "updates": 62,
+    "stop_reason": "change_tolerance",
+    "candidate_solves": 62,
+    "objective_increases": 0,
+    "last_change": 0.0074837237199664175
+  }
+}

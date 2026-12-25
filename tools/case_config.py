@@ -4360,13 +4360,13 @@ def load_case(path):
             resolved["mesh"]["type"] == "generated_rectangle" and
             resolved["formulation"] == "NAND" and resolved["optimizer"] == "OC" and
             resolved["run_mode"] == "optimization" and
-            optimization["design_filter"] == "three_field_projected" and
+            optimization["design_filter"] in ("two_field_density", "three_field_projected") and
             optimization["regularization_type"] == "none" and
             optimization["penalty_continuation_iterations"] == 0 and
             optimization["ramp_parameter_continuation_iterations"] == 0 and
             optimization["projection_beta_continuation_iterations"] == 0 and
             not resolved["domain_regions"] and not resolved["constraints"]):
-        raise CaseConfigError("OC line search requires fixed projected 2D compliance without regions or constraints")
+        raise CaseConfigError("OC line search requires fixed density-filtered 2D compliance without regions or constraints")
     volume_fraction = optimization["volume_fraction"]
     if not _finite_number(volume_fraction) or not 0.001 < volume_fraction <= 1.0:
         raise CaseConfigError("optimization.volume_fraction must be in (0.001, 1]")

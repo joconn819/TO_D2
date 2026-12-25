@@ -992,14 +992,14 @@ namespace topd2
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
-           !projection.enabled || sensitivity_filter || !constraints.empty() ||
+           sensitivity_filter || !constraints.empty() ||
            !mean_temperature_region.name.empty() || !domain_regions.empty() ||
            regularization.type != DensityRegularizationType::none ||
            penalty_continuation_iterations != 0 ||
            ramp_parameter_continuation_iterations != 0 ||
            projection.continuation_iterations != 0))
         throw std::invalid_argument(
-          "OC line search requires fixed projected heat compliance without regions or response constraints");
+          "OC line search requires fixed density-filtered heat compliance without regions or response constraints");
       if (optimizer_type == OptimizerType::gcmma &&
           (!mean_temperature_region.name.empty() ||
            !constraints.empty() || sensitivity_filter || projection.enabled ||
@@ -1525,10 +1525,11 @@ namespace topd2
                     KOKKOS_LAMBDA(const unsigned int i) {
                       trial(i) = original(i) + step * (proposal(i) - original(i));
                     });
-                  time_projection_correction(
-                    filter, design, updated_design, unprojected, physical,
-                    cell_volume, volume_fraction * domain_area, move_limit,
-                    minimum_density, 1.0, current_projection_beta, thresholds.dilated);
+                  if (projection.enabled)
+                    time_projection_correction(
+                      filter, design, updated_design, unprojected, physical,
+                      cell_volume, volume_fraction * domain_area, move_limit,
+                      minimum_density, 1.0, current_projection_beta, thresholds.dilated);
                   const auto host_trial = Kokkos::create_mirror_view_and_copy(
                     Kokkos::HostSpace(), updated_design);
                   const auto host_original = Kokkos::create_mirror_view_and_copy(

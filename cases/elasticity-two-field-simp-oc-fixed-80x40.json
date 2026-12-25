@@ -1,0 +1,64 @@
+{
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "solver_options": {
+    "relative_tolerance": 5e-09,
+    "maximum_iterations": 3000
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 80,
+    "ny": 40,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 120,
+    "filter_radius": 0.075,
+    "move_limit": 0.1,
+    "change_tolerance": 0.01,
+    "design_filter": "two_field_density",
+    "material_interpolation": "SIMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "penalty_continuation_iterations": 0,
+    "filter_storage": "on_the_fly",
+    "projection_mode": "single",
+    "ramp_parameter": 2.4,
+    "ramp_parameter_final": 2.4,
+    "ramp_parameter_continuation_iterations": 0,
+    "regularization_type": "none",
+    "regularization_weight": 0.0,
+    "regularization_length_scale": 1.0,
+    "oc_line_search": false,
+    "regularization_weight_final": 0.0,
+    "regularization_continuation_iterations": 0
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "name": "elasticity-two-field-simp-oc-fixed-80x40",
+  "operator_representation": "assembled",
+  "constraints": []
+}

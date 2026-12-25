@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — two-field OC safeguard.** The
+[fixed-SIMP study](benchmarks/two-field-oc-line-search.md) adds density-filtered
+2D heat and elasticity to the opt-in native line search. Independent
+reassembly and Serial/CUDA parity pass. The 32×16 elasticity and 16×16 heat
+cases meet the combined change and stationarity gates in 62 and 104 updates.
+The 80×40 and 80×80 screens reach their 120-update caps. The canonical 2.C.3
+qualification remains open. Preserve the stops and existing large-run budgets.
+
 **December 24 checkpoint — L-bracket source matching.** The
 [published example crosswalk](benchmarks/rutsch-l-bracket-source-crosswalk.md)
 records the source geometry, boundary data, stress relaxation, filtering
