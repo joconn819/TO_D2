@@ -430,3 +430,23 @@ $PY benchmarks/rutsch_source_feasible.py /tmp/source-restored-200.json \
 $PY benchmarks/check_rutsch_source_kkt.py /tmp/source-corrected-200.json \
   --output /tmp/source-kkt-200.json
 ```
+
+## Reciprocal approximation screen
+
+The [separable reciprocal screen](rutsch_source_mma.py) starts from the
+same restored field and retains the 100-evaluation cap. It uses positive
+reciprocal coefficients, two dual constraint multipliers and a feasible
+backtracking search. It accepts 13 updates and stops at the evaluation
+limit. Volume reaches 0.285295, with stress utilization 0.999692 and
+displacement utilization 0.999755. Independent state reassembly agrees
+within 2.22e−12 relative. The fitted projected stationarity is 0.8672
+and complementarity is 0.7058, both worse than the preceding corrected
+descent. The screen does not qualify the optimum.
+
+[Field and audits](../docs/assets/data/rutsch-source-exact-20261225/).
+
+```sh
+$PY benchmarks/rutsch_source_mma.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/source-mma-200.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-mma-200.json
+$PY benchmarks/check_rutsch_source_kkt.py /tmp/source-mma-200.json --output /tmp/source-mma-kkt.json
+```

@@ -1,0 +1,15 @@
+{
+  "volume": 0.28529467257587626,
+  "ks_residuals": [
+    -9.875721317752461e-05,
+    -0.0002327637507675075
+  ],
+  "fitted_multipliers": [
+    10.675349887910834,
+    3032.4179126973886
+  ],
+  "objective_gradient_scale": 8.724736637231203e-05,
+  "projected_stationarity": 0.8671886535472663,
+  "complementarity": 0.7058369672540202,
+  "maximum_violation": 0.0
+}

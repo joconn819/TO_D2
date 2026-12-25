@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 reciprocal screen.** The
+[bounded reciprocal approximation](benchmarks/rutsch-l-bracket-source-crosswalk.md#reciprocal-approximation-screen)
+reaches feasible volume 0.285295 on the 200² separate-load bracket.
+It stops at 100 evaluations with stationarity 0.8672 and complementarity
+0.7058. Independent state reassembly passes. Source optimization remains
+unqualified.
+
 **December 25 checkpoint — 2.C.3 independent canonical heat audit.** The
 [heat repeat](benchmarks/spectral-volume-search.md#canonical-heat-final-field-audit)
 matches the 77-update stop. Sparse Q1 reassembly gives a 4.73e−12
