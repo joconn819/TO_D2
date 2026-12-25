@@ -534,3 +534,22 @@ $PY benchmarks/rutsch_source_local_al.py docs/assets/data/rutsch-source-exact-20
 $PY benchmarks/rutsch_source_local_al.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --stress-only --output /tmp/local-stress-al.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/local-stress-al.json
 ```
+
+## Final-subproblem steepest descent
+
+The [SDM screen](rutsch_source_sdm.py) applies the source's normalized
+projected gradient, adaptive per-cell move limits and 20-step multiplier
+updates to the local AL at fixed beta 5 and maximum penalty. It starts from
+the restored field. This isolates the final subproblem and omits the source's
+continuation trajectory. The 100-evaluation screen gives volume 0.2882533,
+stress utilization 0.932624 and displacement utilization 0.999995.
+Independent reassembly agrees within 3.65e−12 relative. Feasibility passes
+on the sampled mesh. Stationarity and the published volume remain unqualified.
+
+[Field](../docs/assets/data/rutsch-source-exact-20261225/source-sdm.json)
+· [Independent audit](../docs/assets/data/rutsch-source-exact-20261225/source-sdm-audit.json)
+
+```sh
+$PY benchmarks/rutsch_source_sdm.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/source-sdm.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-sdm.json
+```
