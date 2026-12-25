@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — scoped constraint stationarity.** The
+[independent finite-difference audit](benchmarks/scoped-compression-transverse.md#independent-stationarity-estimate)
+finds a projected Lagrangian residual of 0.005153 on the warm-started
+8×4 compression/transverse design in both backends. Both constraints and
+volume are active. Source matching and mesh qualification remain open.
+
 **December 24 checkpoint — native projected elasticity OC.** The
 [opt-in line search](benchmarks/native-elastic-oc-line-search.md) passes
 Serial and CUDA independent reanalysis on a 32×16 single-load cantilever.

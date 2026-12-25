@@ -1,0 +1,23 @@
+{
+  "compliance": 4.346545088161067,
+  "inequality_names": [
+    "volume",
+    "displacement_magnitude",
+    "ks_maximum_von_mises_stress"
+  ],
+  "inequality_residuals": [
+    -7.580559846509516e-08,
+    -3.896782917915213e-07,
+    -8.846465062552878e-08
+  ],
+  "fitted_multipliers": [
+    30.78591614423915,
+    0.4761239087971377,
+    0.5926005707574157
+  ],
+  "projected_stationarity": 0.005152760227031816,
+  "complementarity": 2.3337447976102834e-06,
+  "maximum_violation": 0.0,
+  "derivative_relative_gap": 9.322320693172514e-09,
+  "objective_gradient_scale": 1.1742592632035809
+}

@@ -103,3 +103,25 @@ $PY benchmarks/check_scoped_tight.py /tmp/tight-serial --run serial
 $PY benchmarks/check_scoped_tight.py /tmp/tight-cuda --run cuda
 $PY benchmarks/check_scoped_tight.py /tmp/tight-serial --compare /tmp/tight-cuda
 ```
+
+## Independent stationarity estimate
+
+The warm-started final raw design is also checked with central finite
+differences through the density filter and independent Q1 responses.
+Two difference steps agree within 1.3e−8 on both backends. A nonnegative
+multiplier fit gives a maximum unit-step projected Lagrangian residual
+of 0.005153, complementarity residual 2.34e−6 and no positive inequality
+residual. The objective gradient is divided by its largest absolute
+component before fitting. The volume and the two response inequalities
+have positive fitted multipliers. This is a local numerical estimate for
+the 8×4 design, with no global-optimality or mesh-convergence claim.
+
+[Serial audit](../docs/assets/data/scoped-stationarity-20261224/serial-audit.json)
+· [CUDA audit](../docs/assets/data/scoped-stationarity-20261224/cuda-audit.json)
+
+```sh
+OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/check_scoped_stationarity.py \
+  docs/assets/data/scoped-stationarity-20261224/serial-design.json \
+  --output /tmp/scoped-stationarity.json
+```
