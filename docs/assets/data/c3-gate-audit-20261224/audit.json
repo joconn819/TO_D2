@@ -1,0 +1,258 @@
+{
+  "archived_convergence": {
+    "c3-convergence-elasticity-2d-default-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 629.24,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-elasticity-2d-default-fresh/scale-manifest.json",
+      "maximum_residual": 4.921233985889903e-09,
+      "peak_host_rss_bytes": 255180800,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-elasticity-2d-default-repeat": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 631.9,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-elasticity-2d-default-repeat/scale-manifest.json",
+      "maximum_residual": 4.921233985889903e-09,
+      "peak_host_rss_bytes": 255660032,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-elasticity-2d-stress-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 1433.38,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-elasticity-2d-stress-fresh/scale-manifest.json",
+      "maximum_residual": 4.6719246329816584e-09,
+      "peak_host_rss_bytes": 293232640,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-elasticity-2d-stress-repeat": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 1433.11,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-elasticity-2d-stress-repeat/scale-manifest.json",
+      "maximum_residual": 4.6719246329816584e-09,
+      "peak_host_rss_bytes": 293117952,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-elasticity-3d-default-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 1403.72,
+      "final_change": 0.050882080625642256,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-elasticity-3d-default-fresh/scale-manifest.json",
+      "maximum_residual": 4.993788621315177e-09,
+      "peak_host_rss_bytes": 188936192,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-elasticity-3d-default-repeat": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 1415.96,
+      "final_change": 0.050882080625642256,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-elasticity-3d-default-repeat/scale-manifest.json",
+      "maximum_residual": 4.993788621315177e-09,
+      "peak_host_rss_bytes": 188825600,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-extended-elasticity-2d-default-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 3158.95,
+      "final_change": 0.05205143355371622,
+      "manifest": "docs/assets/data/c3-convergence-extended-20261216/c3-convergence-extended-elasticity-2d-default-fresh/scale-manifest.json",
+      "maximum_residual": 4.991307320018987e-09,
+      "peak_host_rss_bytes": 262635520,
+      "stop_reason": "iteration_limit",
+      "updates": 750
+    },
+    "c3-convergence-extended-elasticity-2d-stress-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 3552.6,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-extended-20261216/c3-convergence-extended-elasticity-2d-stress-fresh/scale-manifest.json",
+      "maximum_residual": 4.9890329003694e-09,
+      "peak_host_rss_bytes": 291823616,
+      "stop_reason": "iteration_limit",
+      "updates": 350
+    },
+    "c3-convergence-extended-elasticity-3d-default-fresh": {
+      "convergence_qualified": true,
+      "elapsed_wall_seconds": 2585.25,
+      "final_change": 0.009774027255844642,
+      "manifest": "docs/assets/data/c3-convergence-extended-20261216/c3-convergence-extended-elasticity-3d-default-fresh/scale-manifest.json",
+      "maximum_residual": 4.9979250447373045e-09,
+      "peak_host_rss_bytes": 186404864,
+      "stop_reason": "change_tolerance",
+      "updates": 267
+    },
+    "c3-convergence-extended-elasticity-3d-default-repeat": {
+      "convergence_qualified": true,
+      "elapsed_wall_seconds": 2473.73,
+      "final_change": 0.009774027255844642,
+      "manifest": "docs/assets/data/c3-convergence-extended-20261216/c3-convergence-extended-elasticity-3d-default-repeat/scale-manifest.json",
+      "maximum_residual": 4.9979250447373045e-09,
+      "peak_host_rss_bytes": 185810944,
+      "stop_reason": "change_tolerance",
+      "updates": 267
+    },
+    "c3-convergence-extended-heat-2d-default-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 2894.74,
+      "final_change": 0.02880507394419307,
+      "manifest": "docs/assets/data/c3-convergence-extended-20261216/c3-convergence-extended-heat-2d-default-fresh/scale-manifest.json",
+      "maximum_residual": 5.000212518498043e-09,
+      "peak_host_rss_bytes": 219041792,
+      "stop_reason": "iteration_limit",
+      "updates": 1600
+    },
+    "c3-convergence-extended-heat-2d-stress-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 3301.4,
+      "final_change": 0.10000000000000003,
+      "manifest": "docs/assets/data/c3-convergence-extended-20261216/c3-convergence-extended-heat-2d-stress-fresh/scale-manifest.json",
+      "maximum_residual": 4.936738124703115e-09,
+      "peak_host_rss_bytes": 257716224,
+      "stop_reason": "iteration_limit",
+      "updates": 550
+    },
+    "c3-convergence-heat-2d-default-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 262.18,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-2d-default-fresh/scale-manifest.json",
+      "maximum_residual": 4.960727381175872e-09,
+      "peak_host_rss_bytes": 212418560,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-heat-2d-default-repeat": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 262.21,
+      "final_change": 0.09999999999999998,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-2d-default-repeat/scale-manifest.json",
+      "maximum_residual": 4.960727381175872e-09,
+      "peak_host_rss_bytes": 216821760,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-heat-2d-stress-fresh": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 879.79,
+      "final_change": 0.10000000000000003,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-2d-stress-fresh/scale-manifest.json",
+      "maximum_residual": 4.8567883664994355e-09,
+      "peak_host_rss_bytes": 253882368,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-heat-2d-stress-repeat": {
+      "convergence_qualified": false,
+      "elapsed_wall_seconds": 884.1,
+      "final_change": 0.10000000000000003,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-2d-stress-repeat/scale-manifest.json",
+      "maximum_residual": 4.8567883664994355e-09,
+      "peak_host_rss_bytes": 253337600,
+      "stop_reason": "iteration_limit",
+      "updates": 150
+    },
+    "c3-convergence-heat-3d-default-fresh": {
+      "convergence_qualified": true,
+      "elapsed_wall_seconds": 38.6,
+      "final_change": 0.008884278660478862,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-3d-default-fresh/scale-manifest.json",
+      "maximum_residual": 4.985185614870687e-09,
+      "peak_host_rss_bytes": 126779392,
+      "stop_reason": "change_tolerance",
+      "updates": 11
+    },
+    "c3-convergence-heat-3d-default-repeat": {
+      "convergence_qualified": true,
+      "elapsed_wall_seconds": 38.57,
+      "final_change": 0.008884278660478862,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-3d-default-repeat/scale-manifest.json",
+      "maximum_residual": 4.985185614870687e-09,
+      "peak_host_rss_bytes": 124502016,
+      "stop_reason": "change_tolerance",
+      "updates": 11
+    },
+    "c3-convergence-heat-3d-stress-fresh": {
+      "convergence_qualified": true,
+      "elapsed_wall_seconds": 251.57,
+      "final_change": 0.007990574133330597,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-3d-stress-fresh/scale-manifest.json",
+      "maximum_residual": 4.928947842517221e-09,
+      "peak_host_rss_bytes": 162574336,
+      "stop_reason": "change_tolerance",
+      "updates": 11
+    },
+    "c3-convergence-heat-3d-stress-repeat": {
+      "convergence_qualified": true,
+      "elapsed_wall_seconds": 250.87,
+      "final_change": 0.007990574133330597,
+      "manifest": "docs/assets/data/c3-convergence-20261215/c3-convergence-heat-3d-stress-repeat/scale-manifest.json",
+      "maximum_residual": 4.928947842517221e-09,
+      "peak_host_rss_bytes": 162689024,
+      "stop_reason": "change_tolerance",
+      "updates": 11
+    }
+  },
+  "conclusion": "Scientific pairs covered; capped runs and unqualified solver paths remain open.",
+  "scientific_pair_coverage": {
+    "elasticity_2d": {
+      "covered_scientific_pairs": 164,
+      "missing_scientific_pairs": [],
+      "observed_solver_paths": [
+        "assembled|CGJacobi|automatic",
+        "assembled|CGSSOR|automatic",
+        "assembled|CG|automatic",
+        "matrix_free_cpu|CGJacobi|automatic",
+        "matrix_free_cpu|CGMG|automatic",
+        "matrix_free_cpu|CG|automatic",
+        "matrix_free|CGJacobi|automatic",
+        "matrix_free|CG|automatic"
+      ]
+    },
+    "elasticity_3d": {
+      "covered_scientific_pairs": 164,
+      "missing_scientific_pairs": [],
+      "observed_solver_paths": [
+        "assembled|CGJacobi|automatic",
+        "assembled|CGSSOR|automatic",
+        "assembled|CG|automatic",
+        "matrix_free_cpu|CGMG|automatic",
+        "matrix_free|CGJacobi|automatic",
+        "matrix_free|CG|automatic"
+      ]
+    },
+    "heat_2d": {
+      "covered_scientific_pairs": 164,
+      "missing_scientific_pairs": [],
+      "observed_solver_paths": [
+        "assembled|CGJacobi|automatic",
+        "assembled|CGSSOR|automatic",
+        "assembled|CG|automatic",
+        "matrix_free|CGJacobi|automatic",
+        "matrix_free|CG|automatic",
+        "matrix_free|CG|geometric_multigrid",
+        "matrix_free|CG|jacobi",
+        "matrix_free|CG|none"
+      ]
+    },
+    "heat_3d": {
+      "covered_scientific_pairs": 164,
+      "missing_scientific_pairs": [],
+      "observed_solver_paths": [
+        "assembled|CGJacobi|automatic",
+        "assembled|CGSSOR|automatic",
+        "assembled|CG|automatic",
+        "matrix_free|CGJacobi|automatic",
+        "matrix_free|CG|automatic"
+      ]
+    }
+  }
+}

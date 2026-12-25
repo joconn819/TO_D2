@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.C.3 gate audit.** All four large grids
+cover 164 scientific option pairs. The [audit](benchmarks/c3-gate-audit.md)
+separates pair coverage from capped convergence and solver outcomes.
+The convergence gate remains open for the capped runs.
+
 **December 24 checkpoint — single-objective reporting.** Named-load
 results now identify the selected objective with `objective_selected` and
 omit internal compatibility weights. Separate response constraints retain

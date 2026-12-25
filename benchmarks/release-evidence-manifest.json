@@ -48,6 +48,10 @@
       "bytes": 1557,
       "sha256": "c0e6e43647f82457b392901b4048981d708b25eda24d239c524fe0400c1670e8"
     },
+    "benchmarks/c3-gate-audit.md": {
+      "bytes": 1204,
+      "sha256": "b44661376e63ef458298e3d21f4d776bf8394925f6e25d8406f111f9e3f66916"
+    },
     "benchmarks/c3-projection-reuse-convergence.md": {
       "bytes": 1254,
       "sha256": "171afd91af533d3427febc731e731d3709d0ea9fd6924891180a62e692094fa7"
@@ -4323,6 +4327,10 @@
     "docs/assets/data/burger-dirker-meyer-native-20261224/suite-results.json": {
       "bytes": 535,
       "sha256": "5181c50f82bbd516abcf5c1953e621271ff4536e4ddc47fcb8114e6a13b844cf"
+    },
+    "docs/assets/data/c3-gate-audit-20261224/audit.json": {
+      "bytes": 10900,
+      "sha256": "52a87c13735ad11043d827e4c07b7b2fbe0ff1de8ce4e83a96edb235c25afe76"
     },
     "docs/assets/data/c3-mg3d-convergence-20261215/c3-mg3d-elasticity-default-fresh/c3-mg3d-elasticity-default-fresh.gnu-time.txt": {
       "bytes": 2894,
@@ -12418,5 +12426,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "909898f34cd6689cc1dd94be2c4aec978780e28a8d66cc9880bb63ded16d2ea9"
+  "spec_sha256": "536f045378bb79d3440306bc6ebc77c7bacc3e55fd1cea040e4cbddebb377ce2"
 }
