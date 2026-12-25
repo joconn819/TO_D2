@@ -1,3 +1,4 @@
+#include "LocalPatchIndicator.hpp"
 #include "LocalHeatTransfer3D.hpp"
 
 #include <deal.II/base/function_lib.h>
@@ -32,7 +33,7 @@ namespace topd2
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
         policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp" &&
-        policy != "adaptive_weighted")
+        policy != "adaptive_weighted" && policy != "adaptive_patch" && policy != "patch_pilot")
       throw std::invalid_argument("unknown local heat refinement policy");
     if (!std::isfinite(problem.conductivity) ||
         !std::isfinite(problem.void_conductivity) ||
@@ -50,16 +51,16 @@ namespace topd2
     std::vector<unsigned int> selected;
     std::vector<bool> refine(cells, false);
     const bool adaptive = policy == "adaptive" || policy == "adaptive_hp" ||
-                          policy == "adaptive_weighted";
+                          policy == "adaptive_weighted" || policy == "adaptive_patch";
     if (adaptive)
       {
-        const auto pilot = evaluate_local_heat_transfer(problem, "coarse", design);
+        const auto pilot = evaluate_local_heat_transfer(problem, policy == "adaptive_patch" ? "patch_pilot" : "coarse", design);
         selected.resize(cells);
         for (unsigned int p = 0; p < cells; ++p)
           selected[p] = p;
         std::stable_sort(selected.begin(), selected.end(),
           [&](unsigned int a, unsigned int b) {
-            const auto &indicators = policy == "adaptive_weighted" ?
+            const auto &indicators = (policy == "adaptive_weighted" || policy == "adaptive_patch") ?
               pilot.weighted_cell_indicators : pilot.cell_indicators;
             return indicators[a] > indicators[b];
           });
@@ -255,6 +256,21 @@ namespace topd2
                 if (j+1 < problem.ny) add_face(p+problem.nx, 1, dx_cell*dz_cell);
                 if (k+1 < problem.nz) add_face(p+plane, 2, dx_cell*dy_cell);
               }
+      }
+    if (policy == "patch_pilot")
+      {
+        const unsigned int cells = problem.nx*problem.ny*problem.nz;
+        std::vector<double> coefficient(cells);
+        for (unsigned int p = 0; p < cells; ++p)
+          {
+            const int index = transfer.active_index[p];
+            const double r = index >= 0 ? rho[index] : (problem.roles[p] == 1 ? 1. : 0.);
+            coefficient[p] = problem.void_conductivity + (problem.conductivity-problem.void_conductivity)*r*r*r;
+          }
+        const auto indicators = local_patch_indicators<3>(
+          {{problem.nx, problem.ny, problem.nz}}, {{problem.width, problem.height, problem.depth}}, coefficient, dofs, solution,
+          false, problem.source, .3);
+        result.weighted_cell_indicators = indicators;
       }
     for (const auto &cell : dofs.active_cell_iterators())
       {

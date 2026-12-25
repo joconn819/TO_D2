@@ -1,3 +1,4 @@
+#include "LocalPatchIndicator.hpp"
 #include "LocalElasticityTransfer3D.hpp"
 #include "LocalRefinementIndicator.hpp"
 
@@ -29,7 +30,7 @@ namespace topd2
   {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
-        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp")
+        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp" && policy != "adaptive_patch" && policy != "patch_pilot")
       throw std::invalid_argument("unknown local elasticity refinement policy");
     if (!std::isfinite(problem.young_modulus) || !std::isfinite(problem.void_modulus) ||
         problem.void_modulus <= 0 || problem.young_modulus <= problem.void_modulus ||
@@ -37,6 +38,8 @@ namespace topd2
         problem.poisson_ratio >= .5 || !std::isfinite(problem.vertical_traction) ||
         problem.vertical_traction == 0 || (problem.bridge_support && problem.nx % 20 != 0))
       throw std::invalid_argument("invalid local elasticity material or load");
+    if ((policy == "adaptive_patch" || policy == "patch_pilot") && problem.bridge_support)
+      throw std::invalid_argument("patch indicator requires the standard cantilever support and load");
     const auto transfer = make_local_design_transfer(problem, design);
     const auto &rho = transfer.density;
     const double dx = transfer.dx, dy = transfer.dy, dz = transfer.dz;
@@ -48,9 +51,9 @@ namespace topd2
     };
     std::vector<unsigned int> selected;
     std::vector<bool> refine(problem.nx*problem.ny*problem.nz, false);
-    if (policy == "adaptive" || policy == "adaptive_hp")
+    if (policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch")
       {
-        const auto pilot = evaluate_local_elasticity_transfer(problem, "coarse", design);
+        const auto pilot = evaluate_local_elasticity_transfer(problem, policy == "adaptive_patch" ? "patch_pilot" : "coarse", design);
         selected = pilot.selected_parents;
         for (const auto p : selected)
           refine[p] = true;
@@ -65,11 +68,11 @@ namespace topd2
       Point<3>(0, 0, 0), Point<3>(problem.width, problem.height, problem.depth));
     if (policy == "uniform")
       mesh.refine_global(1);
-    else if (policy == "local" || policy == "hp" || (policy == "adaptive" || policy == "adaptive_hp"))
+    else if (policy == "local" || policy == "hp" || (policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch"))
       {
         for (const auto &cell : mesh.active_cell_iterators())
-          if (((policy == "adaptive" || policy == "adaptive_hp") && refine[parent(cell)]) ||
-              ((policy != "adaptive" && policy != "adaptive_hp") && cell->center()[0] > .5*problem.width &&
+          if (((policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch") && refine[parent(cell)]) ||
+              ((policy != "adaptive" && policy != "adaptive_hp" && policy != "adaptive_patch") && cell->center()[0] > .5*problem.width &&
                cell->center()[1] > .5*problem.height && cell->center()[2] > .5*problem.depth))
             cell->set_refine_flag();
         mesh.execute_coarsening_and_refinement();
@@ -226,6 +229,25 @@ namespace topd2
           {{problem.nx, problem.ny, problem.nz}}, {{dx, dy, dz}}, stress);
       }
     std::vector<double> physical_gradient(rho.size(), 0.);
+    if (policy == "patch_pilot")
+      {
+        const unsigned int cells = problem.nx*problem.ny*problem.nz;
+        std::vector<double> coefficient(cells);
+        for (unsigned int p = 0; p < cells; ++p)
+          {
+            const int index = transfer.active_index[p];
+            const double r = index >= 0 ? rho[index] : (problem.roles[p] == 1 ? 1. : 0.);
+            coefficient[p] = problem.void_modulus + (problem.young_modulus-problem.void_modulus)*r*r*r;
+          }
+        const auto indicators = local_patch_indicators<3>(
+          {{problem.nx, problem.ny, problem.nz}}, {{problem.width, problem.height, problem.depth}}, coefficient, dofs, solution,
+          true, problem.vertical_traction, problem.poisson_ratio);
+        result.selected_parents.resize(cells);
+        std::iota(result.selected_parents.begin(), result.selected_parents.end(), 0u);
+        std::stable_sort(result.selected_parents.begin(), result.selected_parents.end(),
+          [&](unsigned int a, unsigned int b) { return indicators[a] > indicators[b]; });
+        result.selected_parents.resize(std::max(1u, (cells + 7) / 8));
+      }
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const int index = transfer.active_index[parent(cell)];

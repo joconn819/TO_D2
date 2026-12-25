@@ -192,6 +192,10 @@
       "bytes": 1387,
       "sha256": "ab165ac800b6c5657c11898481f25ea0d5b5aaefa1cc30f4c096b284b7dcf625"
     },
+    "benchmarks/local-patch-indicator.md": {
+      "bytes": 2413,
+      "sha256": "1cb009d43f6a9c20e72a85053657d6bfaf830983e2693f1301031b5bcdc9345e"
+    },
     "benchmarks/mbb-full-independent-reference.md": {
       "bytes": 8277,
       "sha256": "3cd060a9d0e7de1b7f5f942bb0840d45bcbcf7667ebc3ce52ac0a2a86e912d68"
@@ -535,6 +539,22 @@
     "cases/l-bracket-80x80-conservative-stress.json": {
       "bytes": 1647,
       "sha256": "d245c7d9852fb72c69d66368792b26c2ae04511174608cbadbdb410712de4337"
+    },
+    "cases/local-elasticity-adaptive-patch-3d.json": {
+      "bytes": 1410,
+      "sha256": "176cd3c1f4a9acc73982e62e14c4019b6afcf69603b48f0fb094b6cb2b1a5b05"
+    },
+    "cases/local-elasticity-adaptive-patch.json": {
+      "bytes": 947,
+      "sha256": "38ce2d35e1a7081f07be025e0015691ea1cefc4238bf251077de44f491991c68"
+    },
+    "cases/local-heat-adaptive-patch-3d.json": {
+      "bytes": 1338,
+      "sha256": "ec46c4732de385bb2361968d86ec7ced63aa20b2bb77d3f2f599ca22f54c00a5"
+    },
+    "cases/local-heat-adaptive-patch.json": {
+      "bytes": 871,
+      "sha256": "6701ceda2fa3d2a4bca9b570a453fbcd1ee8ee0f539002e90600b6fceda52d23"
     },
     "cases/mbb-full-center-load-refined-240x80.json": {
       "bytes": 755,
@@ -7096,6 +7116,18 @@
       "bytes": 6002,
       "sha256": "b91ef25ac603df06fe3a8a01039ae86e6f4b0f01d8a6c79b033dd29f27731f0d"
     },
+    "docs/assets/data/local-patch-indicator-20261224/native-cuda.json": {
+      "bytes": 1859,
+      "sha256": "8f6548a289faf7ce59e3f444cc54ad5243945c97a13504d9be2e705704d4d868"
+    },
+    "docs/assets/data/local-patch-indicator-20261224/native-serial.json": {
+      "bytes": 1860,
+      "sha256": "6255f939accdde2c94352087f37dad337d3a94f555fc07453c3dba83596685a3"
+    },
+    "docs/assets/data/local-patch-indicator-20261224/nested.json": {
+      "bytes": 8630,
+      "sha256": "3426d5d504f28cbdb4711277911133c07bcb1cd90c16e7c0e3a9e58c5ef273fc"
+    },
     "docs/assets/data/mbb-full-refinement-20261224/comparison.json": {
       "bytes": 475,
       "sha256": "504b70247b21b75098614ccd8fc5f67c2b49d396ab99af58898cec61f2446f93"
@@ -12342,5 +12374,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "61dd96baa8cfb317d06f98dfb44ad7085145b9add2cb88a18894d904db6d27bf"
+  "spec_sha256": "c2254aa7c6998b3cca48ac519b90509fc17936db6f06b94fa9d8991ff134b603"
 }

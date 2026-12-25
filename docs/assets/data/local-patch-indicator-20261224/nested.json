@@ -1,0 +1,290 @@
+{
+  "heat_2d_gradient": {
+    "coarse_compliance": 18.135610672937986,
+    "energy_error_squared": 0.025909657219449028,
+    "maximum_patch_effectivity": 0.2880561214248351,
+    "overlapping_sum_effectivity": 5.736514125586945,
+    "patch": {
+      "correlation": 0.9664109966019824,
+      "captured": 0.7403085998794947
+    },
+    "centered_patch": {
+      "correlation": 0.9855752783532109,
+      "captured": 0.7403085998794947
+    },
+    "jump": {
+      "correlation": 0.961451716040918,
+      "captured": 0.7403085998794947
+    }
+  },
+  "heat_2d_inclusion": {
+    "coarse_compliance": 3.1162441292824363,
+    "energy_error_squared": 0.13019258216863655,
+    "maximum_patch_effectivity": 0.47672122194577254,
+    "overlapping_sum_effectivity": 6.5422064531422315,
+    "patch": {
+      "correlation": 0.9148351648351647,
+      "captured": 0.7125469425144094
+    },
+    "centered_patch": {
+      "correlation": 0.9967032967032966,
+      "captured": 0.7974934437551471
+    },
+    "jump": {
+      "correlation": 0.9484432234432234,
+      "captured": 0.7590024595551892
+    }
+  },
+  "heat_2d_stripes": {
+    "coarse_compliance": 6.2773916131121865,
+    "energy_error_squared": 0.30982161690836063,
+    "maximum_patch_effectivity": 0.23172654661350736,
+    "overlapping_sum_effectivity": 5.751617768953993,
+    "patch": {
+      "correlation": 0.8286172161172161,
+      "captured": 0.539405176341692
+    },
+    "centered_patch": {
+      "correlation": 0.9987637362637363,
+      "captured": 0.6410046727041319
+    },
+    "jump": {
+      "correlation": 0.9077380952380951,
+      "captured": 0.5700925947733493
+    }
+  },
+  "heat_2d_random": {
+    "coarse_compliance": 2.8896505087530535,
+    "energy_error_squared": 0.3495634769517465,
+    "maximum_patch_effectivity": 0.26623126415770865,
+    "overlapping_sum_effectivity": 5.214876033732736,
+    "patch": {
+      "correlation": 0.8673534798534797,
+      "captured": 0.6184183090164806
+    },
+    "centered_patch": {
+      "correlation": 0.9874999999999998,
+      "captured": 0.7217233448027041
+    },
+    "jump": {
+      "correlation": 0.8912087912087912,
+      "captured": 0.6556475168665862
+    }
+  },
+  "elasticity_2d_gradient": {
+    "coarse_compliance": 249.69873279621305,
+    "energy_error_squared": 5.92512148598424,
+    "maximum_patch_effectivity": 0.3970964687333571,
+    "overlapping_sum_effectivity": 4.387241945306301,
+    "patch": {
+      "correlation": 0.9360226193678651,
+      "captured": 0.9288134749186948
+    },
+    "centered_patch": {
+      "correlation": 0.9967376000836187,
+      "captured": 0.9288134749186949
+    },
+    "jump": {
+      "correlation": 0.8856099543844228,
+      "captured": 0.9103363226127467
+    }
+  },
+  "elasticity_2d_inclusion": {
+    "coarse_compliance": 139.6461836564274,
+    "energy_error_squared": 14.91137486072039,
+    "maximum_patch_effectivity": 0.40943898070284573,
+    "overlapping_sum_effectivity": 5.4326704790836855,
+    "patch": {
+      "correlation": 0.79757326007326,
+      "captured": 0.6840168404670741
+    },
+    "centered_patch": {
+      "correlation": 0.9512820512820513,
+      "captured": 0.8104259037933766
+    },
+    "jump": {
+      "correlation": 0.6932692307692307,
+      "captured": 0.6374338541516362
+    }
+  },
+  "elasticity_2d_stripes": {
+    "coarse_compliance": 220.73224171596516,
+    "energy_error_squared": 17.028950419732617,
+    "maximum_patch_effectivity": 0.20503101993351544,
+    "overlapping_sum_effectivity": 5.7577126277635955,
+    "patch": {
+      "correlation": 0.6528846153846153,
+      "captured": 0.4286423201533742
+    },
+    "centered_patch": {
+      "correlation": 0.991025641025641,
+      "captured": 0.5126646874283939
+    },
+    "jump": {
+      "correlation": 0.7624084249084248,
+      "captured": 0.41865209145271565
+    }
+  },
+  "elasticity_2d_random": {
+    "coarse_compliance": 67.12687562957949,
+    "energy_error_squared": 11.724192131839335,
+    "maximum_patch_effectivity": 0.24296362828783422,
+    "overlapping_sum_effectivity": 4.964834924371343,
+    "patch": {
+      "correlation": 0.6742673992673992,
+      "captured": 0.5284276365310092
+    },
+    "centered_patch": {
+      "correlation": 0.9443681318681317,
+      "captured": 0.6172960283372355
+    },
+    "jump": {
+      "correlation": 0.6459249084249084,
+      "captured": 0.5025539385264737
+    }
+  },
+  "heat_3d_gradient": {
+    "coarse_compliance": 20.080647908714706,
+    "energy_error_squared": 0.05145418240307845,
+    "maximum_patch_effectivity": 0.187678055260913,
+    "overlapping_sum_effectivity": 12.459154237464098,
+    "patch": {
+      "correlation": 0.927949817985639,
+      "captured": 0.5608769938298739
+    },
+    "centered_patch": {
+      "correlation": 0.9725178922887601,
+      "captured": 0.7259039407139926
+    },
+    "jump": {
+      "correlation": 0.9173520555373501,
+      "captured": 0.5137264375772678
+    }
+  },
+  "heat_3d_inclusion": {
+    "coarse_compliance": 3.7998606742640932,
+    "energy_error_squared": 0.3043829775365383,
+    "maximum_patch_effectivity": 0.2405991767677629,
+    "overlapping_sum_effectivity": 13.952337592842285,
+    "patch": {
+      "correlation": 0.9219695458672582,
+      "captured": 0.7061741009576731
+    },
+    "centered_patch": {
+      "correlation": 0.9959251644915273,
+      "captured": 0.8770439517032215
+    },
+    "jump": {
+      "correlation": 0.907762430934261,
+      "captured": 0.7774741944838538
+    }
+  },
+  "heat_3d_stripes": {
+    "coarse_compliance": 6.020664883993272,
+    "energy_error_squared": 0.3197628402341153,
+    "maximum_patch_effectivity": 0.16727962361975454,
+    "overlapping_sum_effectivity": 13.650794058009648,
+    "patch": {
+      "correlation": 0.8227367719124418,
+      "captured": 0.49026583266422386
+    },
+    "centered_patch": {
+      "correlation": 0.9966000246507413,
+      "captured": 0.5693140946348169
+    },
+    "jump": {
+      "correlation": 0.8468439530262222,
+      "captured": 0.4750621355237141
+    }
+  },
+  "heat_3d_random": {
+    "coarse_compliance": 2.291758098574123,
+    "energy_error_squared": 0.22089814292631715,
+    "maximum_patch_effectivity": 0.2288407659441829,
+    "overlapping_sum_effectivity": 12.303628452551807,
+    "patch": {
+      "correlation": 0.8312566236797293,
+      "captured": 0.5441174405693049
+    },
+    "centered_patch": {
+      "correlation": 0.9884042439181222,
+      "captured": 0.6583862657001323
+    },
+    "jump": {
+      "correlation": 0.8284999821383916,
+      "captured": 0.5716323276134161
+    }
+  },
+  "elasticity_3d_gradient": {
+    "coarse_compliance": 279.75897123799933,
+    "energy_error_squared": 11.972797822732026,
+    "maximum_patch_effectivity": 0.20523993605483093,
+    "overlapping_sum_effectivity": 9.929005545447362,
+    "patch": {
+      "correlation": 0.8749008680741613,
+      "captured": 0.8271266132983944
+    },
+    "centered_patch": {
+      "correlation": 0.9979078102859047,
+      "captured": 0.9067482409965467
+    },
+    "jump": {
+      "correlation": 0.9350111337358148,
+      "captured": 0.9056025011786416
+    }
+  },
+  "elasticity_3d_inclusion": {
+    "coarse_compliance": 177.45716925840756,
+    "energy_error_squared": 16.59781750714268,
+    "maximum_patch_effectivity": 0.2178809944190895,
+    "overlapping_sum_effectivity": 12.826516152561702,
+    "patch": {
+      "correlation": 0.8093329312486012,
+      "captured": 0.537013214110442
+    },
+    "centered_patch": {
+      "correlation": 0.993405194574043,
+      "captured": 0.7618877405026295
+    },
+    "jump": {
+      "correlation": 0.8294617789750718,
+      "captured": 0.5738000560537591
+    }
+  },
+  "elasticity_3d_stripes": {
+    "coarse_compliance": 214.88723808909523,
+    "energy_error_squared": 19.254079378054122,
+    "maximum_patch_effectivity": 0.13342955568518008,
+    "overlapping_sum_effectivity": 13.378726243410659,
+    "patch": {
+      "correlation": 0.5912013717715142,
+      "captured": 0.3518732379315166
+    },
+    "centered_patch": {
+      "correlation": 0.9914526250610269,
+      "captured": 0.5507247846317281
+    },
+    "jump": {
+      "correlation": 0.7869610259707783,
+      "captured": 0.33233205900755164
+    }
+  },
+  "elasticity_3d_random": {
+    "coarse_compliance": 53.87395324958135,
+    "energy_error_squared": 9.886325344623145,
+    "maximum_patch_effectivity": 0.15133232217518225,
+    "overlapping_sum_effectivity": 11.248932791897829,
+    "patch": {
+      "correlation": 0.49507614998987837,
+      "captured": 0.44843491555599885
+    },
+    "centered_patch": {
+      "correlation": 0.9703437764202953,
+      "captured": 0.5847151003128483
+    },
+    "jump": {
+      "correlation": 0.5440681598971171,
+      "captured": 0.4584964071627835
+    }
+  }
+}

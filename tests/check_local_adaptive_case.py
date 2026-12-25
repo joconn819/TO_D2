@@ -42,7 +42,7 @@ def main():
         for row in history:
             selected = json.loads(row["selected_parents"])
             assert len(selected) == (selected_count if row["policy"] in
-                                     ("adaptive", "adaptive_hp") else 0)
+                                     ("adaptive", "adaptive_hp", "adaptive_weighted", "adaptive_patch") else 0)
             assert len(set(selected)) == len(selected)
             assert all(0 <= p < cells for p in selected)
             assert float(row["free_residual"]) < 1e-8

@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — centered patch pilot.** A bounded native patch
+policy and independent nested Q1 reference cover heat and elasticity in 2D
+and 3D. Centered scores capture more fine-space parent energy than weighted
+jumps on 15 of 16 frozen fields, with one tie. See the
+[report](benchmarks/local-patch-indicator.md). General error bounds and
+adaptive convergence remain open under 2.D.5.
+
 **December 24 checkpoint — source-aligned bridge pilot.** The
 [quarter-domain pilot](benchmarks/bridge-source-pilot.md) uses the cited slab,
 supports, volume, filter radius and penalty sequence on a bounded rectilinear

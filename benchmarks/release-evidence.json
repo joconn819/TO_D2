@@ -1541,6 +1541,21 @@
       "reproduce": "See bridge-source-pilot.md",
       "limits": "10 updates per stage; 3600 s; 4 GiB; one thread",
       "source_revision": "Pilot script in this revision"
+    },
+    {
+      "run_id": "local-patch-indicator-20261224",
+      "cases": [
+        "cases/local-elasticity-adaptive-patch-3d.json",
+        "cases/local-elasticity-adaptive-patch.json",
+        "cases/local-heat-adaptive-patch-3d.json",
+        "cases/local-heat-adaptive-patch.json"
+      ],
+      "report": "benchmarks/local-patch-indicator.md",
+      "artifacts": "docs/assets/data/local-patch-indicator-20261224",
+      "classification": "measured-screen",
+      "reproduce": "See local-patch-indicator.md",
+      "limits": "512 coarse cells maximum; 4 GiB; one thread",
+      "source_revision": "Scripts and cases in this revision"
     }
   ]
 }
