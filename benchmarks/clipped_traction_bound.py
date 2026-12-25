@@ -104,7 +104,7 @@ def lower_bound(coef, lengths, a, b, zrange, traction):
     return float(rhs @ u), float(residual), float(expected)
 
 
-def bound(coef, lengths, a, b, zrange=None, traction=-1.):
+def bound(coef, lengths, a, b, zrange=None, traction=-1., degree=2):
     dim = coef.ndim
     if dim not in (2, 3) or np.any(~np.isfinite(coef)) or np.min(coef) <= 0:
         raise ValueError("positive finite coefficients required")
@@ -127,7 +127,7 @@ def bound(coef, lengths, a, b, zrange=None, traction=-1.):
         inv = np.sum(overlap[:, None, None]/coef, axis=0)
     dx, dy = length/nx, height/ny
     gp, gw = np.polynomial.legendre.leggauss(8)
-    basis = airy_basis(2, length, height)
+    basis = airy_basis(degree, length, height)
     m = len(basis)
     integrals = np.zeros(1+m+m*m)
     error = 0.
@@ -178,7 +178,7 @@ def bound(coef, lengths, a, b, zrange=None, traction=-1.):
                 energy_error_upper=upper-lower, residual=residual, resultant=resultant, smoothing_slope=c)
 
 
-def run():
+def run(degree):
     check_admissibility()
     results = {}
     for dim in (2, 3):
@@ -186,11 +186,11 @@ def run():
         index = np.indices(shape)
         coef = np.where((index[-1] > 3) & (index[-2] == 1), .08, 1.)
         results[f"synthetic_{dim}d"] = bound(coef, [2., 1.]+([1.] if dim == 3 else []),
-                                            .4, .6, (.4, .6) if dim == 3 else None)
+                                            .4, .6, (.4, .6) if dim == 3 else None, degree=degree)
     path = ROOT/"docs/assets/data/prismatic-cantilever-20261216/prismatic-cantilever-3d-12"
     grid = read_vtu_density_3d(path.with_suffix(".vtu"))
     coef = .001+.999*np.asarray(grid.density)**3
-    result = bound(coef, [2., 1., 1.], .4, .6, (.4, .6))
+    result = bound(coef, [2., 1., 1.], .4, .6, (.4, .6), degree=degree)
     archived = json.loads(path.with_suffix(".final.reference.json").read_text())["compliance"]
     if abs(result["compliance_lower"]-archived) > 2e-6*archived:
         raise ValueError("archived native-load response mismatch")
@@ -201,5 +201,6 @@ def run():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--degree", type=int, choices=range(5), default=2)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(run(), indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(run(args.degree), indent=2, allow_nan=False)+"\n")

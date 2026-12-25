@@ -27,7 +27,7 @@ components involving z are zero. Multiplying the in-plane stress by the
 indicator of the loaded z interval preserves equilibrium and normal
 traction across the z interfaces.
 
-A degree-two polynomial Airy correction with zero prescribed-face traction
+A polynomial Airy correction with zero prescribed-face traction
 minimizes the complementary energy within that space. The script integrates
 σ:C⁻¹:σ for the upper compliance bound and solves a
 conforming Q1 problem for the lower bound. It checks stress equilibrium,
@@ -39,14 +39,18 @@ The reported quadrature error is a numerical estimate.
 
 The archived 12×6×6 prismatic final density gives a Q1 lower bound
 of 0.23855973, matching the independent archived response. The corrected
-stress upper bound is 4.08128, down from 16.20917 for the base field. The bound is very loose and cannot establish
+stress upper bound is 4.08128 at degree two, down from 16.20917 for the base
+field. Degree four reduces it to 2.00702. The bound is still loose and cannot establish
 mesh convergence or qualify a stress constraint. Improving the stress
 reconstruction remains open.
 
-[Results](../docs/assets/data/equilibrated-bounds-20261224/clipped-traction.json)
+[Degree-two results](../docs/assets/data/equilibrated-bounds-20261224/clipped-traction.json)
+· [Degree-four results](../docs/assets/data/equilibrated-bounds-20261224/clipped-traction-degree4.json)
 
 ```sh
 ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/clipped_traction_bound.py --output /tmp/clipped-traction.json
 ```
+
+Use `--degree 4` for the higher-degree correction.

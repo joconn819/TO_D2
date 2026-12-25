@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — clipped stress enrichment.** Degree-four Airy
+corrections reduce the [prismatic compliance upper bound](benchmarks/clipped-traction-bound.md)
+from 4.08128 to 2.00702. The lower bound remains 0.23856. The gap
+is too large to certify convergence.
+
 **December 24 checkpoint — clipped traction bound.** The
 [admissible stress construction](benchmarks/clipped-traction-bound.md)
 covers the rectangular clipped end shear and matches the archived
