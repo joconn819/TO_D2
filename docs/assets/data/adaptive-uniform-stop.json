@@ -1,0 +1,2619 @@
+{
+  "heat-2d": {
+    "physics": "heat",
+    "dimension": 2,
+    "stop_reason": "uniform_stationary",
+    "evaluations": 204,
+    "switches": 1,
+    "final_policy": "uniform",
+    "initial_compliance": 5.115847953489185,
+    "uniform_compliance": 2.485755986264686,
+    "uniform_projected_residual": 6.528888872178729e-05,
+    "design": [
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.872538187686086,
+      0.23930357570884936,
+      0.001,
+      1.0,
+      1.0,
+      1.0,
+      0.08352431611211358,
+      0.9012654304052918,
+      1.0,
+      0.5037690401799384,
+      0.001,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.3402119149995208,
+      0.001,
+      0.001,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.35757738002284123,
+      0.001,
+      0.001,
+      1.0,
+      1.0,
+      1.0,
+      0.08689332035146846,
+      0.892450766806951,
+      1.0,
+      0.49505600331873706,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.8758120126919514,
+      0.24247149565991327,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001
+    ],
+    "history": [
+      {
+        "compliance": 5.115847953489185,
+        "residual": 0.1377849971377959,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.595551812337394,
+        "residual": 0.05083841583330856,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.3106798620019258,
+        "residual": 0.034843261625513905,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1710003015976636,
+        "residual": 0.013928732312789294,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.121755648333547,
+        "residual": 0.013212403287832852,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1028034837675937,
+        "residual": 0.012836507939705921,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1021168714100185,
+        "residual": 0.016288472935156603,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.0754510082627498,
+        "residual": 0.0045283314979742695,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.0721048043309254,
+        "residual": 0.00417877071431344,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.0658494193016774,
+        "residual": 0.003886585082227209,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.0562950997512908,
+        "residual": 0.004150351455523005,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.04122162690204,
+        "residual": 0.022131787911085832,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.9997702539175646,
+        "residual": 0.01357025891943986,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.973174896216567,
+        "residual": 0.016034916800052534,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.9434405624972415,
+        "residual": 0.012322836542850102,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.8971929425589833,
+        "residual": 0.0160540938863446,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.715510096856371,
+        "residual": 0.030205788870069625,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.6080411704545883,
+        "residual": 0.023419184566753848,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.566024823496812,
+        "residual": 0.01100938588574668,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.5395562380895624,
+        "residual": 0.010033185775991937,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.454117486387565,
+        "residual": 0.007812409013436328,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4470605637930953,
+        "residual": 0.005111748558151552,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.443478386270736,
+        "residual": 0.0024971084523463527,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4416713572676176,
+        "residual": 0.002307300908132026,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.434455081982641,
+        "residual": 0.002607457169364391,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4322069835997704,
+        "residual": 0.00576802249438306,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4300560410630707,
+        "residual": 0.0033464299594601205,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.429129319345299,
+        "residual": 0.002123945466844329,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4283288791042956,
+        "residual": 0.0018456399778055133,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4266867184907106,
+        "residual": 0.0038383346268772156,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.425904295771493,
+        "residual": 0.003792054736080498,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.42494541511891,
+        "residual": 0.0021390850131126626,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4243757240252886,
+        "residual": 0.0015727967303611479,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4230099507419416,
+        "residual": 0.001986155790109065,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.422122694988654,
+        "residual": 0.004627548010761283,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4218726567247453,
+        "residual": 0.004719170731073613,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4207005407564406,
+        "residual": 0.0023326531853974444,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.420432347908082,
+        "residual": 0.0010170327319821149,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4198555942555755,
+        "residual": 0.0010419661334500896,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4197478096789187,
+        "residual": 0.004954002131593249,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.419252253802165,
+        "residual": 0.0047100130303303,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.417913937644829,
+        "residual": 0.0022687709974508205,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4177235765106313,
+        "residual": 0.0007637999835142795,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.417510221588011,
+        "residual": 0.0007746716771976914,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.417221188174011,
+        "residual": 0.002751134542904654,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416854055637329,
+        "residual": 0.0022179100765440662,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4167098675300664,
+        "residual": 0.0005733681659195466,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416684143971989,
+        "residual": 0.00041707208024360787,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4166583798601726,
+        "residual": 0.00022814282112364193,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4166292005845733,
+        "residual": 0.00022635343571031363,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416597698480368,
+        "residual": 0.0005837123684487855,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4165749922870656,
+        "residual": 0.0002678086386670442,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4165666731706628,
+        "residual": 0.00013308583059057355,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4165638490594565,
+        "residual": 0.00014184839919351155,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416528532866432,
+        "residual": 0.00017960489976531768,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4165247693062835,
+        "residual": 0.00017902650389667318,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4165242907324567,
+        "residual": 0.00026097469766905856,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416518015730914,
+        "residual": 0.00013706229089127664,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416516139494165,
+        "residual": 0.00010605521844864185,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4165131852447095,
+        "residual": 0.00011267721010099763,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416498277307721,
+        "residual": 0.0008792961767222773,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416440643065619,
+        "residual": 0.00031483455237191205,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4164326093061046,
+        "residual": 7.440969364236327e-05,
+        "policy": "fixed_patch",
+        "uniform_residual": 0.0013299597966914267
+      },
+      {
+        "compliance": 2.4873196736004584,
+        "residual": 0.0013299597966914267,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4872282044800835,
+        "residual": 0.0011577761440832932,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486885751059522,
+        "residual": 0.0004748790100573344,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4868248566760185,
+        "residual": 0.0004727292686235729,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4867424410039343,
+        "residual": 0.0007333001431700237,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4866755748834724,
+        "residual": 0.000709162647103051,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.48662489406521,
+        "residual": 0.0005108770398439266,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4866025415371062,
+        "residual": 0.0005144362405241076,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.48658177836819,
+        "residual": 0.00046906622643511087,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4865645123460034,
+        "residual": 0.00036063907532213335,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4865479204416285,
+        "residual": 0.0003549307841867466,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486524445276838,
+        "residual": 0.0005128911610230436,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486511717146113,
+        "residual": 0.0005858434201625462,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486489168232459,
+        "residual": 0.0003764886516899879,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486477330404056,
+        "residual": 0.00028756315698752477,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.48645899096451,
+        "residual": 0.0002947806168316913,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4864221538636873,
+        "residual": 0.0008149457986579289,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486383229358697,
+        "residual": 0.00027495603050875506,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486375506927124,
+        "residual": 0.0002293615894583545,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486336013510253,
+        "residual": 0.00024602155516550983,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486314181986117,
+        "residual": 0.0008880309552221632,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4863113393960936,
+        "residual": 0.0009590082259715027,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486255926888023,
+        "residual": 0.0004295484895352475,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4862495702470446,
+        "residual": 0.0001785829088606361,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486214629483766,
+        "residual": 0.00022368408538098183,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486196853504394,
+        "residual": 0.0005684190274806156,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4861821118547636,
+        "residual": 0.00043099253504713664,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486170970353721,
+        "residual": 0.00019220819364706987,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4861654141031377,
+        "residual": 0.00016927513904640978,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486111531510045,
+        "residual": 0.0003145137499048767,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4861066560079457,
+        "residual": 0.0004291037885106319,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4860970256621555,
+        "residual": 0.00033427211523406886,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4860897587402815,
+        "residual": 0.00018210123850814774,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.48608449202681,
+        "residual": 0.00015925054733106903,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486057459649307,
+        "residual": 0.0003401102485639518,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.48605057788135,
+        "residual": 0.0002932998791695396,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4860444684558733,
+        "residual": 0.00019189323301671557,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486039372953915,
+        "residual": 0.00016852976339726267,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4860274524490764,
+        "residual": 0.0002921830391162117,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486023331578248,
+        "residual": 0.0003700827195492473,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.486015606727043,
+        "residual": 0.0002619686409410238,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4860106329900296,
+        "residual": 0.00015658779071964224,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4860058278014217,
+        "residual": 0.00014913427278984148,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.485984423916455,
+        "residual": 0.00043099153459785766,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4859822118092954,
+        "residual": 0.0004801266334528709,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.48596848289147,
+        "residual": 0.00016095702448271076,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4859657373694235,
+        "residual": 0.00012121331019487869,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4859521001531006,
+        "residual": 0.0001338121782133994,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.485932100329202,
+        "residual": 0.0006040767713395012,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.485909227585393,
+        "residual": 0.0001527989792259321,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4859070939948054,
+        "residual": 0.00010486848129542814,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4858994188485584,
+        "residual": 0.000108337563996308,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.4858166000697244,
+        "residual": 0.0009192117446424342,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.485775442236532,
+        "residual": 0.0006288859761192089,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 2.485755986264686,
+        "residual": 6.528888872178729e-05,
+        "policy": "uniform"
+      }
+    ]
+  },
+  "elasticity-2d": {
+    "physics": "elasticity",
+    "dimension": 2,
+    "stop_reason": "evaluation_limit",
+    "evaluations": 240,
+    "switches": 0,
+    "final_policy": "fixed_patch",
+    "initial_compliance": 530.968031176465,
+    "uniform_compliance": 267.48739899987345,
+    "uniform_projected_residual": 0.0011092961403406237,
+    "design": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.1658322651492803,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.043385539928778805,
+      1.0,
+      1.0,
+      0.7613379174432264,
+      0.20735066923766343,
+      1.0,
+      0.7584120660870908,
+      0.001,
+      0.001,
+      0.4967466315543896,
+      0.5575409917560141,
+      0.9515300361371444,
+      1.0,
+      0.37977731010073246,
+      0.001,
+      0.001,
+      0.8748819494056939,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.5922770878743431,
+      1.0,
+      0.6210830051451186,
+      0.10227743515243493,
+      0.6238684766840117,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.5018226287748595,
+      1.0,
+      0.9760246274716522,
+      0.4546750825910042,
+      0.001,
+      0.001,
+      0.001,
+      0.06506314203294217,
+      0.5474364585195195,
+      0.7470539793036317,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.5018226287748759,
+      1.0,
+      0.9760246274716415,
+      0.4546750825909953,
+      0.001,
+      0.001,
+      0.001,
+      0.06506314203298791,
+      0.5474364585195426,
+      0.7470539793036672,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.5922770878743617,
+      1.0,
+      0.6210830051450849,
+      0.10227743515243048,
+      0.6238684766840104,
+      1.0,
+      1.0,
+      0.7613379174432957,
+      0.20735066923770962,
+      1.0,
+      0.7584120660871139,
+      0.001,
+      0.001,
+      0.4967466315543878,
+      0.5575409917560274,
+      0.9515300361371479,
+      1.0,
+      0.37977731010070137,
+      0.001,
+      0.001,
+      0.8748819494056788,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.16583226514924299,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.04338553992874372
+    ],
+    "history": [
+      {
+        "compliance": 530.968031176465,
+        "residual": 0.1345282075138734,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 420.18712956564235,
+        "residual": 0.05448686799110347,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 373.6717195329547,
+        "residual": 0.030166762673101588,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 338.19173864777235,
+        "residual": 0.0259323559365352,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 298.5191334225019,
+        "residual": 0.017840058996647867,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 287.9165372077139,
+        "residual": 0.014252145436026625,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 283.96192221246065,
+        "residual": 0.00889318938176148,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 279.36817573241893,
+        "residual": 0.009580364479782152,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 277.2809520642648,
+        "residual": 0.008433721573104819,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 273.41192270237025,
+        "residual": 0.006850759832568665,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 272.8760873744579,
+        "residual": 0.005090593995690701,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 271.7100603669083,
+        "residual": 0.005815607219392921,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 271.2727230918058,
+        "residual": 0.005495158317059622,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 270.16596054867296,
+        "residual": 0.0035100187355718918,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 269.8654264149343,
+        "residual": 0.0027767710895584274,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 269.56025053903176,
+        "residual": 0.00326320279482218,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 269.3257584387343,
+        "residual": 0.0021360248563036532,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 269.1402104784746,
+        "residual": 0.0026923246937771705,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 269.02343770202276,
+        "residual": 0.0026529605834837156,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 268.80559793880684,
+        "residual": 0.0026880706444830094,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 268.6461563017682,
+        "residual": 0.0020248102817005537,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 268.5267974097002,
+        "residual": 0.002243357177861352,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 268.08689544814,
+        "residual": 0.0019093546803859995,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 267.99688996078896,
+        "residual": 0.002833753530173011,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 267.8356293212222,
+        "residual": 0.0019016815362212156,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 267.72199049858034,
+        "residual": 0.0011719584201018707,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 267.65145903378067,
+        "residual": 0.0012324715398946973,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 266.6992665560523,
+        "residual": 0.0010302342360442862,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 266.6955757279074,
+        "residual": 0.002893839585341479,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 266.43871525782913,
+        "residual": 0.001374585613657664,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 266.3731323385789,
+        "residual": 0.001045232641923799,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 266.30716779425416,
+        "residual": 0.0009639493175112868,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 265.72924746571516,
+        "residual": 0.0047521145687035304,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 265.6179540158458,
+        "residual": 0.004935458712067076,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.97971037655714,
+        "residual": 0.0019349202645190487,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.91946760963015,
+        "residual": 0.0010385584419256196,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.8846177216018,
+        "residual": 0.0008125797899130038,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.78040011895166,
+        "residual": 0.0013907432884679993,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.7295164816166,
+        "residual": 0.0009547133823785137,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.69955848667996,
+        "residual": 0.0007024812239566636,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.6818961154298,
+        "residual": 0.000533720554473649,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.61150313108874,
+        "residual": 0.0008452927345243416,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.60350685375414,
+        "residual": 0.001088357648356686,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.5776339386624,
+        "residual": 0.000891008487149722,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.56064379663746,
+        "residual": 0.0004817405204235181,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.5485189707839,
+        "residual": 0.0004261173558071929,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.4314051861252,
+        "residual": 0.0009155316261402202,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.42166799530514,
+        "residual": 0.0010983045249612772,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.3987329850115,
+        "residual": 0.0004733093004612998,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.38960474577254,
+        "residual": 0.0004226628448443376,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.36818135758494,
+        "residual": 0.0003858411182899868,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.33633967122125,
+        "residual": 0.0015479813493977715,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.28789932043725,
+        "residual": 0.0004479439109923433,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.27992960907187,
+        "residual": 0.00039955304055172905,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.2582360615079,
+        "residual": 0.00038390358343261266,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.21905789973556,
+        "residual": 0.0014235167193062392,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.20177065561984,
+        "residual": 0.0013865803482482897,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.14672909087415,
+        "residual": 0.0007005778892705018,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.13972313932317,
+        "residual": 0.0004403460069467742,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.13050056030795,
+        "residual": 0.00033046338843206735,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.06008954717896,
+        "residual": 0.0013742351805646758,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.010699204527,
+        "residual": 0.000648726516592521,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 264.0029439780792,
+        "residual": 0.0003507259431733134,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.9958455176112,
+        "residual": 0.00034813493820348707,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.8516986151145,
+        "residual": 0.0005550857775222795,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.83740073371865,
+        "residual": 0.0008252945643538734,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.8306952854624,
+        "residual": 0.001038085311301229,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.79569949797207,
+        "residual": 0.0008527045005800142,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.7844407878291,
+        "residual": 0.00037346996214704387,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.7796407901011,
+        "residual": 0.00036371023897563415,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.7058269442622,
+        "residual": 0.0006150590376227949,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.7035176363408,
+        "residual": 0.0008387799664664464,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.6939140688123,
+        "residual": 0.0007877010710113375,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.6746361710781,
+        "residual": 0.0005985898162690767,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.6715559408633,
+        "residual": 0.00026638569095619596,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.6631613291517,
+        "residual": 0.0002546408107283217,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.6144790744023,
+        "residual": 0.000875660858436822,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.59586977574793,
+        "residual": 0.0008406854897621482,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.58852884105573,
+        "residual": 0.00022665955973633078,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.586394632722,
+        "residual": 0.00021465473914738034,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.57543533393743,
+        "residual": 0.00020944607687023442,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.57238109323873,
+        "residual": 0.0006587284438549848,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.5619317819578,
+        "residual": 0.0004473461653700453,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.55606057450314,
+        "residual": 0.00018043274065304704,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.55467118908894,
+        "residual": 0.00017667705064938755,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.537631930066,
+        "residual": 0.00018382703831909541,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.5314669859772,
+        "residual": 0.00038665683785016336,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.53026241727406,
+        "residual": 0.0005350932918447258,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.52247247986327,
+        "residual": 0.00042841515410552145,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.5176526653603,
+        "residual": 0.0002101607796978211,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.51583330054154,
+        "residual": 0.00014043356255949435,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.51393411194346,
+        "residual": 0.00015310844680210822,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.49557913310434,
+        "residual": 0.0005399577098587072,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.48795274195777,
+        "residual": 0.0002763982225094672,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.4862389336208,
+        "residual": 0.00013184063187932082,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.484359146206,
+        "residual": 0.00014259301668567703,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.4430043526274,
+        "residual": 0.0008773394240886023,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.42681912251885,
+        "residual": 0.0005122663379955178,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.41876506084265,
+        "residual": 0.00014713424948640738,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.41746295903886,
+        "residual": 0.00015166196163829415,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.411851810255,
+        "residual": 0.00015850707136122466,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.41182329780463,
+        "residual": 0.0009773346556080087,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.4031269895436,
+        "residual": 0.000874088645161808,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.38302013989716,
+        "residual": 0.0007026211111937491,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.37983257120567,
+        "residual": 0.00016232703007390548,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3783190623635,
+        "residual": 0.0001679806069526113,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3573808860535,
+        "residual": 0.0005844185396904553,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3493806127127,
+        "residual": 0.0002549603031674619,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3473857649718,
+        "residual": 0.00015270729651684078,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.34568293907284,
+        "residual": 0.00017239073266250848,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3358366011917,
+        "residual": 0.0003482359224072362,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3333544501477,
+        "residual": 0.00025905254502434083,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3308678719487,
+        "residual": 0.00016922628563054154,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3295643661845,
+        "residual": 0.00018308447399117966,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3237130707005,
+        "residual": 0.00019159369138421756,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3218029366634,
+        "residual": 0.0002701042178303581,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.319073247617,
+        "residual": 0.000193931188923413,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3175864798338,
+        "residual": 0.00018914748448595198,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3149784119644,
+        "residual": 0.00017386496230620274,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.31095657508826,
+        "residual": 0.0005406389504152287,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.30251050454,
+        "residual": 0.0002621447207221371,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.3009134604175,
+        "residual": 0.00019778795997379972,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.29835227922297,
+        "residual": 0.00017706240273707152,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.291278475231,
+        "residual": 0.0004892405167681302,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.28650234626434,
+        "residual": 0.00043077080257107256,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.28224474294007,
+        "residual": 0.00020673897802625518,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.2810318810924,
+        "residual": 0.00019240882184876074,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 263.2691500135832,
+        "residual": 0.0002774445848434115,
+        "policy": "fixed_patch"
+      }
+    ]
+  },
+  "heat-3d": {
+    "physics": "heat",
+    "dimension": 3,
+    "stop_reason": "evaluation_limit",
+    "evaluations": 240,
+    "switches": 0,
+    "final_policy": "fixed_patch",
+    "initial_compliance": 5.05759517065786,
+    "uniform_compliance": 2.6278866223576953,
+    "uniform_projected_residual": 0.007417800935963198,
+    "design": [
+      0.001,
+      0.001,
+      0.14724909148487608,
+      0.1738517524775518,
+      0.001,
+      0.001,
+      0.6922920995312491,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.3997947330577638,
+      0.20392514751975366,
+      1.0,
+      1.0,
+      0.001,
+      0.001,
+      1.0,
+      1.0,
+      1.0,
+      0.8402746739400873,
+      1.0,
+      1.0,
+      0.9032984349708122,
+      0.001,
+      1.0,
+      1.0,
+      0.5758581766269835,
+      0.3927158168695759,
+      1.0,
+      0.2509476444220242,
+      0.42689841802350825,
+      0.2916664692049076,
+      1.0,
+      1.0,
+      1.0,
+      0.001,
+      1.0,
+      1.0,
+      1.0,
+      0.001,
+      1.0,
+      0.001,
+      0.001,
+      0.001,
+      0.04333635213431908,
+      0.001,
+      0.41998526402098646,
+      0.14702647180694672,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.16908443694597874,
+      0.001,
+      0.9741920541433604,
+      0.30867531638279466,
+      0.001,
+      0.001,
+      0.1415181996343189,
+      0.2549176355229137
+    ],
+    "history": [
+      {
+        "compliance": 5.05759517065786,
+        "residual": 0.13789568156781018,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.5740060114311416,
+        "residual": 0.0520244594348416,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.2705671264419105,
+        "residual": 0.031016427559412307,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1587661629593455,
+        "residual": 0.008291418890675917,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1453435433177495,
+        "residual": 0.006523892560222844,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1407407673469576,
+        "residual": 0.002387382984269215,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.139547935947272,
+        "residual": 0.0018123590868230899,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1376867554981773,
+        "residual": 0.0017158688673100664,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1374013689815365,
+        "residual": 0.004188637127097938,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1362970692271013,
+        "residual": 0.005302921247579362,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.1341831736245505,
+        "residual": 0.0032346547247023016,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.132833748707355,
+        "residual": 0.0031135633816224972,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.074547589221824,
+        "residual": 0.013347087114440548,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 3.062867690003115,
+        "residual": 0.011995465639099367,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.902637412539316,
+        "residual": 0.021660456098109127,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.862891636521388,
+        "residual": 0.018422465663101573,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.7677544471825035,
+        "residual": 0.021648677409949135,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.5850772413028413,
+        "residual": 0.025577560313522027,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.5240913920856674,
+        "residual": 0.017470991282136805,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.479405558938865,
+        "residual": 0.008355038246845338,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4726229957246373,
+        "residual": 0.005559700849857463,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4679649423353673,
+        "residual": 0.003938970621164328,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4612065260376172,
+        "residual": 0.007283820844780187,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4563395064245075,
+        "residual": 0.00416667810576625,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.453736382010889,
+        "residual": 0.004093267611972595,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.451859611381329,
+        "residual": 0.004020339622069713,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4430275511201103,
+        "residual": 0.004136807987474372,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4403832219270156,
+        "residual": 0.0045370310426783855,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.437450425544413,
+        "residual": 0.003532393141071774,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.435156468637019,
+        "residual": 0.003297576675712177,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.432932318057847,
+        "residual": 0.003598821109714198,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.42927758665058,
+        "residual": 0.005912660900980193,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4262612985739844,
+        "residual": 0.00394898359979623,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.424483826102784,
+        "residual": 0.003885204348516469,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4234686333151627,
+        "residual": 0.003556638811429369,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4201928373995703,
+        "residual": 0.005996932708879729,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4173442502383207,
+        "residual": 0.001740418180725789,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416999694621806,
+        "residual": 0.0017703289686101797,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.416502478886454,
+        "residual": 0.001628317419955616,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4155559264146227,
+        "residual": 0.001506370641821242,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.415332702792805,
+        "residual": 0.0013751616294350177,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.415091574502817,
+        "residual": 0.0015000661941569904,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4149115765089917,
+        "residual": 0.001485324776532626,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4146714878285795,
+        "residual": 0.0016045153772207277,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.414577760075269,
+        "residual": 0.0031467748687769026,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4145258059402384,
+        "residual": 0.003259872491539334,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.413571845420753,
+        "residual": 0.002033086064898715,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.413452970567901,
+        "residual": 0.0020429219844442237,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.411785608066152,
+        "residual": 0.002153497906090207,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.411720907374652,
+        "residual": 0.0022067575252627813,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4083586564871924,
+        "residual": 0.0037298495320756964,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4078664847683178,
+        "residual": 0.0027562097488253445,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4072649286080194,
+        "residual": 0.0012999807012144607,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4071977635316113,
+        "residual": 0.0006405092129943002,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.407128567791858,
+        "residual": 0.0006107127760119901,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4069216683289283,
+        "residual": 0.0015258290336587488,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.406849446340746,
+        "residual": 0.0013527328135962066,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4067482246510945,
+        "residual": 0.0006835571255137118,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.406705869761508,
+        "residual": 0.0006951846475838699,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.406517251352425,
+        "residual": 0.0007606016428259865,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4064112115452514,
+        "residual": 0.002081956664099424,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.406407091727804,
+        "residual": 0.0029005448515926624,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.406145768939279,
+        "residual": 0.0013100513000948028,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.406083402658723,
+        "residual": 0.0009561708413550613,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4058639481901762,
+        "residual": 0.0012411355816456804,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.405840591203943,
+        "residual": 0.0012171104004412084,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4047395126513704,
+        "residual": 0.003996223838950486,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.404676997384839,
+        "residual": 0.003984161699456007,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4038367495376596,
+        "residual": 0.0015443087366008301,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.403624564534889,
+        "residual": 0.001265427805048236,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4035211182364846,
+        "residual": 0.0011024526351306463,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4030092496667343,
+        "residual": 0.00130452509687784,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4028505215497553,
+        "residual": 0.0017257778003558835,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4025908632173465,
+        "residual": 0.0014076654285017365,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.402446603620591,
+        "residual": 0.0013445210704698396,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4022028306218326,
+        "residual": 0.0014689281919592068,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4018781717538786,
+        "residual": 0.006414086984246864,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.4000672121657605,
+        "residual": 0.0025134831934569557,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.399639896976015,
+        "residual": 0.002286481101898989,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3993764024428703,
+        "residual": 0.002453768870328263,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3993131768438287,
+        "residual": 0.0024765413499122924,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.399248750956621,
+        "residual": 0.0025008729559921894,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3991830824352767,
+        "residual": 0.0025264035563811182,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.399116130437723,
+        "residual": 0.002574069057778232,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3990497260797055,
+        "residual": 0.0025931717852868963,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3989823103903043,
+        "residual": 0.002614702099128216,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.39891369448864,
+        "residual": 0.00263923796263886,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3988437986425364,
+        "residual": 0.0026660142119066393,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3987725581689467,
+        "residual": 0.0026945096081486056,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.398699915325007,
+        "residual": 0.002724371090552964,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3986258152011173,
+        "residual": 0.0027553615654724237,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3985502036032686,
+        "residual": 0.0027873239140556033,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.398473025929605,
+        "residual": 0.0028201561819707413,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3983942265469276,
+        "residual": 0.0028537944814652078,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.398313748420107,
+        "residual": 0.002888201213491093,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.398231532870082,
+        "residual": 0.00292335695962076,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3981475193974986,
+        "residual": 0.0029592549049624467,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.398061645539555,
+        "residual": 0.0015096002805368158,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3980115038240113,
+        "residual": 0.0014587267279193572,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.397633804570625,
+        "residual": 0.0043419044013088826,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3966967865921025,
+        "residual": 0.00206646699014032,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.396405083961339,
+        "residual": 0.001791732233082044,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3961927349329235,
+        "residual": 0.0009176144670916542,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3960518345204345,
+        "residual": 0.001478970036485061,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3959811785643126,
+        "residual": 0.0016030268243706347,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3957983515309893,
+        "residual": 0.0006132686674534815,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.395755422467913,
+        "residual": 0.0006960167795064809,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.395577977727405,
+        "residual": 0.0007287293247391635,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.395479922739895,
+        "residual": 0.002466443365734927,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3952701403598757,
+        "residual": 0.0018954990112554915,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3951186503628605,
+        "residual": 0.0008748863960606201,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3950680312060633,
+        "residual": 0.0009045539322719842,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.393971556218201,
+        "residual": 0.0013532795646093443,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.393920692307257,
+        "residual": 0.0013651440666848091,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3937702634398557,
+        "residual": 0.001434355467356041,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3935841444614754,
+        "residual": 0.0014674126272820887,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.393545224053685,
+        "residual": 0.00356676632771763,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3933627544738774,
+        "residual": 0.002890851091831889,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3928833850138322,
+        "residual": 0.00174277926531613,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.392741540878899,
+        "residual": 0.0018356240227103138,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.390784459045727,
+        "residual": 0.0027308977336102866,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3906949188227187,
+        "residual": 0.0027510483840194264,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3901719656876574,
+        "residual": 0.002702889979724288,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3897813643047483,
+        "residual": 0.0016563131526245237,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.38966144031209,
+        "residual": 0.0013445910757834134,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.38937515144836,
+        "residual": 0.0016594642999168546,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3893028819078355,
+        "residual": 0.004575095914865546,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3890506107604024,
+        "residual": 0.004179290439959016,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.388560596350426,
+        "residual": 0.0022127855135452984,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3884402396400386,
+        "residual": 0.0008773954831058917,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3883963201474425,
+        "residual": 0.0008052158771241769,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.388212638001054,
+        "residual": 0.0007507279283232582,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3881382094110686,
+        "residual": 0.0022666482780350217,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.387945591003014,
+        "residual": 0.0014049632811066757,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3878625001144043,
+        "residual": 0.0008770748654042815,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3878165265863043,
+        "residual": 0.0010044208078339723,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.387479366151191,
+        "residual": 0.0011747339449313665,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.387411971233895,
+        "residual": 0.001731325478352086,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.387299616489362,
+        "residual": 0.0013798859410622255,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.38719579979486,
+        "residual": 0.0013409117817838323,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3871122918689576,
+        "residual": 0.0011156575478688813,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3867717865520914,
+        "residual": 0.0019193198900202546,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.386625754235317,
+        "residual": 0.0014272126881340053,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3864839882516358,
+        "residual": 0.0017511306234468116,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.386305285892127,
+        "residual": 0.001442774684568382,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3861303964765037,
+        "residual": 0.0028720572628565255,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3857864647004905,
+        "residual": 0.001974363823063263,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3855779487055737,
+        "residual": 0.0019965014131000935,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3853237469081177,
+        "residual": 0.0018066685377528952,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 2.3836007494026163,
+        "residual": 0.005177818633288506,
+        "policy": "fixed_patch"
+      }
+    ]
+  },
+  "elasticity-3d": {
+    "physics": "elasticity",
+    "dimension": 3,
+    "stop_reason": "uniform_stationary",
+    "evaluations": 75,
+    "switches": 1,
+    "final_policy": "uniform",
+    "initial_compliance": 506.2577689108643,
+    "uniform_compliance": 221.1515322520703,
+    "uniform_projected_residual": 8.679266770039717e-05,
+    "design": [
+      0.9192059236155876,
+      0.001,
+      0.001,
+      0.17369376539404663,
+      0.001,
+      0.001,
+      0.001,
+      0.12333275221052095,
+      0.001,
+      0.001,
+      0.001,
+      0.12333275221052295,
+      0.919205923615481,
+      0.001,
+      0.001,
+      0.17369376539405224,
+      1.0,
+      1.0,
+      1.0,
+      0.26993811122051364,
+      0.001,
+      0.6799920081417247,
+      0.38552896350302923,
+      0.7774535468821522,
+      0.001,
+      0.6799920081417161,
+      0.3855289635030511,
+      0.7774535468821566,
+      1.0,
+      1.0,
+      1.0,
+      0.269938111220504,
+      1.0,
+      1.0,
+      1.0,
+      0.26993810964513243,
+      0.001,
+      0.6799920081282597,
+      0.38552896343505016,
+      0.7774535452283361,
+      0.001,
+      0.6799920081282755,
+      0.3855289634350808,
+      0.7774535452283288,
+      1.0,
+      1.0,
+      1.0,
+      0.26993810964509946,
+      0.9192059236368052,
+      0.001,
+      0.001,
+      0.17369376126412703,
+      0.001,
+      0.001,
+      0.001,
+      0.12333274764838492,
+      0.001,
+      0.001,
+      0.001,
+      0.12333274764839261,
+      0.9192059236368957,
+      0.001,
+      0.001,
+      0.17369376126414332
+    ],
+    "history": [
+      {
+        "compliance": 506.2577689108643,
+        "residual": 0.20864881226291854,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 378.7680423160886,
+        "residual": 0.04528265604447168,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 357.0648570484311,
+        "residual": 0.03876055833958508,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 316.7051362847484,
+        "residual": 0.031116475402036547,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 260.2061509454934,
+        "residual": 0.010365541534942319,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 256.64328632628644,
+        "residual": 0.014507892892787477,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 254.27640138321146,
+        "residual": 0.016721174351310875,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 250.68115954265943,
+        "residual": 0.015684742602742996,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 247.28699569484644,
+        "residual": 0.01747368265633148,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 241.66989339437788,
+        "residual": 0.01707456918457012,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 214.2773382449137,
+        "residual": 0.027033082048810275,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 203.86816117938463,
+        "residual": 0.017584313631769266,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 198.44399601988817,
+        "residual": 0.010861926509830977,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 194.36331167514697,
+        "residual": 0.008186898484143584,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 190.9755156057069,
+        "residual": 0.006516109814872495,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 186.01892319603405,
+        "residual": 0.004560120422383865,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 185.72502308037755,
+        "residual": 0.002272329182802957,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 185.64630816121797,
+        "residual": 0.0009093068918354097,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 185.6250813277564,
+        "residual": 0.0006093868651055462,
+        "policy": "fixed_patch"
+      },
+      {
+        "compliance": 185.59946076704986,
+        "residual": 7.63562469527912e-05,
+        "policy": "fixed_patch",
+        "uniform_residual": 0.013478132501890672
+      },
+      {
+        "compliance": 234.00321245823454,
+        "residual": 0.013478132501890672,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 233.29087441219687,
+        "residual": 0.01142199065253724,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 230.9970311480055,
+        "residual": 0.013638819374093919,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 226.69102118805972,
+        "residual": 0.013787297584105795,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 224.93368746615283,
+        "residual": 0.016490522701551602,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 223.1854132784488,
+        "residual": 0.010046298539789444,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 222.27285478846483,
+        "residual": 0.0050225132773843995,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 222.03051683049637,
+        "residual": 0.002206126337556402,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.7859542749972,
+        "residual": 0.0017099957167953095,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.53042335478366,
+        "residual": 0.0015754072289829169,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.4943308800658,
+        "residual": 0.001353522890631842,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.46155701467862,
+        "residual": 0.0012644005087919796,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.43761516689574,
+        "residual": 0.0009300875061887259,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.40930235316844,
+        "residual": 0.0010995803184355168,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.3949635206741,
+        "residual": 0.0019576567149217627,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.34943173027193,
+        "residual": 0.0013095816179848896,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.32772706154321,
+        "residual": 0.0006698116891512562,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.31702344389055,
+        "residual": 0.0006996956949139876,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.22515430425113,
+        "residual": 0.0006895407674618603,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.2200089747949,
+        "residual": 0.0008306894772510953,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.21075189170517,
+        "residual": 0.0005441278561637564,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.20585138341485,
+        "residual": 0.000440429528991676,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.20069343366254,
+        "residual": 0.00038007516927451857,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.1832393641807,
+        "residual": 0.0008566652276603692,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.1756793968745,
+        "residual": 0.0006593782546675808,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.16989571043922,
+        "residual": 0.00025486131123997335,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.16876371591115,
+        "residual": 0.0002308381278630367,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.1523365577598,
+        "residual": 0.00012533410950456292,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.15208145275534,
+        "residual": 0.00015570699455388914,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.1518006994175,
+        "residual": 0.00013898292016090164,
+        "policy": "uniform"
+      },
+      {
+        "compliance": 221.1515322520703,
+        "residual": 8.679266770039717e-05,
+        "policy": "uniform"
+      }
+    ]
+  }
+}

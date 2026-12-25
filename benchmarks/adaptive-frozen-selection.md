@@ -143,3 +143,33 @@ Neither frozen-stationary field passes the 1e−4 uniform gate. The
 corresponding relative infinity-norm gradient differences are 7.58% and
 27.74%. The 2D elasticity and 3D heat uniform residuals are 0.00111 and
 0.00882. These checks concern the finite uniform reference.
+
+## Uniform stopping fallback
+
+The [bounded fallback](adaptive_uniform_stop.py) starts on the selected
+patch and checks the uniform gradient when frozen stationarity reaches
+1e−4. If the uniform residual fails, it continues on the uniform space.
+The 240-state budget includes the initial selector's pilot and the final
+uniform check. This fallback can lose the DoF savings of adaptation.
+
+| Fixture | States | Uniform residual | Stop |
+|---|---:|---:|---|
+| Heat 2D | 204 | 6.53e−5 | Uniform stationary |
+| Elasticity 2D | 240 | 0.00111 | Evaluation limit |
+| Heat 3D | 240 | 0.00742 | Evaluation limit |
+| Elasticity 3D | 75 | 8.68e−5 | Uniform stationary |
+
+Both stationary cases switched to uniform analysis. The [independent
+audit](../docs/assets/data/adaptive-uniform-stop-audit.json) checks
+uniform responses and directional derivatives against sparse Q1 assembly.
+The [designs and histories](../docs/assets/data/adaptive-uniform-stop.json)
+retain the capped cases. These finite-reference results do not establish
+adaptive continuum convergence.
+
+```sh
+ulimit -v 4194304
+PY=build/reference-venv/bin/python
+EXE=build/repo-serial/projection-bin/topd2
+$PY benchmarks/adaptive_uniform_stop.py --executable "$EXE" --output /tmp/uniform-stop.json
+$PY benchmarks/check_adaptive_uniform_stop.py /tmp/uniform-stop.json --executable "$EXE" --output /tmp/uniform-stop-audit.json
+```

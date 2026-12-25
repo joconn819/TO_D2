@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.5 uniform stopping fallback.** The
+[bounded fallback](benchmarks/adaptive-frozen-selection.md#uniform-stopping-fallback)
+checks uniform stationarity before stopping. The 2D heat and 3D elasticity
+fixtures pass after switching to uniform analysis. The other two reach
+the 240-state cap. Independent responses and directional checks pass.
+Adaptive continuum convergence remains open.
+
 **December 25 checkpoint — 2.D.5 uniform stationarity audit.** The
 [saved-design audit](benchmarks/adaptive-frozen-selection.md#uniform-stationarity-audit)
 finds uniform projected residuals of 0.00133 for 2D heat and 0.01348
