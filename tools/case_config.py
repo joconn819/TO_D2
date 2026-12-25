@@ -4519,8 +4519,15 @@ def load_case(path):
         raise CaseConfigError(
             "run_mode must be optimization or fixed_density_reference"
         )
-    if type(optimization["iterations"]) is not int or optimization["iterations"] < 0:
-        raise CaseConfigError("optimization.iterations must be a non-negative integer")
+    until_converged = optimization["iterations"] == "until-converged"
+    if until_converged and not (
+            resolved["run_mode"] == "optimization" and resolved["dimension"] == 3 and
+            resolved["physics"] == "elasticity" and optimization["spectral_gradient"] is True and
+            _finite_number(optimization["change_tolerance"]) and
+            0 < optimization["change_tolerance"] < 1):
+        raise CaseConfigError("until-converged requires 3D spectral elasticity and a positive change tolerance")
+    if not until_converged and (type(optimization["iterations"]) is not int or optimization["iterations"] < 0):
+        raise CaseConfigError("optimization.iterations must be a non-negative integer or until-converged")
     if resolved["run_mode"] == "optimization" and optimization["iterations"] == 0:
         raise CaseConfigError(
             "optimization.iterations must be positive in optimization run mode"

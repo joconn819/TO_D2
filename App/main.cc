@@ -4791,9 +4791,13 @@ int main(int argc, char **argv)
       const bool fixed_density_reference =
         options.count("--fixed-density-reference") != 0 &&
         options.at("--fixed-density-reference") == "true";
-      const auto iterations = fixed_density_reference ?
-        nonnegative_integer(options, "--iterations", 0) :
-        positive_integer(options, "--iterations");
+      const bool until_converged = options.at("--iterations") == "until-converged";
+      if (until_converged && (fixed_density_reference || physics != "elasticity" || dimension != 3 ||
+          !options.count("--spectral-gradient") || options.at("--spectral-gradient") != "true"))
+        throw std::invalid_argument("until-converged requires 3D spectral optimization");
+      const auto iterations = until_converged ? std::numeric_limits<unsigned int>::max() :
+        (fixed_density_reference ? nonnegative_integer(options, "--iterations", 0) :
+                                  positive_integer(options, "--iterations"));
       if (fixed_density_reference && iterations != 0)
         throw std::invalid_argument(
           "fixed-density reference mode requires --iterations 0");
@@ -4830,6 +4834,8 @@ int main(int argc, char **argv)
           "--minimum-conductivity-ratio is supported only for heat");
       const auto change_tolerance = optional_finite_number(
         options, "--change-tolerance", 0.0);
+      if (until_converged && !(change_tolerance > 0. && change_tolerance < 1.))
+        throw std::invalid_argument("until-converged requires a positive change tolerance");
       const topd2::BesoEvolutionOptions beso_options{
         nonnegative_integer(options, "--beso-rate-decay-iterations", 0),
         optional_finite_number(options, "--beso-final-evolutionary-rate", 0.005),

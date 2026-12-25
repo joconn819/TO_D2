@@ -1571,7 +1571,9 @@ namespace topd2
       result.displacement_constraint_upper_bound = objective ? objective->upper_bound : 0.0;
       result.initial_displacement_projection = current.displacement;
       result.initial_load_case_responses = current.load_case_responses;
-      result.history.reserve(iterations + 1);
+      // Grow on demand so long convergence runs do not allocate their entire
+      // maximum history before the first solve.
+      result.history.reserve(std::min(iterations, 1023u) + 1u);
       auto physical_volume_fraction = [&](const std::vector<double> &densities) {
         double volume = 0.0;
         for (std::size_t i = 0; i < n_design; ++i)
@@ -1608,7 +1610,9 @@ namespace topd2
       std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
                                                   "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
-      for (unsigned int iteration = 0; iteration < iterations; ++iteration)
+      for (unsigned int iteration = 0;
+           iterations == std::numeric_limits<unsigned int>::max() || iteration < iterations;
+           ++iteration)
         {
           if (projection.enabled)
             {

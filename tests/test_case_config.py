@@ -112,6 +112,18 @@ class CaseConfigTests(unittest.TestCase):
                     with self.assertRaisesRegex(CaseConfigError, "spectral"):
                         load_case(self.write_case(changed))
 
+    def test_until_converged_contract(self):
+        path = ROOT / "cases/c3-projected-spectral-convergence-3d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["optimization"]["iterations"], "until-converged")
+        case["optimization"]["initial_design_file"] = None
+        for field, value in (("spectral_gradient", False), ("change_tolerance", 0.)):
+            with self.subTest(field=field):
+                changed = json.loads(json.dumps(case))
+                changed["optimization"][field] = value
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(changed))
+
     def test_quasi_newton_search_contract(self):
         for physics, size in (("elasticity", "80x40"), ("heat", "80x80")):
             path = ROOT / f"cases/{physics}-two-field-simp-quasi-newton-search-{size}.json"

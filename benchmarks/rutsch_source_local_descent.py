@@ -64,7 +64,10 @@ def solve_dual(gradient, jac, target, lo, hi):
 
 
 def run(seed, stress_only=False, correction=False, padding="zero_exterior",
-        stress_limit=70., displacement_limit=.003, trust_region=False):
+        stress_limit=70., displacement_limit=.003, trust_region=False,
+        max_evaluations=None):
+    if max_evaluations is not None and max_evaluations < 16:
+        raise ValueError("max_evaluations must be at least 16")
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("requires an exact-stiffness source seed")
@@ -77,11 +80,14 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
     evaluations = 0
     history = []
     attempts = []
-    reason = "evaluation_limit"
+    reason = "no_feasible_descent"
+
+    def exhausted():
+        return max_evaluations is not None and evaluations >= max_evaluations
 
     def evaluate(y):
         nonlocal evaluations
-        if evaluations >= 100:
+        if exhausted():
             raise RuntimeError("evaluation limit")
         evaluations += 1
         _, g, metrics = pilot.evaluate(y, 5., multipliers, penalties, False)
@@ -109,8 +115,10 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         restoration_fraction = high
     history.append(dict(beta=5., evaluation=evaluations, **metrics))
     trust, inverse_curvature = .1, 1.
-    for iteration in range(60):
-        if evaluations >= 99:
+    iteration = 0
+    while True:
+        if exhausted():
+            reason = "evaluation_limit"
             break
         obj, jac, selected, metrics = linearize(pilot, x, .01, stress_only)
         evaluations += 1
@@ -138,17 +146,19 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                 attempts.append(dict(iteration=iteration, move=move, slope=slope, reason="no_descent"))
                 continue
             for power in range(8):
-                if evaluations >= 100:
+                if exhausted():
                     break
                 step = .5**power
                 trial = x+step*direction
                 trial_g, trial_metrics = evaluate(trial)
                 if correction:
                     for _ in range(2):
-                        if np.max(trial_g) <= 0. or evaluations >= 99:
+                        if np.max(trial_g) <= 0. or exhausted():
                             break
                         _, cj, cv, _ = linearize(pilot, trial, .01, stress_only)
                         evaluations += 1
+                        if exhausted():
+                            break
                         cs = np.maximum(np.max(abs(cj), axis=1), 1e-30)
                         cj = cj/cs[:, None]
                         ct = (-1e-8-cv)/cs
@@ -168,11 +178,12 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                     break
             if not accepted:
                 attempts.append(dict(iteration=iteration, move=move, reason="line_search_failed"))
-            if accepted or evaluations >= 100:
+            if accepted or exhausted():
                 break
         if not accepted:
-            reason = "evaluation_limit" if evaluations >= 100 else "no_feasible_descent"
+            reason = "evaluation_limit" if exhausted() else "no_feasible_descent"
             break
+        iteration += 1
     return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
                 stress_limit=stress_limit, displacement_limit=displacement_limit,
                 restoration_fraction=restoration_fraction,
@@ -180,7 +191,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                         "local_linearized_feasible_descent"), second_order_correction=correction,
                 constrained_families=(
                     ["stress"] if stress_only else ["stress", "displacement"]),
-                evaluation_cap=100, evaluations=evaluations, stop_reason=reason,
+                evaluation_cap=max_evaluations, evaluations=evaluations, stop_reason=reason,
                 seed=str(seed), history=history, attempts=attempts, design=x.tolist(), **metrics)
 
 
@@ -190,6 +201,8 @@ if __name__ == "__main__":
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--correction", action="store_true")
     parser.add_argument("--trust-region", action="store_true")
+    parser.add_argument("--max-evaluations", type=int, default=None,
+                        help="Optional evaluation cap; default runs until descent stops")
     parser.add_argument("--padding", choices=("active", "zero_exterior", "boundary_solid"), default="zero_exterior")
     parser.add_argument("--stress-limit", type=float, default=70.)
     parser.add_argument("--displacement-limit", type=float, default=.003)
@@ -197,4 +210,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding,
                                            args.stress_limit, args.displacement_limit,
-                                           args.trust_region), indent=2, allow_nan=False)+"\n")
+                                           args.trust_region, args.max_evaluations), indent=2, allow_nan=False)+"\n")
