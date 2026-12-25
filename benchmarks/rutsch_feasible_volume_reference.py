@@ -132,10 +132,49 @@ class Reference:
                     **metrics, history=[dict(beta=5., **metrics)], design=accepted.tolist())
 
 
+    def run_move_limited(self):
+        error = self.check_derivative()
+        self.evaluations = 0
+        x = np.ones(self.p.ns)
+        constraints = dict(type="ineq", fun=lambda v: -self.evaluate(v)[0][1:],
+                           jac=lambda v: -self.evaluate(v)[1][1:])
+        history = []
+        reason = "subproblem budget reached"
+        for stage in range(20):
+            bounds = list(zip(np.maximum(1e-9, x-.05), np.minimum(1., x+.05), strict=True))
+            try:
+                result = minimize(lambda v: self.evaluate(v)[:2][0][0], x,
+                    jac=lambda v: self.evaluate(v)[1][0], method="SLSQP",
+                    bounds=bounds, constraints=[constraints],
+                    options=dict(maxiter=5, ftol=1e-9))
+                x = result.x
+                _, _, metrics = self.evaluate(x)
+                history.append(dict(stage=stage+1, **metrics))
+            except RuntimeError as exc:
+                if "evaluation budget exhausted" not in str(exc):
+                    raise
+                reason = str(exc)
+                break
+        used = self.evaluations
+        if self.best_feasible is not None:
+            x = self.best_feasible[1]
+        self.evaluations = 0
+        self.cached_x = None
+        _, _, metrics = self.evaluate(x)
+        return dict(grid=int(round((self.p.ns/.64)**.5)), method="move_limited_slsqp_ks",
+                    stiffness_floor=1e-6, beta=5., ks_parameter=40., move_limit=.05,
+                    stage_cap=20, iterations_per_stage=5, evaluation_cap=200,
+                    evaluations=used, stop_reason=reason, success=False,
+                    directional_relative_error=error, **metrics,
+                    history=[dict(beta=5., **metrics)], stages=history, design=x.tolist())
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--grid", type=int, choices=(20, 40), default=20)
+    parser.add_argument("--move-limited", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(Reference(args.grid).run(), indent=2, allow_nan=False)+"\n")
+    reference = Reference(args.grid)
+    result = reference.run_move_limited() if args.move_limited else reference.run()
+    args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

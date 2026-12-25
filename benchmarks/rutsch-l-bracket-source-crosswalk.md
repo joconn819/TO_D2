@@ -181,3 +181,10 @@ fields satisfy the sampled limits. Their volumes are 0.8843 and 0.6623.
 The 20² run exhausts the state budget and the 40² run reaches its
 iteration cap. These feasible fields provide a comparison for future
 restoration methods. Neither run establishes an optimum.
+
+A move-limited KS variant bounds each SLSQP subproblem to 0.05 design
+change, with 20 stages of five iterations. The
+[20²](../docs/assets/data/rutsch-volume-pilot-20261224/move-audit-20.json)
+and [40²](../docs/assets/data/rutsch-volume-pilot-20261224/move-audit-40.json)
+fields are feasible with volumes 0.8843 and 0.8841. The bounded variant
+does not improve the 40² volume over the unrestricted comparison.
