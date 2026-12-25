@@ -188,3 +188,10 @@ change, with 20 stages of five iterations. The
 and [40²](../docs/assets/data/rutsch-volume-pilot-20261224/move-audit-40.json)
 fields are feasible with volumes 0.8843 and 0.8841. The bounded variant
 does not improve the 40² volume over the unrestricted comparison.
+
+Starting local AL from the feasible 40² KS field with fixed projection and
+a higher initial penalty also loses feasibility. The
+[200-update audit](../docs/assets/data/rutsch-volume-pilot-20261224/al-ks-seed-audit40.json)
+reports stress and displacement utilizations of 1.6594 and 1.9441.
+The next source-pilot work requires a feasibility-preserving local update
+or a better calibrated multiplier schedule.

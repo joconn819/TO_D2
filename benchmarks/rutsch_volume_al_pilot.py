@@ -94,8 +94,9 @@ class Pilot:
         evaluations = 0
         for iteration in range(0, updates, 20):
             fraction = min(1., (iteration+20)/continuation_updates)
-            beta = 5. if seed is not None else .1*(5./.1)**fraction
-            r = .01*(1e4/.01)**fraction
+            beta = 5. if seed is not None or feasible_seed is not None else .1*(5./.1)**fraction
+            r = (100.*(1e4/100.)**fraction if feasible_seed is not None else
+                 .01*(1e4/.01)**fraction)
             penalties = np.r_[np.full(self.nstress, r/self.nstress), np.full(self.nd, r/self.nd)]
             result = minimize(lambda v: self.evaluate(v, beta, multipliers, penalties),
                               x, jac=True, method="L-BFGS-B", bounds=[(1e-9, 1.)]*self.ns,
@@ -114,7 +115,7 @@ class Pilot:
                     stop_reason="pilot_budget",
                     history=history, design=x.tolist())
 
-    def run_sdm(self, updates, seed=None):
+    def run_sdm(self, updates, seed=None, feasible_seed=None):
         """Normalized steepest descent with adaptive per-cell move limits."""
         x = np.ones(self.ns)
         if seed is not None:
@@ -128,6 +129,16 @@ class Pilot:
             coarse_origins = LBracket(coarse).origins
             lookup = {tuple(p): v for p, v in zip(coarse_origins, source["design"], strict=True)}
             x = np.array([lookup[tuple(p//2)] for p in origins])
+        if feasible_seed is not None:
+            if seed is not None:
+                raise ValueError("choose one seed")
+            source = json.loads(feasible_seed.read_text())
+            if (source["grid"] != int(round((self.ns/.64)**.5)) or
+                    source["beta"] != 5. or source["stiffness_floor"] != self.stiffness_floor):
+                raise ValueError("incompatible feasible seed")
+            x = np.asarray(source["design"], dtype=float)
+            if x.shape != (self.ns,) or np.any(x < 1e-9) or np.any(x > 1.):
+                raise ValueError("invalid feasible seed design")
         previous_step = np.zeros(self.ns)
         prior_step = np.zeros(self.ns)
         move = np.full(self.ns, .1)
@@ -165,7 +176,7 @@ class Pilot:
         return dict(grid=[int(round((self.ns/.64)**.5))]*2, active_cells=self.ns,
                     evaluation_count=evaluations, update_cap=updates,
                     continuation_updates=updates, stiffness_floor=self.stiffness_floor, method="adaptive_sdm",
-                    seed=str(seed) if seed else None,
+                    seed=str(seed) if seed else None, feasible_seed=str(feasible_seed) if feasible_seed else None,
                     stop_reason="pilot_budget", history=history, design=x.tolist())
 
     def derivative_check(self):
@@ -190,15 +201,16 @@ if __name__ == "__main__":
     parser.add_argument("--updates", type=int, choices=(20, 100, 200), default=200)
     parser.add_argument("--stiffness-floor", type=float, choices=(0., 1e-6), default=0.)
     parser.add_argument("--seed", type=Path)
+    parser.add_argument("--feasible-seed", type=Path)
     parser.add_argument("--method", choices=("lbfgsb", "sdm"), default="lbfgsb")
     parser.add_argument("--continuation-updates", type=int, choices=(200, 1000), default=1000)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     pilot = Pilot(args.grid, args.stiffness_floor)
     error = pilot.derivative_check()
-    if args.seed and args.method != "sdm":
+    if (args.seed or args.feasible_seed) and args.method != "sdm":
         parser.error("--seed requires --method sdm")
-    result = (pilot.run_sdm(args.updates, args.seed) if args.method == "sdm"
+    result = (pilot.run_sdm(args.updates, args.seed, args.feasible_seed) if args.method == "sdm"
               else pilot.run(args.updates, args.continuation_updates))
     result["directional_relative_error"] = error
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")
