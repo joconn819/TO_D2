@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.D.5 multilevel reference.** A bounded
+[conforming quadtree study](benchmarks/adaptive-multilevel-reference.md)
+checks three refinement rounds against uniform Q1 heat and elasticity
+references. All four nested errors decrease. Inclusion elasticity remains
+worse than a nearby uniform rung. The study uses a global fine matrix for
+scoring and does not establish production or optimized convergence.
+
 **December 24 checkpoint — 2.C.3 gate audit.** All four large grids
 cover 164 scientific option pairs. The [audit](benchmarks/c3-gate-audit.md)
 separates pair coverage from capped convergence and solver outcomes.

@@ -1,0 +1,226 @@
+{
+  "uniform-heat": {
+    "reference_free_dofs": 1056,
+    "reference_compliance": 0.33325195312492256,
+    "uniform": [
+      {
+        "cells": 16,
+        "free_dofs": 20,
+        "energy_error": 0.0051269531249980346
+      },
+      {
+        "cells": 64,
+        "free_dofs": 72,
+        "energy_error": 0.0012207031249995314
+      },
+      {
+        "cells": 256,
+        "free_dofs": 272,
+        "energy_error": 0.00024414062499990597
+      },
+      {
+        "cells": 1024,
+        "free_dofs": 1056,
+        "energy_error": 1.1139313982969592e-28
+      }
+    ],
+    "levels": [
+      {
+        "step": 0,
+        "cells": 16,
+        "free_dofs": 20,
+        "energy_error": 0.0051269531249980346,
+        "relative_energy_error": 0.015384615384613061
+      },
+      {
+        "step": 1,
+        "cells": 28,
+        "free_dofs": 29,
+        "energy_error": 0.0041503906249981464,
+        "relative_energy_error": 0.012454212454209785
+      },
+      {
+        "step": 2,
+        "cells": 49,
+        "free_dofs": 51,
+        "energy_error": 0.0025097024306379736,
+        "relative_energy_error": 0.007530945901754966
+      },
+      {
+        "step": 3,
+        "cells": 85,
+        "free_dofs": 86,
+        "energy_error": 0.0011233314864115276,
+        "relative_energy_error": 0.0033708174127052644
+      }
+    ]
+  },
+  "uniform-elasticity": {
+    "reference_free_dofs": 2112,
+    "reference_compliance": 6.592509150843846,
+    "uniform": [
+      {
+        "cells": 16,
+        "free_dofs": 40,
+        "energy_error": 0.4374738595399779
+      },
+      {
+        "cells": 64,
+        "free_dofs": 144,
+        "energy_error": 0.13844107050382284
+      },
+      {
+        "cells": 256,
+        "free_dofs": 544,
+        "energy_error": 0.034732464094127655
+      },
+      {
+        "cells": 1024,
+        "free_dofs": 2112,
+        "energy_error": 1.647462075514274e-26
+      }
+    ],
+    "levels": [
+      {
+        "step": 0,
+        "cells": 16,
+        "free_dofs": 40,
+        "energy_error": 0.4374738595399779,
+        "relative_energy_error": 0.06635923432642957
+      },
+      {
+        "step": 1,
+        "cells": 28,
+        "free_dofs": 60,
+        "energy_error": 0.31501380385936445,
+        "relative_energy_error": 0.04778359751219192
+      },
+      {
+        "step": 2,
+        "cells": 49,
+        "free_dofs": 98,
+        "energy_error": 0.20313407809462825,
+        "relative_energy_error": 0.03081286251512096
+      },
+      {
+        "step": 3,
+        "cells": 85,
+        "free_dofs": 160,
+        "energy_error": 0.1472643076488134,
+        "relative_energy_error": 0.022338127149958295
+      }
+    ]
+  },
+  "inclusion-heat": {
+    "reference_free_dofs": 1056,
+    "reference_compliance": 0.3522306424832005,
+    "uniform": [
+      {
+        "cells": 16,
+        "free_dofs": 20,
+        "energy_error": 0.010801612809296467
+      },
+      {
+        "cells": 64,
+        "free_dofs": 72,
+        "energy_error": 0.0030134232224698783
+      },
+      {
+        "cells": 256,
+        "free_dofs": 272,
+        "energy_error": 0.0006998029800903586
+      },
+      {
+        "cells": 1024,
+        "free_dofs": 1056,
+        "energy_error": 6.767045321939322e-29
+      }
+    ],
+    "levels": [
+      {
+        "step": 0,
+        "cells": 16,
+        "free_dofs": 20,
+        "energy_error": 0.010801612809296467,
+        "relative_energy_error": 0.030666306409760036
+      },
+      {
+        "step": 1,
+        "cells": 28,
+        "free_dofs": 27,
+        "energy_error": 0.009085910972121363,
+        "relative_energy_error": 0.025795345084307114
+      },
+      {
+        "step": 2,
+        "cells": 49,
+        "free_dofs": 50,
+        "energy_error": 0.005643786493852487,
+        "relative_energy_error": 0.016022985547379413
+      },
+      {
+        "step": 3,
+        "cells": 85,
+        "free_dofs": 84,
+        "energy_error": 0.0025647238282640304,
+        "relative_energy_error": 0.0072813762317296225
+      }
+    ]
+  },
+  "inclusion-elasticity": {
+    "reference_free_dofs": 2112,
+    "reference_compliance": 7.7975966497570175,
+    "uniform": [
+      {
+        "cells": 16,
+        "free_dofs": 40,
+        "energy_error": 0.8866866196596538
+      },
+      {
+        "cells": 64,
+        "free_dofs": 144,
+        "energy_error": 0.3658322147972046
+      },
+      {
+        "cells": 256,
+        "free_dofs": 544,
+        "energy_error": 0.10451628702057703
+      },
+      {
+        "cells": 1024,
+        "free_dofs": 2112,
+        "energy_error": 4.7817663407822664e-26
+      }
+    ],
+    "levels": [
+      {
+        "step": 0,
+        "cells": 16,
+        "free_dofs": 40,
+        "energy_error": 0.8866866196596538,
+        "relative_energy_error": 0.1137128091496351
+      },
+      {
+        "step": 1,
+        "cells": 28,
+        "free_dofs": 56,
+        "energy_error": 0.7483178259111826,
+        "relative_energy_error": 0.09596775256828667
+      },
+      {
+        "step": 2,
+        "cells": 49,
+        "free_dofs": 94,
+        "energy_error": 0.6104431848024543,
+        "relative_energy_error": 0.07828606841589793
+      },
+      {
+        "step": 3,
+        "cells": 85,
+        "free_dofs": 148,
+        "energy_error": 0.46634594205171914,
+        "relative_energy_error": 0.05980636893628642
+      }
+    ]
+  }
+}
