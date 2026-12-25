@@ -1,0 +1,1274 @@
+{
+  "elasticity-2d": {
+    "physics": "elasticity",
+    "dimension": 2,
+    "stop_reason": "iteration_limit",
+    "evaluations": 137,
+    "solver_message": "Iteration limit reached",
+    "initial_compliance": 530.968031176465,
+    "uniform_compliance": 266.9416335777704,
+    "uniform_projected_residual": 0.0002012015348236973,
+    "design": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.9999999999999999,
+      0.9999999999999998,
+      0.9999999999999998,
+      0.9999999999999996,
+      0.9999999999999994,
+      0.9999999999999996,
+      0.8080285756672897,
+      0.2413274209995404,
+      0.001000000000000551,
+      0.0010000000000002895,
+      0.0010000000000001032,
+      0.03149419903197376,
+      0.9844209604439367,
+      0.9846664189474881,
+      0.7512627938611706,
+      0.2200836047751816,
+      0.9999999999999996,
+      0.6424063843885801,
+      0.005928618842733259,
+      0.0768497598872766,
+      0.6944106238353869,
+      0.06688224253853303,
+      0.18721880753684658,
+      0.9999999999999993,
+      0.6533883580249661,
+      0.0010000000000001453,
+      0.0010000000000003769,
+      0.9209141478490179,
+      0.001,
+      0.0010000000000000074,
+      0.0010000000000000067,
+      0.0010000000000000972,
+      0.0010000000000003231,
+      0.0010000000000004265,
+      0.001000000000000456,
+      0.0010000000000003467,
+      0.0010000000000003582,
+      0.0010000000000001683,
+      0.0010000000000002017,
+      0.3538079773345055,
+      0.8310493721636442,
+      0.5984985966773009,
+      0.2703314209258562,
+      0.5511898821498873,
+      0.001,
+      0.001,
+      0.001000000000000019,
+      0.001,
+      0.0010000000000001015,
+      0.8056189289458829,
+      0.9999999999999989,
+      0.28022833145790427,
+      0.5357232855568582,
+      0.8514213243382283,
+      0.015595584304601206,
+      0.0010000000000003914,
+      0.2162117073762322,
+      0.36058736348077225,
+      0.676165983461222,
+      0.015246059210181852,
+      0.001,
+      0.001,
+      0.0010000000000000098,
+      0.001,
+      0.0010000000000001173,
+      0.805618928946009,
+      0.999999999999999,
+      0.28022833145795106,
+      0.5357232855569227,
+      0.8514213243383386,
+      0.015595584304747835,
+      0.0010000000000001362,
+      0.21621170737646683,
+      0.3605873634810633,
+      0.6761659834615801,
+      0.015246059210520402,
+      0.001,
+      0.001,
+      0.001,
+      0.001000000000000055,
+      0.0010000000000002537,
+      0.0010000000000005755,
+      0.001000000000000594,
+      0.0010000000000002047,
+      0.0010000000000003324,
+      0.001000000000000445,
+      0.0010000000000000982,
+      0.3538079773348842,
+      0.8310493721641475,
+      0.5984985966780247,
+      0.2703314209268351,
+      0.5511898821509088,
+      0.9844209604438757,
+      0.9846664189475176,
+      0.7512627938610829,
+      0.22008360477516825,
+      0.9999999999999994,
+      0.6424063843885498,
+      0.005928618843037392,
+      0.07684975988735644,
+      0.6944106238354952,
+      0.06688224253873283,
+      0.18721880753713813,
+      0.9999999999999993,
+      0.6533883580254727,
+      0.0010000000000000141,
+      0.00100000000000037,
+      0.920914147850348,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      0.9999999999999999,
+      0.9999999999999997,
+      0.9999999999999996,
+      0.9999999999999997,
+      0.9999999999999997,
+      0.9999999999999996,
+      0.808028575667391,
+      0.24132742099974586,
+      0.0010000000000004226,
+      0.001000000000000233,
+      0.0010000000000000846,
+      0.03149419903319297
+    ],
+    "history": [
+      {
+        "policy": "fixed_patch",
+        "compliance": 420.18712956564235
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 373.6717195329547
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 338.19173864777235
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 298.5191334225019
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 287.9165372077139
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 283.96192221246065
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 279.36817573241893
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 277.2809520642648
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 273.41192270237025
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 272.8760873744579
+      },
+      {
+        "policy": "uniform",
+        "compliance": 275.0331410456961
+      },
+      {
+        "policy": "uniform",
+        "compliance": 274.6994226163203
+      },
+      {
+        "policy": "uniform",
+        "compliance": 273.984110033103
+      },
+      {
+        "policy": "uniform",
+        "compliance": 273.88909715081707
+      },
+      {
+        "policy": "uniform",
+        "compliance": 273.2724563577149
+      },
+      {
+        "policy": "uniform",
+        "compliance": 273.0719705626577
+      },
+      {
+        "policy": "uniform",
+        "compliance": 272.8626105711163
+      },
+      {
+        "policy": "uniform",
+        "compliance": 272.6667025103665
+      },
+      {
+        "policy": "uniform",
+        "compliance": 272.2053097016425
+      },
+      {
+        "policy": "uniform",
+        "compliance": 271.9902079924038
+      },
+      {
+        "policy": "uniform",
+        "compliance": 271.7579763646655
+      },
+      {
+        "policy": "uniform",
+        "compliance": 271.63408973625934
+      },
+      {
+        "policy": "uniform",
+        "compliance": 271.51478820036834
+      },
+      {
+        "policy": "uniform",
+        "compliance": 271.2770324277425
+      },
+      {
+        "policy": "uniform",
+        "compliance": 270.7926197438909
+      },
+      {
+        "policy": "uniform",
+        "compliance": 270.6698884263245
+      },
+      {
+        "policy": "uniform",
+        "compliance": 270.5036434052615
+      },
+      {
+        "policy": "uniform",
+        "compliance": 270.21890916408256
+      },
+      {
+        "policy": "uniform",
+        "compliance": 270.1379864699086
+      },
+      {
+        "policy": "uniform",
+        "compliance": 270.0202800461309
+      },
+      {
+        "policy": "uniform",
+        "compliance": 269.9600901067346
+      },
+      {
+        "policy": "uniform",
+        "compliance": 269.74060244734784
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.93718748649366
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.8004416790935
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.6869712121783
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.4832839965712
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.44107627488575
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.3968184270731
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.3362280850302
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.3057606151341
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.2739292764457
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.256856456696
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.2374863661419
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.20406636681327
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.14739451683147
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.1118118631898
+      },
+      {
+        "policy": "uniform",
+        "compliance": 268.0040754600539
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.97817455060317
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.9667031583954
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.9394127998643
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.9119413824561
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.8836190425683
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.84569368888333
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.83036288358915
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.80885278959295
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.79159611773
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.7700109812464
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.74699192325244
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.72187983320265
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.69758824303443
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.6703059720128
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.6333072617071
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.5929442508085
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.5331000922911
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.5063324222578
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.48463767359976
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.47144066150224
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.4556114926254
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.42804154112724
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.41885300753347
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3940230299668
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.38996494957564
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3784913818966
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3734269710683
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3527629856111
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.34734826116755
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3416532906874
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3321040411012
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.3294955583039
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.32224293487286
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.314515565498
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.30928324650455
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.29828851984894
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.2915482307842
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.2862746615725
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.2812245376913
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.26656696944485
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.24571078879706
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.232686686261
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.21865841607223
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.2146488699785
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.20264358135773
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1990671961087
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1959974038307
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1940425385645
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1870324950466
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.17596184537945
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.16061586387104
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.13960496468644
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1297174145798
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1239477513668
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.1081634358795
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.09885778968305
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.08716183811794
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.07701717448515
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.073355982451
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0612973727004
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.05575231388843
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.04264039269685
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0287849692877
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.02356328163137
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.02140491168194
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0204249827214
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0190469864496
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0167985725823
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0120298897905
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.00939068881314
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0036852341058
+      },
+      {
+        "policy": "uniform",
+        "compliance": 267.0021407592826
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.99627074805386
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.98863212702724
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.9782798725736
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.9685149739597
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.9637845601324
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.96046400582367
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.9578238713926
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.95411827060406
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.94888705776907
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.94550002799565
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.9422997453711
+      },
+      {
+        "policy": "uniform",
+        "compliance": 266.9416335777704
+      }
+    ]
+  },
+  "heat-3d": {
+    "physics": "heat",
+    "dimension": 3,
+    "stop_reason": "iteration_limit",
+    "evaluations": 136,
+    "solver_message": "Iteration limit reached",
+    "initial_compliance": 5.05759517065786,
+    "uniform_compliance": 2.5976790209166625,
+    "uniform_projected_residual": 0.0014650574911798664,
+    "design": [
+      0.0010000000000009483,
+      0.00100000000000056,
+      0.3654253998115622,
+      0.12667931155171036,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      0.2853253561936999,
+      0.001,
+      0.5298156765981787,
+      0.35175655315489485,
+      0.0010000000000006447,
+      0.0010000000000004328,
+      0.17213380831846137,
+      0.03955991382137045,
+      1.0,
+      1.0,
+      0.5929852406909365,
+      0.4349448604596735,
+      0.9999999999999994,
+      0.9999999999999994,
+      0.9362527098080602,
+      0.19692486175956683,
+      0.9999999999999993,
+      0.9999999999999996,
+      0.9999999999999999,
+      0.15316161408444573,
+      1.0,
+      0.5404661270946929,
+      0.3944587771083028,
+      0.19033804651781328,
+      0.9656276548609853,
+      0.12908173216467977,
+      0.001,
+      0.001,
+      0.9999999999999994,
+      0.9999999999999994,
+      0.8254767708231368,
+      0.0208592882925296,
+      0.9999999999999994,
+      0.9999999999999994,
+      1.0,
+      0.721711288636518,
+      0.001,
+      0.001,
+      0.001,
+      0.13897651177721987,
+      0.001000000000002095,
+      0.001,
+      0.8010714854952141,
+      0.2796088829911111,
+      0.001,
+      0.001,
+      0.001,
+      0.001,
+      1.0,
+      0.6450798380453027,
+      0.3479840612632276,
+      0.18663410187055235,
+      0.001,
+      0.001,
+      0.3548067643068194,
+      0.06323783028692592
+    ],
+    "history": [
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.5740060114311416
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.2705671264419105
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1587661629593455
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1453435433177495
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1407407673469576
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.139547935947272
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1376867554981773
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1374013689815365
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1362970692271013
+      },
+      {
+        "policy": "fixed_patch",
+        "compliance": 3.1341831736245505
+      },
+      {
+        "policy": "uniform",
+        "compliance": 3.268890290518426
+      },
+      {
+        "policy": "uniform",
+        "compliance": 3.2631003379853176
+      },
+      {
+        "policy": "uniform",
+        "compliance": 3.2613702342388566
+      },
+      {
+        "policy": "uniform",
+        "compliance": 3.2586784529593817
+      },
+      {
+        "policy": "uniform",
+        "compliance": 3.233577302422055
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.9598794796084307
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.9049884926224214
+      },
+      {
+        "policy": "uniform",
+        "compliance": 3.986000680321304
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.8717931572519753
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.815384746844115
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.7491058656836183
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.692382737739312
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.685521199153928
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6756142146600848
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6634481785926867
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6583488114486378
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.656034656077807
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.654446600350694
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6521699589168106
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6501069627371754
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.648402734237118
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6467849993585553
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.646223019812436
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6457320454058637
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.645209727067507
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.644319511231164
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.642119257004385
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.641561433270813
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6392529984009867
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.636635401714921
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.634435949355568
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6315964393827596
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6304637971267093
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.629657087184402
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6289437476213626
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.627582686820331
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.626486121537081
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6254499136631537
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6248270152994593
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6240612084429116
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.623300101161553
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.622112556078182
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6215089638471243
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6205801303409446
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.619398815624047
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6186950445869663
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.617927639097368
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.617245083932673
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6161902701660016
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.615820693621383
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6150762816256483
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.614578227136314
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6140206381933013
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6132612147844343
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.612100694644951
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.611145380675353
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6090940175794026
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6088417815787834
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.60854514991379
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6084160769589264
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6081974679304936
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6079700480122896
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6077149976132623
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.607367006687447
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.607178239486635
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6069294691487914
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6067738585486557
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6066547240182887
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.606511966658135
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6062720916271
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.605898451566541
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6052959292679603
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6045025118331333
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6039608267882874
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6035581905771084
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.603400021564929
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6031475701829954
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6029779560747137
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6028286016808213
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6027371463740834
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6026715218032788
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6026051673230346
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6025373546051243
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.602371880830803
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6022981927932056
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6022308132328145
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6021630177372606
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.602070567798388
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6019288017250704
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.601765081556535
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.601644579152535
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.60156384370304
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.601467405711766
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6012518252373416
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6008612631802404
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6005847633562515
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.600449811093833
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6003818695519847
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.600334749519484
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.600284719134333
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.6001924678888493
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.600034945520949
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5998223345142586
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.599683788001824
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5995900835573837
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5995595783060064
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.599462045840146
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5993831119229
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.599310461924941
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5992715806605373
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5992356676520934
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.599177961365082
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5991062598692274
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5990274382408822
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5989728268520875
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5989111676177425
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5988460670848976
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.598729514335853
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.598526495413942
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5981804135072357
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.597913784206531
+      },
+      {
+        "policy": "uniform",
+        "compliance": 2.5976790209166625
+      }
+    ]
+  }
+}

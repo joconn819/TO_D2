@@ -1,0 +1,18 @@
+{
+  "elasticity-2d": {
+    "uniform_compliance": 266.9416335777352,
+    "relative_response_gap": 1.3181187139395301e-13,
+    "directional_relative_gap": 1.1613957947502988e-08,
+    "projected_residual": 0.0002012015348236973,
+    "stop_reason": "iteration_limit",
+    "evaluations": 137
+  },
+  "heat-3d": {
+    "uniform_compliance": 2.5976790209166594,
+    "relative_response_gap": 1.1966930648165602e-15,
+    "directional_relative_gap": 3.624478495112271e-10,
+    "projected_residual": 0.0014650574911798664,
+    "stop_reason": "iteration_limit",
+    "evaluations": 136
+  }
+}

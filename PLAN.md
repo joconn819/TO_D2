@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.5 uniform SQP screen.** The
+[bounded SQP fallback](benchmarks/adaptive-frozen-selection.md#uniform-sqp-fallback)
+improves the 2D elasticity and 3D heat uniform residuals to 0.0002012
+and 0.0014651. Both hit the 120-iteration subproblem cap. Independent
+response and derivative checks pass. Neither meets the 1e−4 gate.
+
 **December 25 checkpoint — 2.D.5 uniform stopping fallback.** The
 [bounded fallback](benchmarks/adaptive-frozen-selection.md#uniform-stopping-fallback)
 checks uniform stationarity before stopping. The 2D heat and 3D elasticity

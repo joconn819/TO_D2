@@ -173,3 +173,16 @@ EXE=build/repo-serial/projection-bin/topd2
 $PY benchmarks/adaptive_uniform_stop.py --executable "$EXE" --output /tmp/uniform-stop.json
 $PY benchmarks/check_adaptive_uniform_stop.py /tmp/uniform-stop.json --executable "$EXE" --output /tmp/uniform-stop-audit.json
 ```
+
+## Uniform SQP fallback
+
+A [second bounded screen](adaptive_uniform_sqp.py) takes ten adaptive
+projected steps, then solves the uniform problem with an explicit volume
+equality using SLSQP. The subproblem has a 120-iteration cap within the
+240-state budget. The 2D elasticity and 3D heat cases stop at the
+iteration cap after 137 and 136 states. Their uniform projected residuals
+are 0.0002012 and 0.0014651, respectively, above 1e−4. The
+[independent audit](../docs/assets/data/adaptive-uniform-sqp-audit.json)
+checks the responses and directional derivatives. The
+[fields and histories](../docs/assets/data/adaptive-uniform-sqp.json)
+retain the capped results.
