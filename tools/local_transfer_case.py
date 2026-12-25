@@ -30,7 +30,9 @@ def validate_local_transfer_case(case):
                         (load, {"source", "sink"} if heat else
                          {"vertical_traction", "clamp", "loaded"}),
                         (opt, {"iterations", "volume_fraction", "filter_radius", "move_limit"}),
-                        (refinement, {"schedule"}), (outputs, {"directory"})):
+                        (refinement, ({"schedule", "fixed_parents"} if
+                                      isinstance(refinement, dict) and "fixed_parents" in refinement
+                                      else {"schedule"})), (outputs, {"directory"})):
         if not isinstance(value, dict) or set(value) != keys:
             raise ValueError("invalid local heat case section")
     number = lambda x: type(x) in (int, float) and math.isfinite(x)
@@ -64,7 +66,7 @@ def validate_local_transfer_case(case):
     if not isinstance(schedule, list) or not schedule:
         raise ValueError("local heat refinement requires a schedule")
     previous = -1
-    policies = ("coarse", "local", "uniform", "p", "hp", "adaptive", "adaptive_hp", "adaptive_patch")
+    policies = ("coarse", "local", "uniform", "p", "hp", "adaptive", "adaptive_hp", "adaptive_patch", "fixed_patch")
     if heat:
         policies += ("adaptive_weighted",)
     for entry in schedule:
@@ -72,12 +74,21 @@ def validate_local_transfer_case(case):
                 type(entry["iteration"]) is not int or not previous < entry["iteration"] < opt["iterations"] or
                 entry["policy"] not in policies):
             raise ValueError("invalid local heat refinement schedule")
-        if entry["policy"] == "adaptive_patch" and (count > 512 or
+        if entry["policy"] in ("adaptive_patch", "fixed_patch") and (count > 512 or
                 (not heat and load["clamp"] != "left")):
             raise ValueError("patch policy requires at most 512 cells and standard boundaries")
         previous = entry["iteration"]
     if schedule[0]["iteration"] != 0:
         raise ValueError("local heat refinement must start at iteration zero")
+    fixed = any(entry["policy"] == "fixed_patch" for entry in schedule)
+    parents = refinement.get("fixed_parents")
+    if fixed:
+        if (not isinstance(parents, list) or not parents or
+                any(type(p) is not int or not 0 <= p < count for p in parents) or
+                len(set(parents)) != len(parents)):
+            raise ValueError("fixed patch requires unique in-range fixed_parents")
+    elif "fixed_parents" in refinement:
+        raise ValueError("fixed_parents requires a fixed_patch schedule")
     if not isinstance(outputs["directory"], str) or not outputs["directory"]:
         raise ValueError("invalid local heat output directory")
     return case
@@ -211,6 +222,8 @@ def run_local_transfer_case(case, args):
             physical_load["bridge_support"] = True
         request = dict(mesh, **mat, **physical_load, policy=policy, design=design,
                        filter_radius=opt["filter_radius"])
+        if policy == "fixed_patch":
+            request["fixed_parents"] = case["analysis_refinement"]["fixed_parents"]
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as stream:
             json.dump(request, stream)
             stream.flush()
@@ -235,7 +248,7 @@ def run_local_transfer_case(case, args):
                     volume=values["volume"], max_design_change=change,
                     free_residual=values["free_residual"], analysis_cells=values["analysis_cells"],
                     design_cells=values["design_cells"], degrees_of_freedom=values["degrees_of_freedom"])
-        if any(entry["policy"] in ("adaptive", "adaptive_hp", "adaptive_weighted", "adaptive_patch") for entry in schedule):
+        if any(entry["policy"] in ("adaptive", "adaptive_hp", "adaptive_weighted", "adaptive_patch", "fixed_patch") for entry in schedule):
             row["selected_parents"] = json.dumps(values.get("selected_parents", []),
                                                   separators=(",", ":"))
         return row

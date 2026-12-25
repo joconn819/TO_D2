@@ -87,3 +87,21 @@ not qualify the uniform problem.
 $PY benchmarks/adaptive_projected_gradient.py --executable "$EXE" --output /tmp/gradient.json
 $PY benchmarks/check_adaptive_gradient.py /tmp/gradient.json --executable "$EXE" --output /tmp/audit.json
 ```
+
+## Case runner
+
+The [fixed-patch case](../cases/local-heat-fixed-patch.json) switches from
+adaptive selection to a specified fixed parent list at update 2. Set
+`analysis_refinement.fixed_parents` to unique zero-based x-first parent
+indices and schedule `fixed_patch` in `analysis_refinement.schedule`.
+The case runner validates indices and records the selection in the history.
+Checkpoint replay preserves the case identity and selection.
+
+```sh
+python3 tools/topd2.py run cases/local-heat-fixed-patch.json --backend serial \
+  --executable build/repo-serial/projection-bin/topd2 --output-dir /tmp/fixed-patch
+```
+
+The example supplies a fixed list directly. It does not automatically capture
+the previous adaptive iteration's selected parents. The history provides
+those indices for use in a subsequent case.

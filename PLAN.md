@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — fixed-patch case runner.** The case runner
+accepts explicit patch parents in a refinement schedule. The
+[example](cases/local-heat-fixed-patch.json) and replay tests cover both
+physics and dimensions on Serial and CUDA builds. The
+[study](benchmarks/adaptive-frozen-selection.md) records the remaining
+stationarity and uniform-reanalysis limitations.
+
 **December 24 checkpoint — projected adaptive optimization.** A
 [projected spectral-gradient study](benchmarks/adaptive-frozen-selection.md)
 reaches the frozen stationarity gate for 2D heat and 3D elasticity.
