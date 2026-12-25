@@ -86,3 +86,30 @@ ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/rutsch_relaxed_stress_reference.py --grid 40 --output /tmp/stress.json
 ```
+
+## Separate-state augmented Lagrangian check
+
+The [two-state reference](rutsch_scoped_al_reference.py) exercises a
+volume objective, element-center relaxed stress constraints on a vertical
+load, and nodal horizontal displacement constraints on a separate horizontal
+load. Each state has its own adjoint. The shared stiffness factorization is
+reused for the separate right-hand sides. The load vectors are never added.
+The test uses nonzero local multiplier estimates and separately normalized
+stress and displacement penalties, following the form of equation 24.
+
+Directional checks on 20²–160² grids agree within 4.2e−7 relative. Both
+constraint families are violated at the test field, so their derivative
+contributions are exercised. This is a derivative check with an illustrative
+second load and selected nodes. It does not reproduce the paper's
+optimization trajectory or certify constraint feasibility.
+
+[20](../docs/assets/data/rutsch-scoped-al-20261224/rutsch-al-20.json)
+· [40](../docs/assets/data/rutsch-scoped-al-20261224/rutsch-al-40.json)
+· [80](../docs/assets/data/rutsch-scoped-al-20261224/rutsch-al-80.json)
+· [160](../docs/assets/data/rutsch-scoped-al-20261224/rutsch-al-160.json)
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/rutsch_scoped_al_reference.py --grid 40 --output /tmp/scoped-al.json
+```

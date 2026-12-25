@@ -1,0 +1,18 @@
+{
+  "grid": [
+    80,
+    80
+  ],
+  "active_cells": 4096,
+  "independent_states": 2,
+  "stress_case": "vertical",
+  "displacement_case": "horizontal",
+  "al_value": 5.3602689314923655,
+  "maximum_stress_residual": 8.77615715427261,
+  "maximum_displacement_residual": 31.62129678601621,
+  "relative_state_residual": 6.305617092820305e-12,
+  "difference_step": 0.0001,
+  "directional_finite_difference": 1.873285731019969,
+  "directional_adjoint": 1.8732854291877052,
+  "directional_relative_error": 1.6112451979492505e-07
+}

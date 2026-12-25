@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 8.A.2 separate-state AL derivative.** The
+[independent two-state reference](benchmarks/rutsch-l-bracket-source-crosswalk.md#separate-state-augmented-lagrangian-check)
+checks stress and displacement penalties with separate states and adjoints
+through 160². Directional error is below 4.2e−7. Native local constraints,
+padding and source optimization remain open.
+
 **December 24 checkpoint — 8.A.2 relaxed stress reference.** The
 [independent center-stress and adjoint reference](benchmarks/rutsch-l-bracket-source-crosswalk.md#independent-relaxed-center-stress-reference)
 passes directional checks on 20²–160² grids. Native local constraints and
