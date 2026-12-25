@@ -1,0 +1,23 @@
+{
+  "compliance": 0.16975810296232063,
+  "inequality_names": [
+    "volume",
+    "displacement",
+    "stress"
+  ],
+  "inequality_residuals": [
+    9.646092036241782e-09,
+    1.19495080497245e-10,
+    2.018897869395285e-12
+  ],
+  "fitted_multipliers": [
+    32.86154816284892,
+    1.1036760529199838,
+    0.6035310130797963
+  ],
+  "projected_stationarity": 1.2590521587529935e-06,
+  "complementarity": 3.1698551803223276e-07,
+  "maximum_violation": 9.646092036241782e-09,
+  "derivative_relative_gap": 1.9978463328129692e-08,
+  "objective_gradient_scale": 0.025562134647882925
+}

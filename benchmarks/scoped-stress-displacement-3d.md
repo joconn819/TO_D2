@@ -29,7 +29,10 @@ After 80 updates, Serial gives stress 0.585000000000237 and displacement
 12.4000000014. Compliance falls from 0.172407 to 0.169758 and the volume
 fraction is 0.40000001. Both backends reach their iteration limit. The
 active bounds establish feasibility to the reported tolerance, with a
-small positive displacement residual. They do not certify stationarity.
+small positive displacement residual. An independent finite-difference
+projected Lagrangian estimate is 1.3e-6 on both backends. The fitted
+nonnegative multipliers and two-step derivative checks are archived with
+the run. This estimate applies to this discrete design.
 
 Independent sparse Q1 reassembly checks initial and final responses within
 8e-9 relative. The native stress adjoint passes finite differences on both
@@ -49,6 +52,7 @@ build/reference-venv/bin/python benchmarks/check_scoped_stress_displacement_3d.p
 python3 tools/topd2.py run cases/elasticity-scoped-stress-displacement-tight-3d.json --backend serial --executable build/repo-serial/projection-bin/topd2 --output-dir /tmp/scoped3d-tight
 build/reference-venv/bin/python benchmarks/check_scoped_stress_displacement_3d.py /tmp/scoped3d-tight --case cases/elasticity-scoped-stress-displacement-tight-3d.json
 python3 benchmarks/check_scoped_3d_controls.py --backend serial
+build/reference-venv/bin/python benchmarks/check_scoped_3d_stationarity.py /tmp/scoped3d-tight/elasticity-scoped-stress-displacement-tight-3d.design.csv
 python3 benchmarks/compare_scoped_3d_backends.py docs/assets/data/scoped-stress-displacement-3d-20261224
 ```
 

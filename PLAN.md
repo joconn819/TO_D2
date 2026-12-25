@@ -7,8 +7,9 @@ displacement load states pass directional checks within 1.3e−7.
 Native 3D scoped stress constraints are now supported on the generated-box
 MMA path. The [3D scoped stress/displacement example](benchmarks/scoped-stress-displacement-3d.md)
 passes independent reassembly and scope controls on both backends. The
-warm-started run reaches both bounds at its 80-update cap. Source-matched
-local constraints and stationarity qualification remain open.
+warm-started run reaches both bounds at its 80-update cap. Independent
+projected stationarity estimates are below 1.3e−6 for this discrete case.
+Source-matched local constraints remain open.
 
 **December 24 checkpoint — 8.A.2 separate-state AL derivative.** The
 [independent two-state reference](benchmarks/rutsch-l-bracket-source-crosswalk.md#separate-state-augmented-lagrangian-check)
