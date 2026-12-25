@@ -1,0 +1,12 @@
+{
+  "elasticity-scoped-stress-displacement-3d": {
+    "maximum_raw_design_difference": 1.0309281206488663e-11,
+    "objective_relative_difference": 1.7569279364693102e-14,
+    "maximum_constraint_relative_difference": 6.911513678309621e-13
+  },
+  "elasticity-scoped-stress-displacement-tight-3d": {
+    "maximum_raw_design_difference": 2.537536847313504e-11,
+    "objective_relative_difference": 1.787459069646502e-14,
+    "maximum_constraint_relative_difference": 8.08242361927114e-14
+  }
+}

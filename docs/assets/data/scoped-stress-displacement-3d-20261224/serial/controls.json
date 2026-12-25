@@ -1,0 +1,23 @@
+{
+  "baseline": {
+    "maximum_raw_design_difference": 0.0
+  },
+  "reordered": {
+    "maximum_raw_design_difference": 0.0
+  },
+  "stress-load": {
+    "maximum_raw_design_difference": 0.042643431247742725
+  },
+  "displacement-load": {
+    "maximum_raw_design_difference": 0.11118536315808769
+  },
+  "stress-bound": {
+    "maximum_raw_design_difference": 0.024661335353431735
+  },
+  "displacement-bound": {
+    "maximum_raw_design_difference": 0.11118536315808769
+  },
+  "objective": {
+    "maximum_raw_design_difference": 0.5814705709693415
+  }
+}

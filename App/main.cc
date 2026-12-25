@@ -5076,15 +5076,36 @@ int main(int argc, char **argv)
           const auto displacement_objective_3d = dimension == 3 ?
             elasticity_displacement_objective_3d(options) :
             std::optional<topd2::DisplacementObjective3D>{};
-          const auto ks_stress_constraint =
-            elasticity_ks_maximum_stress_constraint(options);
+          const auto ks_stress_constraint = dimension == 2 ?
+            elasticity_ks_maximum_stress_constraint(options) :
+            std::optional<topd2::ElasticityKsMaximumStressConstraint2D>{};
+          std::optional<topd2::StressConstraint3D> stress_constraint_3d;
+          if (dimension == 3)
+            if (const auto item = elasticity_constraint_item(options, "ks_maximum_von_mises_stress"))
+              {
+                topd2::StressConstraint3D spec;
+                spec.upper_bound = item->get<double>("upper_bound");
+                spec.scale = item->get<double>("scale");
+                spec.ks_parameter = item->get<double>("ks_parameter");
+                spec.load_case = item->get<std::string>("load_case");
+                if (const auto region = item->get_child_optional("region"))
+                  spec.region = finite_array<6>(*region);
+                if (item->get<std::string>("sampling", "cell_centers") != "cell_centers")
+                  throw std::invalid_argument("3D stress requires cell-center sampling");
+                stress_constraint_3d = spec;
+              }
           const auto second_ks_stress_constraint =
             elasticity_ks_maximum_stress_constraint(options, 1);
           if (dimension == 3 && elasticity_aggregation == "single" &&
               (!displacement_objective_3d || !displacement_objective_3d->constraint ||
-               displacement_objective_3d->load_case.empty() || ks_stress_constraint))
+               displacement_objective_3d->load_case.empty()))
             throw std::invalid_argument(
               "named 3D elasticity requires a scoped displacement constraint and compliance objective");
+          if (stress_constraint_3d &&
+              (!displacement_objective_3d || !displacement_objective_3d->constraint ||
+               objective_case.empty() || elasticity_load_cases_3d.empty()))
+            throw std::invalid_argument(
+              "3D scoped stress requires a named displacement constraint and compliance objective");
           if (second_ks_stress_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
                formulation != topd2::OptimizationFormulation::nand ||
@@ -5095,6 +5116,17 @@ int main(int argc, char **argv)
             (displacement_objective_3d && !displacement_objective_3d->load_case.empty() ?
               ", \"load_case\": \"" + displacement_objective_3d->load_case + "\"" : "");
           std::string stress_scope;
+          if (stress_constraint_3d)
+            {
+              const auto &s = *stress_constraint_3d;
+              std::ostringstream metadata;
+              metadata << std::setprecision(17) << ", \"load_case\": \"" << s.load_case
+                       << "\", \"sampling\": \"cell_centers\", \"region\": [";
+              for (unsigned int i = 0; i < 6; ++i)
+                metadata << (i ? "," : "") << s.region[i];
+              metadata << ']';
+              stress_scope = metadata.str();
+            }
           if (ks_stress_constraint)
             {
               const auto &sampling = ks_stress_constraint->sampling;
@@ -5371,7 +5403,6 @@ int main(int argc, char **argv)
                        (!displacement_objective_3d->constraint ||
                         displacement_objective_3d->load_case.empty() || objective_case.empty())) ||
                       !design_regions_3d.empty() ||
-                      !initial_design.empty() ||
                       (options.count("--elasticity-constraints-json") &&
                        !displacement_objective_3d->constraint) ||
                       required(options, "--response-type") !=
@@ -5391,7 +5422,8 @@ int main(int argc, char **argv)
                     load_patch, change_tolerance, minimum_stiffness_ratio,
                     minimum_density, polynomial_degree, selected_on_the_fly_filter(options),
                     *displacement_objective_3d, geometry_3d,
-                    elasticity_load_cases_3d, objective_case);
+                    elasticity_load_cases_3d, objective_case, stress_constraint_3d,
+                    initial_design);
                 }
               else
                 result = topd2::optimize_elasticity_cantilever_3d(
@@ -5519,6 +5551,24 @@ int main(int argc, char **argv)
           if (design_output == "final" && !result.final_design.empty())
             write_heat_design_csv(result.final_design,
                                   output_prefix.string() + ".design.csv");
+          if (stress_constraint_3d && displacement_objective_3d)
+            {
+              std::ofstream history(output_prefix.string() + ".response-constraints.csv");
+              history << "iteration,type,load_case,value,upper_bound,scale,normalized_residual\n"
+                      << std::setprecision(17);
+              for (const auto &row : result.history)
+                {
+                  history << row.iteration << ',' <<
+                    (displacement_objective_3d->magnitude ? "displacement_magnitude" : "displacement_projection")
+                    << ',' << displacement_objective_3d->load_case << ',' << row.displacement_projection
+                    << ',' << displacement_objective_3d->upper_bound << ',' << displacement_objective_3d->scale
+                    << ',' << row.displacement_constraint_residual << '\n';
+                  history << row.iteration << ",ks_maximum_von_mises_stress,"
+                    << stress_constraint_3d->load_case << ',' << row.ks_maximum_von_mises_stress
+                    << ',' << stress_constraint_3d->upper_bound << ',' << stress_constraint_3d->scale
+                    << ',' << row.ks_maximum_von_mises_constraint_residual << '\n';
+                }
+            }
           if (!elasticity_sand && elasticity_load_cases.size() > 1 &&
               (result.has_displacement_constraint || result.has_ks_maximum_von_mises_constraint))
             {

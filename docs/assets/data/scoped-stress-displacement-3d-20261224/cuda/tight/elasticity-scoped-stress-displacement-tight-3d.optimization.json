@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 0.17240661900382509,
+  "final_objective": 0.16975810296234117,
+  "volume_fraction": 0.40000000964609289,
+  "optimization_dofs": 675,
+  "filter_neighbor_count": 736,
+  "filter_storage": "csr",
+  "iterations": 80,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "single",
+  "objective_case": "compression",
+  "load_case_responses": [
+    {"name": "compression", "objective_selected": true, "initial_compliance": 0.17240661900382509, "final_compliance": 0.16975810296234117, "initial_ks_stress": 0.5852996101134178, "final_ks_stress": 0.58500000000015617},
+    {"name": "transverse", "objective_selected": false, "initial_compliance": 2.2499552237997928, "final_compliance": 2.1955106073974271, "initial_displacement": 12.439485043166297, "final_displacement": 12.400000001433588}
+  ],
+  "response_constraints": [{"type": "displacement_magnitude", "initial": 12.439485043166297, "final": 12.400000001433588, "normalized_final_residual": 1.1946562257965829e-10, "upper_bound": 12.4, "scale": 12, "load_case": "transverse"}, {"type": "ks_maximum_von_mises_stress", "initial": 0.5852996101134178, "final": 0.58500000000015617, "normalized_final_residual": 2.6702287105087098e-13, "upper_bound": 0.58499999999999996, "scale": 0.58499999999999996, "ks_parameter": 10, "load_case": "compression", "sampling": "cell_centers", "region": [0.25,0.75,0.25,0.75,0.25,0.75], "total_design_sensitivity_available": true}]
+}

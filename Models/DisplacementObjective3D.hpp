@@ -21,6 +21,27 @@ namespace topd2
     std::vector<double> physical_density_gradient;
   };
 
+  struct StressConstraint3D
+  {
+    double upper_bound = 0.0;
+    double scale = 1.0;
+    double ks_parameter = 1.0;
+    // Normalized x/y/z bounds for cell-center sampling.
+    std::array<double, 6> region{{0., 1., 0., 1., 0., 1.}};
+    std::string load_case;
+  };
+
+  struct StressEvaluation3D
+  {
+    double value = 0.0;
+    std::vector<double> physical_density_gradient;
+  };
+
+  StressEvaluation3D evaluate_elasticity_stress_3d(
+    unsigned int nx, unsigned int ny, unsigned int nz,
+    const std::vector<double> &density, const StressConstraint3D &stress,
+    LinearOperatorRepresentation representation);
+
   DisplacementEvaluation3D evaluate_elasticity_displacement_3d(
     unsigned int nx, unsigned int ny, unsigned int nz,
     const std::vector<double> &density, const DisplacementObjective3D &objective,
@@ -38,5 +59,7 @@ namespace topd2
     unsigned int polynomial_degree, bool on_the_fly_filter,
     const DisplacementObjective3D &objective, const DomainGeometry3D &domain = {},
     const std::vector<ElasticityLoadCase3D> &load_cases = {},
-    const std::string &objective_case = {});
+    const std::string &objective_case = {},
+    const std::optional<StressConstraint3D> &stress = {},
+    const std::vector<double> &initial_design = {});
 }

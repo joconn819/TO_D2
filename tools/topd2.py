@@ -1903,7 +1903,9 @@ def main():
         elif "displacement_constraint_3d" in case:
             command.extend([
                 "--elasticity-constraints-json",
-                json.dumps([case["displacement_constraint_3d"]], separators=(",", ":")),
+                json.dumps([case["displacement_constraint_3d"]] +
+                           ([case["stress_constraint_3d"]] if "stress_constraint_3d" in case else []),
+                           separators=(",", ":")),
             ])
         if case["benchmark"] == "cantilever":
             patch = case["load"]["patch"]

@@ -3,6 +3,7 @@
 #include "PortableElasticityGmsh.hpp"
 
 #include "../Design/DensityFilter3D.hpp"
+#include "../Responses/ElasticityStress.hpp"
 #include "DesignMetrics.hpp"
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
@@ -55,6 +56,7 @@ namespace topd2
       unsigned int dofs = 0;
       double compliance = 0.0;
       double displacement = 0.0;
+      double stress = 0.0;
       std::vector<double> sensitivities;
       std::vector<double> compliance_sensitivities;
       LinearSolveDiagnostics state_solve;
@@ -308,7 +310,8 @@ namespace topd2
       const ElasticityBodyForceGrid3D *body_force = nullptr,
       const DisplacementObjective3D *objective = nullptr,
       const DomainGeometry3D &domain = {},
-      const std::array<double, 3> *traction_vector = nullptr)
+      const std::array<double, 3> *traction_vector = nullptr,
+      const StressConstraint3D *stress_constraint = nullptr)
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -570,9 +573,90 @@ namespace topd2
         throw std::logic_error(
           "3D cantilever clipped load integration did not cover the requested patch");
 
-      Vector<double> response_rhs(objective ? dof_handler.n_dofs() : 0);
-      Vector<double> response_adjoint(objective ? dof_handler.n_dofs() : 0);
+      if (objective && stress_constraint)
+        throw std::invalid_argument("one response adjoint per 3D state is supported");
+      std::vector<double> stress_direct(n_cells, 0.);
+      Vector<double> response_rhs(objective || stress_constraint ? dof_handler.n_dofs() : 0);
+      Vector<double> response_adjoint(objective || stress_constraint ? dof_handler.n_dofs() : 0);
       const auto prepare_response = [&]() {
+        if (stress_constraint)
+          {
+            const auto &spec = *stress_constraint;
+            if (!(std::isfinite(spec.ks_parameter) && spec.ks_parameter > 0.))
+              throw std::invalid_argument("invalid 3D stress KS parameter");
+            for (unsigned int axis = 0; axis < 3; ++axis)
+              if (!(std::isfinite(spec.region[2*axis]) &&
+                    std::isfinite(spec.region[2*axis+1]) &&
+                    spec.region[2*axis] >= 0. && spec.region[2*axis+1] <= 1. &&
+                    spec.region[2*axis] < spec.region[2*axis+1]))
+                throw std::invalid_argument("invalid 3D stress sampling region");
+            constraints.distribute(solution);
+            const QGauss<3> center_quadrature(1);
+            FEValues<3> center_values(finite_element, center_quadrature, update_gradients);
+            struct Sample
+            {
+              unsigned int index;
+              double value;
+              double modulus;
+              SymmetricTensor<2,3> strain_gradient;
+            };
+            std::vector<Sample> samples;
+            std::vector<double> values;
+            for (const auto &cell : dof_handler.active_cell_iterators())
+              {
+                const auto c = cell->center();
+                const std::array<double,3> position{{(c[0]-ox)/width,
+                  (c[1]-oy)/height, (c[2]-oz)/depth}};
+                bool selected = true;
+                for (unsigned int a = 0; a < 3; ++a)
+                  selected = selected && position[a] >= spec.region[2*a] &&
+                    position[a] <= spec.region[2*a+1];
+                if (!selected) continue;
+                const auto index = design_index_by_active[cell->active_cell_index()];
+                const double nu = variable_poisson ? poisson_ratios[index] : poisson_ratio;
+                const double mu = 1./(2.*(1.+nu));
+                const double lambda = nu/((1.+nu)*(1.-2.*nu));
+                const double modulus = material_scale(index) * material_stiffness(
+                  density[index], young_modulus, young_modulus*void_fraction,
+                  penalty, ramp_parameter, material_interpolation);
+                center_values.reinit(cell);
+                cell->get_dof_indices(dof_indices);
+                SymmetricTensor<2,3> strain;
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  strain += solution[dof_indices[i]] *
+                    center_values[displacement].symmetric_gradient(i, 0);
+                SymmetricTensor<2,3> sigma = (2.*mu*modulus)*strain;
+                for (unsigned int a = 0; a < 3; ++a)
+                  sigma[a][a] += lambda*modulus*trace(strain);
+                const auto dev = dealii::deviator(sigma);
+                const double vm = std::sqrt(std::max(0., 1.5*scalar_product(dev, dev)));
+                SymmetricTensor<2,3> gradient;
+                if (vm > 0.) gradient = (3.*mu*modulus/vm)*dev;
+                samples.push_back({index, vm, modulus, gradient});
+                values.push_back(vm);
+              }
+            const auto ks = evaluate_ks_maximum_stress(values, spec.ks_parameter);
+            evaluation.stress = ks.value;
+            std::size_t sample_index = 0;
+            for (const auto &cell : dof_handler.active_cell_iterators())
+              {
+                const auto index = design_index_by_active[cell->active_cell_index()];
+                if (sample_index >= samples.size() || samples[sample_index].index != index)
+                  continue;
+                const auto &sample = samples[sample_index];
+                const double weight = ks.sample_partials[sample_index++];
+                stress_direct[index] = sample.modulus > 0. ?
+                  weight*sample.value/sample.modulus : 0.;
+                center_values.reinit(cell);
+                cell->get_dof_indices(dof_indices);
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  if (!constraints.is_constrained(dof_indices[i]))
+                    response_rhs[dof_indices[i]] += weight * scalar_product(
+                      sample.strain_gradient,
+                      center_values[displacement].symmetric_gradient(i, 0));
+              }
+            return response_rhs.l2_norm() > 0.;
+          }
         if (!objective)
           return false;
         constraints.distribute(solution);
@@ -675,7 +759,7 @@ namespace topd2
         }
       else
         {
-          if (objective)
+          if (objective || stress_constraint)
             throw std::invalid_argument("3D displacement objective requires assembled or portable operators");
           std::vector<double> cell_young_modulus(n_cells);
           for (const auto &cell : dof_handler.active_cell_iterators())
@@ -723,7 +807,7 @@ namespace topd2
             }
         }
       constraints.distribute(solution);
-      if (objective)
+      if (objective || stress_constraint)
         constraints.distribute(response_adjoint);
 
       evaluation.compliance = system_rhs * solution;
@@ -742,7 +826,7 @@ namespace topd2
           unit_cell_matrix.vmult(local_product, local_solution);
           const double compliance_energy = local_solution * local_product;
           double unit_energy = compliance_energy;
-          if (objective)
+          if (objective || stress_constraint)
             {
               for (const unsigned int i : fe_values.dof_indices())
                 local_solution(i) = response_adjoint(dof_indices[i]);
@@ -755,6 +839,11 @@ namespace topd2
               ramp_parameter, material_interpolation) / young_modulus;
           evaluation.sensitivities[design_index] =
             factor * unit_energy;
+          if (stress_constraint)
+            evaluation.sensitivities[design_index] += stress_direct[design_index] *
+              material_scale(design_index) * material_stiffness_derivative(
+                rho, young_modulus, young_modulus*void_fraction, penalty,
+                ramp_parameter, material_interpolation);
           if (objective && objective->constraint)
             evaluation.compliance_sensitivities[design_index] = factor * compliance_energy;
         }
@@ -767,6 +856,8 @@ namespace topd2
       double compliance = 0.0;
       double displacement = 0.0;
       std::vector<double> displacement_sensitivities;
+      double stress = 0.;
+      std::vector<double> stress_sensitivities;
       std::vector<double> physical_density;
       std::vector<double> volume_density;
       std::vector<double> design_sensitivities;
@@ -927,7 +1018,8 @@ namespace topd2
       const std::vector<double> &initial_design,
       const DisplacementObjective3D *objective = nullptr,
       const DomainGeometry3D &domain = {},
-      const std::string &objective_case = {})
+      const std::string &objective_case = {},
+      const StressConstraint3D *stress_constraint = nullptr)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -1016,6 +1108,23 @@ namespace topd2
           if (!objective || !objective->constraint || !contains(objective_case) ||
               !contains(objective->load_case) || load_cases.empty())
             throw std::invalid_argument("invalid named 3D displacement constraint or objective");
+        }
+      if (stress_constraint)
+        {
+          const auto contains = [&](const std::string &name) {
+            return std::any_of(active_load_cases.begin(), active_load_cases.end(),
+              [&](const auto &load) { return load.name == name; });
+          };
+          if (!objective || !objective->constraint || objective_case.empty() ||
+              !contains(stress_constraint->load_case) ||
+              optimizer_type != OptimizerType::moving_asymptotes ||
+              (operator_representation != LinearOperatorRepresentation::assembled &&
+               operator_representation != LinearOperatorRepresentation::matrix_free_portable) ||
+              sensitivity_filter || projection.enabled || !domain_regions.empty() ||
+              regularization.type != DensityRegularizationType::none ||
+              !(std::isfinite(stress_constraint->scale) && stress_constraint->scale > 0. &&
+                std::isfinite(stress_constraint->upper_bound)))
+            throw std::invalid_argument("invalid named 3D stress constraint");
         }
       if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
                       [](const auto &load) { return load.body_force.has_value(); }) &&
@@ -1234,6 +1343,8 @@ namespace topd2
         std::vector<double> aggregate_sensitivities(n_cells, 0.0);
         std::vector<double> displacement_sensitivities(
           objective && objective->constraint ? n_cells : 0, 0.0);
+        std::vector<double> stress_sensitivities(stress_constraint ? n_cells : 0, 0.);
+        double state_stress = 0.;
         std::vector<ElasticityLoadCaseResponse> case_responses;
         case_responses.reserve(active_load_cases.size());
         double aggregate_compliance = 0.0;
@@ -1276,8 +1387,28 @@ namespace topd2
                 if (selected_response && objective->constraint)
                   displacement_sensitivities[i] = state.sensitivities[i];
               }
-            case_responses.push_back(
-              {load_case.name, load_case.weight, state.compliance});
+            ElasticityLoadCaseResponse response{load_case.name, load_case.weight, state.compliance};
+            if (selected_response && objective->constraint)
+              response.displacement = state.displacement;
+            if (stress_constraint && stress_constraint->load_case == load_case.name)
+              {
+                const auto stress_state = evaluate_cantilever_3d(
+                  nx, ny, nz, young_modulus, poisson_ratio, load_case.vertical_traction,
+                  current_penalty, void_fraction, physical_density, solver, solver_options,
+                  operator_representation, material_interpolation, current_ramp_parameter,
+                  load_case.patch, polynomial_degree, role_mapping.material_scales,
+                  role_mapping.poisson_ratios,
+                  load_case.body_force ? &*load_case.body_force : nullptr, nullptr, domain,
+                  load_case.traction_vector ? &*load_case.traction_vector : nullptr,
+                  stress_constraint);
+                linear_solve_history.push_back({linear_solve_evaluation++,
+                  linear_solve_optimization_iteration, linear_solve_phase,
+                  stress_state.state_solve});
+                state_stress = stress_state.stress;
+                stress_sensitivities = stress_state.sensitivities;
+                response.ks_stress = state_stress;
+              }
+            case_responses.push_back(std::move(response));
           }
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
@@ -1322,6 +1453,22 @@ namespace topd2
         result.compliance = aggregate_compliance + regularization_value;
         result.displacement = objective ?
           (objective->constraint ? state_displacement : aggregate_compliance * objective->scale) : 0.0;
+        result.stress = state_stress;
+        if (stress_constraint)
+          {
+            Kokkos::View<double *, MemorySpace> physical_gradient("stress_physical_gradient", n_cells);
+            Kokkos::View<double *, MemorySpace> design_gradient("stress_design_gradient", n_cells);
+            auto host_gradient = Kokkos::create_mirror_view(physical_gradient);
+            for (std::size_t i = 0; i < n_cells; ++i)
+              host_gradient(i) = stress_sensitivities[i] / stress_constraint->scale;
+            Kokkos::deep_copy(physical_gradient, host_gradient);
+            filter.apply_transpose(physical_gradient, design_gradient);
+            const auto host_design_gradient = Kokkos::create_mirror_view_and_copy(
+              Kokkos::HostSpace(), design_gradient);
+            result.stress_sensitivities.resize(n_cells);
+            for (std::size_t i = 0; i < n_cells; ++i)
+              result.stress_sensitivities[i] = host_design_gradient(i);
+          }
         if (objective && objective->constraint)
           {
             Kokkos::View<double *, MemorySpace> physical_gradient(
@@ -1412,6 +1559,12 @@ namespace topd2
       if (objective && objective->constraint)
         result.history.back().displacement_constraint_residual =
           (current.displacement - objective->upper_bound) / objective->scale;
+      if (stress_constraint)
+        {
+          result.history.back().ks_maximum_von_mises_stress = current.stress;
+          result.history.back().ks_maximum_von_mises_constraint_residual =
+            (current.stress - stress_constraint->upper_bound) / stress_constraint->scale;
+        }
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       ConstrainedMovingAsymptotes<ExecutionSpace> constrained_moving_asymptotes;
@@ -1469,7 +1622,8 @@ namespace topd2
             {
               using GradientView = typename ConstrainedMovingAsymptotes<
                 ExecutionSpace>::ConstraintGradientView;
-              GradientView gradients("elasticity_3d_constraint_gradients", 2, n_design);
+              GradientView gradients("elasticity_3d_constraint_gradients",
+                                     stress_constraint ? 3 : 2, n_design);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
               const auto host_volume = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_volume_gradient);
@@ -1477,12 +1631,17 @@ namespace topd2
                 {
                   host_gradients(0, i) = host_volume(i);
                   host_gradients(1, i) = current.displacement_sensitivities[i];
+                  if (stress_constraint)
+                    host_gradients(2, i) = current.stress_sensitivities[i];
                 }
               Kokkos::deep_copy(gradients, host_gradients);
-              const std::vector<double> residuals{
+              std::vector<double> residuals{
                 physical_volume_fraction(current.volume_density) * total_volume -
                   optimizer_target_volume,
                 (current.displacement - objective->upper_bound) / objective->scale};
+              if (stress_constraint)
+                residuals.push_back((current.stress - stress_constraint->upper_bound) /
+                                    stress_constraint->scale);
               time_optimizer_update([&]() {
                 update_design_with_constraints(optimizer_type, constrained_moving_asymptotes,
                   design, design_sensitivity, gradients, residuals, updated,
@@ -1541,6 +1700,12 @@ namespace topd2
           if (objective && objective->constraint)
             result.history.back().displacement_constraint_residual =
               (current.displacement - objective->upper_bound) / objective->scale;
+          if (stress_constraint)
+            {
+              result.history.back().ks_maximum_von_mises_stress = current.stress;
+              result.history.back().ks_maximum_von_mises_constraint_residual =
+                (current.stress - stress_constraint->upper_bound) / stress_constraint->scale;
+            }
           completed_iterations = iteration + 1;
           if (change_tolerance > 0.0 && maximum_change <= change_tolerance)
             {
@@ -1561,11 +1726,30 @@ namespace topd2
       if (objective && objective->constraint)
         result.final_displacement_constraint_residual =
           (current.displacement - objective->upper_bound) / objective->scale;
+      if (stress_constraint)
+        {
+          result.has_ks_maximum_von_mises_constraint = true;
+          result.initial_ks_maximum_von_mises_stress =
+            result.history.front().ks_maximum_von_mises_stress;
+          result.final_ks_maximum_von_mises_stress = current.stress;
+          result.ks_maximum_von_mises_constraint_upper_bound = stress_constraint->upper_bound;
+          result.ks_maximum_von_mises_constraint_scale = stress_constraint->scale;
+          result.ks_maximum_von_mises_constraint_parameter = stress_constraint->ks_parameter;
+          result.final_ks_maximum_von_mises_constraint_residual =
+            result.history.back().ks_maximum_von_mises_constraint_residual;
+        }
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
       result.final_density = std::move(current.physical_density);
+      if (stress_constraint)
+        {
+          const auto host_design = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+          result.final_design.resize(n_design);
+          for (std::size_t i = 0; i < n_design; ++i)
+            result.final_design[i] = host_design(i);
+        }
       result.final_load_case_responses = current.load_case_responses;
       result.model_setup_seconds = model_setup_seconds;
       result.projection_volume_correction_seconds = projection_volume_correction_seconds;
@@ -1994,6 +2178,24 @@ namespace topd2
               force_scale};
   }
 
+  StressEvaluation3D evaluate_elasticity_stress_3d(
+    const unsigned int nx, const unsigned int ny, const unsigned int nz,
+    const std::vector<double> &density, const StressConstraint3D &stress,
+    const LinearOperatorRepresentation representation)
+  {
+    if (representation != LinearOperatorRepresentation::assembled &&
+        representation != LinearOperatorRepresentation::matrix_free_portable)
+      throw std::invalid_argument("unsupported 3D stress evaluation operator");
+    LinearSolverOptions options;
+    options.relative_tolerance = 1e-11;
+    options.maximum_iterations = 3000;
+    const auto state = evaluate_cantilever_3d(
+      nx, ny, nz, 1., .3, -1., 3., 1e-3, density, LinearSolverType::cg_jacobi,
+      options, representation, MaterialInterpolation::simp, 3., {}, 1, {}, {},
+      nullptr, nullptr, {}, nullptr, &stress);
+    return {state.stress, state.sensitivities};
+  }
+
   DisplacementEvaluation3D evaluate_elasticity_displacement_3d(
     const unsigned int nx, const unsigned int ny, const unsigned int nz,
     const std::vector<double> &density, const DisplacementObjective3D &objective,
@@ -2025,7 +2227,9 @@ namespace topd2
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
     const DisplacementObjective3D &objective, const DomainGeometry3D &domain,
     const std::vector<ElasticityLoadCase3D> &load_cases,
-    const std::string &objective_case)
+    const std::string &objective_case,
+    const std::optional<StressConstraint3D> &stress,
+    const std::vector<double> &initial_design)
   {
     if (!std::isfinite(objective.scale) || objective.scale <= 0.0 ||
         (objective.constraint && (!std::isfinite(objective.upper_bound) ||
@@ -2041,8 +2245,8 @@ namespace topd2
         solver_options, representation, OptimizerType::moving_asymptotes,
         false, penalty, penalty, 0, MaterialInterpolation::simp, 3.0, -1.0, 0,
         {}, {}, patch, load_cases, change_tolerance, minimum_stiffness_ratio,
-        minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective, domain,
-        objective_case);
+        minimum_density, polynomial_degree, on_the_fly_filter, {}, initial_design, &objective, domain,
+        objective_case, stress ? &*stress : nullptr);
     };
     if (use_cuda)
       {

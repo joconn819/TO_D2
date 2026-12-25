@@ -2456,9 +2456,12 @@ def load_case(path):
         constraints = resolved["constraints"]
         requested = [item for item in constraints if isinstance(item, dict) and
                      item.get("type") in ("displacement_projection", "displacement_magnitude")]
+        stresses = [item for item in constraints if isinstance(item, dict) and
+                    item.get("type") == "ks_maximum_von_mises_stress"]
         if requested:
             opt = resolved["optimization"]
-            if not (len(constraints) == 1 and resolved["response"]["type"] == "compliance"
+            if not (len(requested) == 1 and len(stresses) <= 1 and
+                    len(constraints) == 1 + len(stresses) and resolved["response"]["type"] == "compliance"
                     and resolved["benchmark"] == "cantilever"
                     and resolved["mesh"]["type"] == "generated_box"
                     and resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA"
@@ -2467,7 +2470,7 @@ def load_case(path):
                     and opt["projection_mode"] == "single" and opt["regularization_type"] == "none"
                     and opt["material_interpolation"] == "SIMP"
                     and opt["penalty_continuation_iterations"] == 0
-                    and opt["initial_design_file"] is None and resolved["run_mode"] == "optimization"
+                    and resolved["run_mode"] == "optimization"
                     and (not resolved["load"]["cases"] or
                          (resolved["load"]["aggregation"] == "single" and
                           isinstance(requested[0].get("load_case"), str) and
@@ -2495,6 +2498,22 @@ def load_case(path):
                         not math.isfinite(math.hypot(*direction)) or math.hypot(*direction) == 0):
                     raise CaseConfigError("3D displacement direction must be finite and nonzero")
             resolved["displacement_constraint_3d"] = spec
+            if stresses:
+                stress = stresses[0]
+                required = {"type", "upper_bound", "scale", "ks_parameter", "load_case"}
+                if not (resolved["load"]["cases"] and set(stress) <= required | {"region", "sampling"}
+                        and required <= set(stress)
+                        and stress.get("sampling", "cell_centers") == "cell_centers"
+                        and all(_finite_number(stress[k]) and stress[k] > 0
+                                for k in ("upper_bound", "scale", "ks_parameter"))
+                        and any(load["name"] == stress["load_case"] for load in resolved["load"]["cases"])):
+                    raise CaseConfigError("invalid named 3D stress constraint")
+                region = stress.get("region", [0., 1., 0., 1., 0., 1.])
+                if (not isinstance(region, list) or len(region) != 6 or
+                        any(not _finite_number(v) for v in region) or
+                        any(not 0 <= region[i] < region[i+1] <= 1 for i in (0, 2, 4))):
+                    raise CaseConfigError("invalid 3D stress sampling region")
+                resolved["stress_constraint_3d"] = dict(stress, region=region, sampling="cell_centers")
             resolved["constraints"] = []
 
     if resolved["physics"] == "heat" and "response" not in case:

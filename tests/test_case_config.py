@@ -14,6 +14,21 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_named_stress_and_displacement_3d(self):
+        path = ROOT / "cases/elasticity-scoped-stress-displacement-3d.json"
+        case = json.loads(path.read_text())
+        resolved = load_case(path)
+        self.assertEqual(resolved["stress_constraint_3d"]["load_case"], "compression")
+        self.assertEqual(resolved["displacement_constraint_3d"]["load_case"], "transverse")
+        for field, value in (("load_case", "missing"), ("region", [0., 1.]),
+                             ("sampling", "state_solver_quadrature_points"),
+                             ("ks_parameter", 0.)):
+            with self.subTest(field=field):
+                changed = json.loads(json.dumps(case))
+                changed["constraints"][1][field] = value
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(changed))
+
     def test_named_vector_traction_3d(self):
         path = ROOT / "cases/elasticity-compression-transverse-3d.json"
         case = json.loads(path.read_text())

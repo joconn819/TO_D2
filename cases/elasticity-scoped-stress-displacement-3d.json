@@ -1,0 +1,105 @@
+{
+  "name": "elasticity-scoped-stress-displacement-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free_portable",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 8,
+    "ny": 4,
+    "nz": 4,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "aggregation": "single",
+    "objective_case": "compression",
+    "cases": [
+      {
+        "name": "compression",
+        "traction_vector": [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        "patch": {
+          "center_y": 0.5,
+          "center_z": 0.5,
+          "width_y": 0.3,
+          "width_z": 0.4
+        }
+      },
+      {
+        "name": "transverse",
+        "traction_vector": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "patch": {
+          "center_y": 0.5,
+          "center_z": 0.5,
+          "width_y": 0.3,
+          "width_z": 0.4
+        }
+      }
+    ]
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.35,
+    "move_limit": 0.1,
+    "design_filter": "two_field_density",
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "regularization_type": "none",
+    "change_tolerance": 0.0
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "constraints": [
+    {
+      "type": "displacement_magnitude",
+      "point": {
+        "x": 0.8,
+        "y": 0.6,
+        "z": 0.4
+      },
+      "scale": 46.3,
+      "upper_bound": 44.0,
+      "load_case": "transverse"
+    },
+    {
+      "type": "ks_maximum_von_mises_stress",
+      "upper_bound": 0.6,
+      "scale": 0.6,
+      "ks_parameter": 10.0,
+      "load_case": "compression",
+      "sampling": "cell_centers",
+      "region": [
+        0.25,
+        0.75,
+        0.25,
+        0.75,
+        0.25,
+        0.75
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "max_relative_gap": 7.727024407702077e-09,
+  "constraints": [
+    {
+      "type": "displacement_magnitude",
+      "initial": 12.439485043166297,
+      "final": 12.400000001433588,
+      "normalized_final_residual": 1.1946562257965829e-10,
+      "upper_bound": 12.4,
+      "scale": 12,
+      "load_case": "transverse"
+    },
+    {
+      "type": "ks_maximum_von_mises_stress",
+      "initial": 0.5852996101134178,
+      "final": 0.5850000000001562,
+      "normalized_final_residual": 2.67022871050871e-13,
+      "upper_bound": 0.585,
+      "scale": 0.585,
+      "ks_parameter": 10,
+      "load_case": "compression",
+      "sampling": "cell_centers",
+      "region": [
+        0.25,
+        0.75,
+        0.25,
+        0.75,
+        0.25,
+        0.75
+      ],
+      "total_design_sensitivity_available": true
+    }
+  ],
+  "iterations": 80
+}
