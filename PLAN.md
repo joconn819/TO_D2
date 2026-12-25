@@ -35,6 +35,13 @@ energy and gradient gates. These task completions do not establish general
 continuum or optimized-topology convergence. Those research questions
 remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
 
+**December 25 checkpoint — 8.A.2 scaled augmented-Lagrangian screen.**
+The scaled screen reaches feasible volume 0.2838834 within 85 evaluations,
+but projected stationarity 0.9105 and complementarity 0.6414 remain poor.
+Independent reassembly agrees within 2.26e−12 relative. The corrected descent
+still has better stationarity. Source padding and optimization qualification
+remain open. See the [source crosswalk](benchmarks/rutsch-l-bracket-source-crosswalk.md#scaled-augmented-lagrangian-screen).
+
 **December 25 checkpoint — 8.A.2 augmented-Lagrangian screen.** The
 [bounded source-grid screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#augmented-lagrangian-screen)
 retains a feasible 0.28845-volume design at 100 evaluations. Its stationarity

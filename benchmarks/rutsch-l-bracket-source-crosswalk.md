@@ -470,3 +470,24 @@ $PY benchmarks/rutsch_source_augmented.py docs/assets/data/rutsch-source-exact-2
 $PY benchmarks/check_rutsch_source_kkt.py /tmp/source-augmented.json --output /tmp/source-augmented-kkt.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-augmented.json
 ```
+
+## Scaled augmented-Lagrangian screen
+
+The [scaled screen](rutsch_source_scaled_al.py) normalizes the objective by
+the initial maximum absolute design derivative and uses larger initial
+multipliers and penalties. It retains independent stress and displacement
+KS inequalities and the 100-evaluation ceiling. The optimizer stops at its
+85-evaluation optimization limit with a feasible field of volume 0.2838834.
+Sampled stress and displacement utilizations are 0.999427 and 0.999805.
+Independent state reassembly agrees within 2.26e−12 relative. The fitted
+projected stationarity is 0.9105 and complementarity is 0.6414. The lower
+volume therefore does not qualify the optimization or resolve the padding
+assumption. The corrected feasible descent remains better on stationarity.
+
+[Field and audits](../docs/assets/data/rutsch-source-exact-20261225/)
+
+```sh
+$PY benchmarks/rutsch_source_scaled_al.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/source-scaled-al.json
+$PY benchmarks/check_rutsch_source_kkt.py /tmp/source-scaled-al.json --output /tmp/source-scaled-al-kkt.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-scaled-al.json
+```
