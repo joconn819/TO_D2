@@ -113,3 +113,15 @@ ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/rutsch_scoped_al_reference.py --grid 40 --output /tmp/scoped-al.json
 ```
+
+The same derivative check now covers an extruded 3D bracket at
+[20×20×2](../docs/assets/data/rutsch-scoped-al-20261224/rutsch-al-20x2.json)
+and [40×40×4](../docs/assets/data/rutsch-scoped-al-20261224/rutsch-al-40x4.json).
+The directional errors are below 1.3e−7 and the state residuals below 4e−12.
+These are illustrative 3D extensions of the local constraint formulation.
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/rutsch_scoped_al_reference.py --grid 40 --depth 4 --output /tmp/scoped-al-3d.json
+```

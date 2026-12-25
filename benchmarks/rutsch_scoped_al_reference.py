@@ -11,9 +11,11 @@ from scipy.sparse.linalg import splu
 from l_bracket_stress_reference import LBracket, element_operators, von_mises
 
 
-def run(n):
-    model = LBracket(n)
-    _, _, bq, constitutive, unit = element_operators((1/n, 1/n), .3)
+def run(n, nz=0):
+    model = LBracket(n, nz)
+    dim = model.dim
+    spacing = (1/n, 1/n, .2/nz) if nz else (1/n, 1/n)
+    _, _, bq, constitutive, unit = element_operators(spacing, .3)
     center = bq.mean(axis=0)
     count = len(model.dofs)
     index = np.arange(count)
@@ -23,7 +25,7 @@ def run(n):
     stress_limit, displacement_limit = 70., 1e-4
     # Independent horizontal load on the same edge for the displacement case.
     force_x = np.zeros_like(model.force)
-    force_x[0::2] = model.force[1::2]
+    force_x[0::dim] = model.force[1::dim]
     loaded_x = np.flatnonzero(force_x)
     stress_r = .01/count
     displacement_r = .01/len(loaded_x)
@@ -76,7 +78,7 @@ def run(n):
     error = abs(fd-adjoint)/max(abs(fd), abs(adjoint), 1e-12)
     if error > 2e-5 or residual > 1e-8:
         raise ValueError(f"AL derivative or state check failed: {error}, {residual}")
-    return dict(grid=[n,n], active_cells=count, independent_states=2,
+    return dict(grid=[n,n]+([nz] if nz else []), active_cells=count, independent_states=2,
                 stress_case="vertical", displacement_case="horizontal",
                 al_value=value, maximum_stress_residual=gs, maximum_displacement_residual=gd,
                 relative_state_residual=residual, difference_step=step,
@@ -87,6 +89,7 @@ def run(n):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--grid", type=int, choices=(20, 40, 80, 160), default=20)
+    parser.add_argument("--depth", type=int, choices=(0, 2, 4), default=0)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(run(args.grid), indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(run(args.grid, args.depth), indent=2, allow_nan=False)+"\n")
