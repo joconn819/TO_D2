@@ -15,9 +15,7 @@ from scipy.spatial import cKDTree
 from rutsch_separate_volume_reference import SeparateReference
 
 
-def run(n):
-    ref = SeparateReference(n, .003)
-    p = ref.p
+def zero_exterior_filter(p, n):
     centers = (p.model.origins+.5)/n
     radius = .015
     reach = int(np.ceil(radius*n))
@@ -33,6 +31,13 @@ def run(n):
     interior = abs(active_weight-full_weight) < 1e-12*full_weight
     if np.any(row_sums > 1.+1e-12) or np.any(row_sums <= 0.) or not np.any(interior):
         raise ValueError("invalid padded filter")
+    return padded, row_sums, interior
+
+
+def run(n):
+    ref = SeparateReference(n, .003)
+    p = ref.p
+    padded, row_sums, interior = zero_exterior_filter(p, n)
     index = np.arange(p.ns)
     x = .65+.04*np.sin(.31*index)
     direction = np.cos(.37*index)

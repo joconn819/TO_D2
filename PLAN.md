@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 frozen padding transfer.** The
+40² feasible field fails both constraints after transfer to 80² and 160²
+under active and zero-exterior filtering. The [transfer study](benchmarks/rutsch-l-bracket-source-crosswalk.md#frozen-design-padding-transfer)
+checks the padded derivative and leaves source-matched optimization open.
+
 **December 25 checkpoint — separate 3D load states.** The stress
 adjoint now shares the compression state while the transverse displacement
 state remains independent. The 20-update example uses 42 instead of 63

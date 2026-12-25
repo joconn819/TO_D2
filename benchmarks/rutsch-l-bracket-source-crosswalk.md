@@ -320,3 +320,27 @@ stops after 24 state evaluations. The
 [reassembled field](../docs/assets/data/rutsch-volume-pilot-20261224/feasible-descent-audit40.json)
 has volume 0.6622484 and satisfies both sampled limits. The small
 improvement indicates that the current line search stalls near the bounds.
+
+## Frozen design padding transfer
+
+The [transfer study](rutsch_padding_transfer.py) prolongs the feasible 40²
+raw design to 80² and 160² without optimization. It compares active
+normalization with zero exterior padding on the cell-center lattice.
+This convention remains an assumption about the source.
+
+| Grid | Active stress KS residual | Padded stress KS residual | Active displacement KS residual | Padded displacement KS residual |
+| --- | ---: | ---: | ---: | ---: |
+| [80²](../docs/assets/data/rutsch-source-setup-20261224/padding-transfer-80.json) | 1.641 | 1.633 | 0.347 | 0.352 |
+| [160²](../docs/assets/data/rutsch-source-setup-20261224/padding-transfer-160.json) | 13.964 | 13.923 | 1.086 | 1.125 |
+
+Both transferred fields fail the sampled constraints. The padded filter
+directional checks have relative errors below 3.5e−6. The runs use four
+evaluations each, with peak RSS below 245,000 KiB. Refinement changes the
+stress sampling and KS aggregation, and the transferred design is frozen.
+These values do not establish optimized mesh convergence.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+build/reference-venv/bin/python benchmarks/rutsch_padding_transfer.py   docs/assets/data/rutsch-separate-volume-20261225/field-warm-40.json   --grid 80 --output /tmp/padding-transfer-80.json
+```
