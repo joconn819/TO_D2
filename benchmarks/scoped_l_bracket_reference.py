@@ -102,7 +102,7 @@ class ScopedBracket:
             raise ValueError(f"directional derivative mismatch {error}")
         return error
 
-    def optimize(self, restore=False):
+    def optimize(self, restore=False, scale_objective=False):
         # Cache each state evaluation so objective and constraints share solves.
         cache = {}
         count = 0
@@ -124,9 +124,10 @@ class ScopedBracket:
                     best.update(score=score, x=x.copy(), result=cache["result"])
             return cache["result"]
         initial = np.ones(self.n)
+        objective_scale = float(self.n) if scale_objective else 1.
         try:
-            result = minimize(lambda x: evaluate(x)[0], initial,
-                              jac=lambda x: evaluate(x)[1], method="SLSQP",
+            result = minimize(lambda x: objective_scale*evaluate(x)[0], initial,
+                              jac=lambda x: objective_scale*evaluate(x)[1], method="SLSQP",
                               bounds=[(.05, 1.)]*self.n,
                               constraints=[dict(type="ineq", fun=lambda x: -evaluate(x)[2],
                                                 jac=lambda x: -evaluate(x)[3])],
@@ -164,6 +165,7 @@ class ScopedBracket:
                     displacement_limit=self.displacement_limit, evaluations=count,
                     iterations=iterations, success=success,
                     stop_message=message, restoration_fraction=fraction,
+                    objective_scale=objective_scale,
                     metrics=metrics, design=design.tolist())
 
 
@@ -178,11 +180,12 @@ if __name__ == "__main__":
     parser.add_argument("--stress-limit", type=float, default=70.)
     parser.add_argument("--displacement-limit", type=float, default=.003)
     parser.add_argument("--restore", action="store_true", help="reserve evaluations for feasibility restoration")
+    parser.add_argument("--scale-objective", action="store_true", help="scale volume by active cell count")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     bracket = ScopedBracket(args.grid, args.depth_cells, args.stress_limit, args.displacement_limit)
     error = bracket.check_derivatives()
-    result = bracket.optimize(args.restore)
+    result = bracket.optimize(args.restore, args.scale_objective)
     result.update(grid=[args.grid, args.grid]+([args.depth_cells] if args.depth_cells else []),
                   directional_relative_error=error)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

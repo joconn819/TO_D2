@@ -1,0 +1,22 @@
+{
+  "grid": [
+    20,
+    20,
+    2
+  ],
+  "volume": 0.6803049733839843,
+  "reassembly_absolute_gap": 0.0,
+  "state_residual": 5.204241075383108e-13,
+  "ks_residuals": [
+    -3.0995404571854123e-07,
+    -1.170465603272941e-06
+  ],
+  "projected_stationarity": 0.6215559008783514,
+  "scaled_multipliers": [
+    12.810548007212075,
+    7.221900536900232
+  ],
+  "complementarity": 8.452986168700107e-06,
+  "multiplier_fit": "nonnegative least squares on interior design variables",
+  "active_constraint_tolerance": 0.001
+}

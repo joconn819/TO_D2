@@ -65,3 +65,30 @@ $PY benchmarks/scoped_l_bracket_reference.py --grid 20 --depth-cells 2 \
   --stress-limit 250 --displacement-limit .0018 --output /tmp/bracket-3d.json
 $PY -m unittest discover -s tests -p test_scoped_l_bracket_reference.py
 ```
+
+## Stationarity checks
+
+The [field checker](check_scoped_l_bracket_kkt.py) reassembles the two states,
+fits nonnegative multipliers on interior variables, and reports the maximum
+box-projected Lagrangian residual. It scales the volume gradient by its largest
+absolute component and scales each constraint Jacobian similarly. Constraints
+within 0.001 of active are included in the fit.
+
+The restored 2D and 3D fields have stationarity estimates 0.5024 and 0.6216.
+Complementarity estimates are 0.00124 and 8.45e−6. These estimates do not
+qualify stationarity. A separate screen scaling the SLSQP objective by the
+active cell count stopped at 83 optimization evaluations with worse feasible
+volumes, 0.60986 and 0.76316. Its stationarity estimates are 0.95. Objective
+scaling is therefore left off by default.
+
+[2D KKT](../docs/assets/data/scoped-l-bracket-20261225/2d-kkt.json)
+· [3D KKT](../docs/assets/data/scoped-l-bracket-20261225/3d-kkt.json)
+· [2D scaled field](../docs/assets/data/scoped-l-bracket-20261225/2d-scaled-objective.json)
+· [3D scaled field](../docs/assets/data/scoped-l-bracket-20261225/3d-scaled-objective.json)
+· [2D scaled KKT](../docs/assets/data/scoped-l-bracket-20261225/2d-scaled-objective-kkt.json)
+· [3D scaled KKT](../docs/assets/data/scoped-l-bracket-20261225/3d-scaled-objective-kkt.json)
+
+```sh
+$PY benchmarks/check_scoped_l_bracket_kkt.py \
+  docs/assets/data/scoped-l-bracket-20261225/2d-restored.json --output /tmp/kkt.json
+```

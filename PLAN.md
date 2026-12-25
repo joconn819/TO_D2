@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**Separate-load bracket examples.** The [2D and 3D reference screens](benchmarks/scoped-l-bracket-reference.md) solve downward stress and horizontal displacement states independently. Both reach their iteration caps. Optional restoration produces negative KS residuals within 100 evaluations. The 3D example uses scaled limits. Native bracket optimization and stationarity remain open.
+**Separate-load bracket examples.** The [2D and 3D reference screens](benchmarks/scoped-l-bracket-reference.md) solve downward stress and horizontal displacement states independently. Both reach their iteration caps. Optional restoration produces negative KS residuals within 100 evaluations. The 3D example uses scaled limits. The [stationarity checks](benchmarks/scoped-l-bracket-reference.md#stationarity-checks) estimate residuals of 0.5024 and 0.6216. Native bracket optimization and stationarity remain open.
 
 **December 25 checkpoint — 2.C.3 projected spectral and transfer screens.**
 The [3D spectral report](benchmarks/projected-spectral-phase-3d.md) records

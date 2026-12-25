@@ -29,5 +29,13 @@ class ScopedBracketTests(unittest.TestCase):
                 self.assertLess(ScopedBracket(20, depth).check_derivatives(), 2e-5)
 
 
+class ScopedBracketRestorationTests(unittest.TestCase):
+    def test_bounded_restoration(self):
+        result = ScopedBracket(20).optimize(restore=True)
+        self.assertLessEqual(result["evaluations"], 100)
+        self.assertLessEqual(result["metrics"]["stress_ks_residual"], 0.)
+        self.assertLessEqual(result["metrics"]["displacement_ks_residual"], 0.)
+
+
 if __name__ == "__main__":
     unittest.main()
