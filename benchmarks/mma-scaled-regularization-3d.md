@@ -39,3 +39,30 @@ timeout 3600 python3 tools/topd2.py run cases/c3-ramp-continuation-60-mma-elasti
 timeout 3600 python3 tools/topd2.py run cases/c3-mma-scaled-3d-large.json --backend serial --executable "$EXE" --output-dir /tmp/scaled --no-realization
 python3 benchmarks/check_scaled_mma_3d.py /tmp/control /tmp/scaled --output /tmp/audit.json
 ```
+
+## Independent stationarity audit
+
+The opt-in scaled path now exports the final raw design. A fresh large run
+reproduces the 60-update stop. Independent sparse Q1 assembly, RAMP
+interpolation, robust projection, filter transpose and phase-field
+regularization reproduce the final objective within 4.52e−13 relative and
+volume within 1.99e−14 absolute. The independently recomputed state residual
+is 9.90e−11 after 1,002 CG iterations.
+
+The projected Lagrangian estimate divides the objective gradient by its
+largest absolute component and fits a nonnegative volume multiplier using
+a scalar search. The unit-step box-projected maximum residual is 0.09682,
+with complementarity 6.99e−10. The large design therefore remains above
+the 0.01 stationarity threshold as well as the 0.01 change threshold.
+The 16×8×8 pilot gives 0.00675 stationarity at its 53-update stop.
+These are local numerical estimates for the fixed discrete problem.
+The scalar search uses a logarithmic bracket with bounded refinements.
+
+[Audit evidence and compressed raw designs](../docs/assets/data/scaled-mma-kkt-20261225/)
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+D=docs/assets/data/scaled-mma-kkt-20261225
+build/reference-venv/bin/python benchmarks/check_scaled_mma_3d_kkt.py \
+  cases/c3-mma-scaled-3d-large.json "$D/large.design.csv.gz" "$D/large-summary.json"
+```

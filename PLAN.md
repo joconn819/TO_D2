@@ -7,6 +7,14 @@ and [3D example](benchmarks/scoped-stress-displacement-3d.md) independently
 check compression stress and transverse displacement. The Gmsh L-bracket
 optimization path does not yet support named multiple loads.
 
+**December 25 checkpoint — 2.C.3 independent scaled-MMA stationarity.**
+The [independent audit](benchmarks/mma-scaled-regularization-3d.md#independent-stationarity-audit)
+reconstructs the large final objective and volume from the exported raw
+design. Its projected stationarity estimate is 0.09682 against 0.01,
+and the 60-update change remains 0.1. The small pilot estimates 0.00675.
+Both serialized builds and scoped constraint regressions pass. Preserve
+the large run cap; 2.C.3 remains open.
+
 **December 25 handoff — remaining qualification.** Tasks 2.D.3 and 2.D.5
 have completed their bounded ladder and policy work. The remaining active
 tasks are 2.C.3 and 8.A.2.

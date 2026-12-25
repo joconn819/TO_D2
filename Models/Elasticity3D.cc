@@ -1873,7 +1873,7 @@ namespace topd2
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
       result.final_density = std::move(current.physical_density);
-      if (stress_constraint || spectral_gradient)
+      if (stress_constraint || spectral_gradient || mma_scaled_regularization)
         {
           const auto host_design = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
           result.final_design.resize(n_design);

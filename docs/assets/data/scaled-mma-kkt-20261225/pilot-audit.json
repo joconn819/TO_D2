@@ -1,0 +1,16 @@
+{
+  "cells": 1024,
+  "objective": 0.2723730264924917,
+  "volume": 0.39999999999999913,
+  "objective_relative_error": 5.88998217350122e-14,
+  "volume_absolute_error": 5.551115123125783e-16,
+  "state_relative_residual": 8.473719983116663e-11,
+  "state_cg_iterations": 210,
+  "gradient_scale": 0.002112170785004074,
+  "multiplier": 325.51375381913493,
+  "stationarity": 0.006748888954017929,
+  "complementarity": 2.8911429145773487e-13,
+  "positive_constraint_residual": 0.0,
+  "iterations": 53,
+  "stop_reason": "change_tolerance"
+}
