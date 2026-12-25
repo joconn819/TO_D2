@@ -402,6 +402,17 @@ if(BUILD_TESTING)
   set_tests_properties(two_scoped_stresses_case PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  if(Kokkos_ENABLE_CUDA)
+    set(_scoped_3d_backend cuda)
+  else()
+    set(_scoped_3d_backend serial)
+  endif()
+  add_test(NAME scoped_stress_displacement_case_3d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_scoped_stress_displacement_3d.py"
+      "$<TARGET_FILE:topd2>" "${_scoped_3d_backend}")
+  set_tests_properties(scoped_stress_displacement_case_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME local_heat_adaptive_case_3d
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_adaptive_case.py"
       "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-heat-adaptive-3d.json")
