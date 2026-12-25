@@ -45,3 +45,25 @@ build/reference-venv/bin/python benchmarks/check_scaled_mma_3d_kkt.py \
 The spectral-to-spectral run uses `cases/c3-projected-spectral-phase-3d-coarse.json`
 and `cases/initial-designs/coarse-spectral-to-fine-3d.json`. Its independently
 audited field and history are archived as `projected-transfer.*`.
+
+## Half-move transfer screen
+
+The [half-move case](../cases/c3-projected-spectral-half-move-3d.json) starts
+from the same coarse spectral transfer as the preceding fine run. It uses
+a 0.05 move limit for the same 60-update cap. The final objective is
+0.28656611, maximum change is 0.03552, and independent projected stationarity
+is 0.05626. The 0.1 move run gave 0.28652809, 0.01980 and 0.02708,
+respectively. Both miss the 0.01 gates. The half-move run offers no
+qualification improvement. Its independent objective error is 5.82e−13
+relative and state residual is 9.85e−11.
+
+[Audit](../docs/assets/data/c3-spectral-half-move-20261225/audit.json)
+· [Raw design](../docs/assets/data/c3-spectral-half-move-20261225/design.csv.gz)
+· [History](../docs/assets/data/c3-spectral-half-move-20261225/history.csv.gz)
+
+```sh
+ulimit -v 4194304
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 HWLOC_COMPONENTS=-gl
+python3 tools/topd2.py run cases/c3-projected-spectral-half-move-3d.json --backend serial --executable build/repo-serial/projection-bin/topd2 --output-dir /tmp/half-move --no-realization
+build/reference-venv/bin/python benchmarks/check_scaled_mma_3d_kkt.py cases/c3-projected-spectral-half-move-3d.json /tmp/half-move/c3-projected-spectral-half-move-3d.design.csv /tmp/half-move/c3-projected-spectral-half-move-3d.optimization.json
+```

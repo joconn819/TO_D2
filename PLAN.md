@@ -1,5 +1,9 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 half-move transfer.** The [bounded spectral screen](benchmarks/projected-spectral-phase-3d.md#half-move-transfer-screen) reaches stationarity 0.05626 and change 0.03552 at 60 updates. Independent objective and residual checks pass. The earlier 0.1 move transfer remains closer to the combined gate. No cap was extended.
+
+**December 25 verification — scoped Gmsh loads.** Serialized Serial and CUDA builds pass. The full suites pass 365/365 and 602/602 tests with the reference Python dependencies and `HWLOC_COMPONENTS=-gl`. Independent SciPy Q1 reassembly agrees within 3.5e−12 relative. The [published result](benchmarks/gmsh-scoped-stress-displacement.md) includes load-isolation and bound-sensitivity checks. Pages deployment succeeded for commit 1032721a.
+
 **December 25 checkpoint — scoped Gmsh loads.** The [2D L-bracket](benchmarks/gmsh-scoped-stress-displacement.md) now solves downward stress and transverse displacement separately, with individual constraints and a shared density. Gradient, load-isolation, feasible-history and Serial/CUDA checks pass. Both bounded examples remain iteration-limited. This implementation covers 2D Gmsh; the 3D bracket reference remains separate.
 
 **Full verification checkpoint.** The Serial 364-test and CUDA 601-test suites passed after rerunning two SciPy-dependent tests with the reference environment on `PYTHONPATH`. The portable prototype needs `HWLOC_COMPONENTS=-gl` on this host. See the [verification notes](benchmarks/scoped-stress-displacement-3d.md#full-test-suite).
