@@ -5,7 +5,8 @@
 uses vertical stress and horizontal displacement loads. The warm 40²
 field meets both conservative KS bounds at volume 0.68770. An illustrative
 20×20×2 extrusion meets both bounds with a thickness-scaled stress limit.
-A warm 300-limit run brings both KS bounds within 1.1e−6 of active.
+A warm 300-limit run brings both KS bounds within 1.1e−6 of active,
+but its projected stationarity residual is 0.594.
 Both reach iteration caps. Padding sensitivity is checked through 160²;
 source padding and exact stiffness remain unqualified.
 

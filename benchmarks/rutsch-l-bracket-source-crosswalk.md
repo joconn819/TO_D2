@@ -281,6 +281,11 @@ is 0.66923, stress utilization 0.999689 and displacement utilization
 0.979160. Both KS constraints are active within 1.1e−6 of zero.
 Independent reassembly agrees within 1.0e−13. This remains a bounded
 discrete result without an optimality or mesh-convergence certificate.
+The [projected KKT estimate](../docs/assets/data/rutsch-separate-volume-20261225/kkt-3d-warm.json)
+has stationarity residual 0.594 and complementarity 1.68e−5.
+The objective gradient is scaled by its largest absolute component before
+fitting nonnegative multipliers. Directional differences agree within
+2.9e−8. The stationarity result is poor despite the feasible constraints.
 
 [3D fields and audits](../docs/assets/data/rutsch-separate-volume-20261225/)
 
