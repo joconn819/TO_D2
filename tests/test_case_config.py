@@ -812,8 +812,16 @@ class CaseConfigTests(unittest.TestCase):
         resolved = load_case(self.write_case(data))
         self.assertEqual(len(resolved["load"]["cases"]), 2)
         self.assertEqual(len(resolved["constraints"]), 2)
+        for index in range(2):
+            missing_scope = json.loads(json.dumps(data))
+            del missing_scope["constraints"][index]["load_aggregation"]
+            with self.subTest(index=index), self.assertRaisesRegex(
+                    CaseConfigError, "explicit load_case or load_aggregation"):
+                load_case(self.write_case(missing_scope))
         data["load"]["aggregation"] = "worst_case"
-        with self.assertRaisesRegex(CaseConfigError, "weighted_sum aggregation"):
+        load_case(self.write_case(data))
+        del data["constraints"][0]["load_aggregation"]
+        with self.assertRaisesRegex(CaseConfigError, "explicit load_case or load_aggregation"):
             load_case(self.write_case(data))
 
     def test_named_load_explanations(self):

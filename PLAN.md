@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Load-case scope safeguard.** Multiple-load elasticity response constraints
+now require an explicit `load_case` or `load_aggregation`. The objective
+aggregation cannot silently select a constraint aggregation. The [2D example](benchmarks/scoped-compression-transverse.md)
+and [3D example](benchmarks/scoped-stress-displacement-3d.md) independently
+check compression stress and transverse displacement. The Gmsh L-bracket
+optimization path does not yet support named multiple loads.
+
 **December 25 handoff — remaining qualification.** Tasks 2.D.3 and 2.D.5
 have completed their bounded ladder and policy work. The remaining active
 tasks are 2.C.3 and 8.A.2.

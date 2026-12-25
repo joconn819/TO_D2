@@ -2904,9 +2904,9 @@ def load_case(path):
                 if constraint["load_aggregation"] not in ("weighted_sum", "worst_case"):
                     raise CaseConfigError(f"{label}.load_aggregation requires weighted_sum or worst_case")
                 expected_fields.add("load_aggregation")
-            elif resolved["load"]["aggregation"] != "weighted_sum":
+            else:
                 raise CaseConfigError(f"{label} needs an explicit load_case or load_aggregation "
-                                      "unless the objective uses weighted_sum aggregation")
+                                      "when multiple load cases are defined")
         if set(constraint) != expected_fields:
             raise CaseConfigError(
                 f"{label} must contain exactly " + ", ".join(sorted(expected_fields))

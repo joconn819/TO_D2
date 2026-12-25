@@ -53,6 +53,7 @@
         "x": 0.8,
         "y": 0.5
       },
+      "load_aggregation": "weighted_sum",
       "direction": [
         0,
         1
@@ -62,7 +63,8 @@
       "type": "ks_maximum_von_mises_stress",
       "upper_bound": 2.5,
       "scale": 2.5,
-      "ks_parameter": 12.0
+      "ks_parameter": 12.0,
+      "load_aggregation": "weighted_sum"
     }
   ],
   "optimization": {

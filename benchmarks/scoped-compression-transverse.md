@@ -16,6 +16,11 @@ Set `load.aggregation` to `single` and `load.objective_case` to the
 objective's load name. Omit weights from every load and specify `load_case`
 on every response constraint. The runner supplies normalized compatibility
 values to the native interface, which ignores them for named responses.
+For multiple loads, each response constraint must explicitly specify
+`load_case` or `load_aggregation`. The objective's aggregation never
+implicitly selects the constraint aggregation. Use `load_case` for an
+independent inequality. Weighted and worst-case constraints require an
+explicit `load_aggregation` and remain available for intentional use.
 For single-objective runs, the result lists `objective_selected` for each load
 and omits compatibility weights. Existing explicitly weighted cases remain supported. A weighted or worst-case
 response requires the existing weighted input format.
