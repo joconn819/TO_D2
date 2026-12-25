@@ -33,6 +33,17 @@ compliance 0.00108827224560 with relative difference 3.06e−12. The native
 reference accepts traction intensity, so the check supplies −20 N/m over
 the 0.05 m segment. Both free residual and vertical force balance pass.
 
+The same check now covers the following fixed-solid grids.
+
+| Grid | Compliance | Relative native difference |
+| --- | ---: | ---: |
+| [40×40](../docs/assets/data/rutsch-source-setup-20261224/rutsch-setup-40.json) | 0.00110610837335 | 1.40e−11 |
+| [80×80](../docs/assets/data/rutsch-source-setup-20261224/rutsch-setup-80.json) | 0.00111312724753 | 5.38e−11 |
+| [160×160](../docs/assets/data/rutsch-source-setup-20261224/rutsch-setup-160.json) | 0.00111604242584 | 2.24e−10 |
+
+All grids preserve the 0.05 m segment and −1 N resultant. The finest
+independent solve used 206,372 KiB peak RSS under the 4 GiB cap.
+
 This verifies the stated geometric and elastic setup for a uniform solid
 field. It does not implement the source's local stress relaxation, nodal
 displacement constraints, padding, volume objective or augmented Lagrangian.
@@ -45,4 +56,33 @@ ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/rutsch_l_bracket_setup.py \
   --executable build/repo-serial/projection-bin/topd2 --output /tmp/rutsch-setup.json
+```
+
+Use `--grid 40`, `--grid 80` or `--grid 160` for the finer checks.
+
+## Independent relaxed center-stress reference
+
+The [independent stress reference](rutsch_relaxed_stress_reference.py)
+implements the source's element-center base-material von Mises stress
+multiplied by `rho / (0.2 + 0.8 rho)`, following equations 9–12 of
+[Rutsch et al.](https://doi.org/10.1007/s00158-024-03954-0).
+The state uses SIMP stiffness proportional to `rho³`. A weighted sum of
+local stresses exercises the transpose Jacobian through one adjoint solve,
+including the explicit relaxation derivative and the state derivative.
+Deterministic nonuniform physical densities are checked by central differences.
+
+The 20², 40², 80² and 160² checks have directional relative errors below
+2.8e−6 and state residuals below 2e−11. This reference tests the stress
+functional and its derivative. It does not yet provide native local constraints
+or the source's augmented-Lagrangian optimizer.
+
+[20](../docs/assets/data/rutsch-relaxed-stress-20261224/grid-20.json)
+· [40](../docs/assets/data/rutsch-relaxed-stress-20261224/grid-40.json)
+· [80](../docs/assets/data/rutsch-relaxed-stress-20261224/grid-80.json)
+· [160](../docs/assets/data/rutsch-relaxed-stress-20261224/grid-160.json)
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/rutsch_relaxed_stress_reference.py --grid 40 --output /tmp/stress.json
 ```

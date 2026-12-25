@@ -1,9 +1,14 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 8.A.2 relaxed stress reference.** The
+[independent center-stress and adjoint reference](benchmarks/rutsch-l-bracket-source-crosswalk.md#independent-relaxed-center-stress-reference)
+passes directional checks on 20²–160² grids. Native local constraints and
+source-matched volume optimization remain open.
+
 **December 24 checkpoint — 8.A.2 source setup.** The
 [Rutsch L-bracket fixed-field check](benchmarks/rutsch-l-bracket-source-crosswalk.md#fixed-field-setup-check)
-matches the specified geometry, resultant and plane-stress material at
-20×20. Native and independent compliance agree within 3.1e−12 relative.
+matches the specified geometry, resultant and plane-stress material on
+20²–160² grids. Native and independent compliance agree within 2.3e−10 relative.
 Source-matched constrained volume optimization remains open.
 
 **December 24 checkpoint — 2.D.5 nested clipped-load bound.** The

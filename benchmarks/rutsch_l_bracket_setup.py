@@ -14,11 +14,11 @@ from l_bracket_stress_reference import LBracket, element_operators
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(executable):
-    n, young, nu, resultant = 20, 100000., .3, -1.
+def run(executable, n):
+    young, nu, resultant = 100000., .3, -1.
     model = LBracket(n)
     _, _, _, _, unit = element_operators((1/n, 1/n), nu)
-    if len(model.dofs) != 256 or abs(model.force.sum()-resultant) > 1e-12:
+    if len(model.dofs) != 16*n*n//25 or abs(model.force.sum()-resultant) > 1e-12:
         raise ValueError("active domain or load mismatch")
     matrix = coo_matrix(((young*unit[None, :, :]*np.ones((len(model.dofs), 1, 1))).ravel(),
                          (model.rows, model.cols)), shape=(model.size, model.size)).tocsr()
@@ -29,7 +29,7 @@ def run(executable):
     reaction = residual[model.fixed].reshape(-1, 2).sum(axis=0)
     compliance = float(model.force @ displacement)
     command = [str(executable), "--gmsh-elasticity-reference",
-               str(ROOT/"cases/meshes/l-bracket-20x20.msh"),
+               str(ROOT/f"cases/meshes/l-bracket-{n}x{n}.msh"),
                "--clamp-boundary-physical-id", "1", "--load-boundary-physical-id", "2",
                "--vertical-traction", "-20", "--young-modulus", str(young),
                "--poisson-ratio", str(nu), "--kinematics", "plane_stress"]
@@ -48,6 +48,7 @@ def run(executable):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
+    parser.add_argument("--grid", type=int, choices=(20, 40, 80, 160), default=20)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(run(args.executable.resolve()), indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(run(args.executable.resolve(), args.grid), indent=2, allow_nan=False)+"\n")

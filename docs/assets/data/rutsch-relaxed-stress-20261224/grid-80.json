@@ -1,0 +1,16 @@
+{
+  "grid": [
+    80,
+    80
+  ],
+  "active_cells": 4096,
+  "stress_sampling": "element_center",
+  "stress_epsilon": 0.2,
+  "difference_step": 0.0001,
+  "weighted_stress": 103.85667464476573,
+  "maximum_relaxed_stress": 684.3310007990827,
+  "relative_state_residual": 6.305617092820305e-12,
+  "directional_finite_difference": -1.650684372265232,
+  "directional_adjoint": -1.6506876223961755,
+  "directional_relative_error": 1.96895578508701e-06
+}
