@@ -51,6 +51,42 @@ int check_mma(const char *backend)
       return EXIT_FAILURE;
     }
 
+  // Scaling either gradient family must leave the regularized MMA proposal
+  // unchanged when its regularization is scaled with that family.
+  auto scaled_proposal = [&](const double objective_scale, const double volume_scale) {
+    topd2::MovingAsymptotes<ExecutionSpace> scaled_optimizer(true);
+    Kokkos::View<double *, MemorySpace> x("scaled_x", 4), g("scaled_g", 4),
+      v("scaled_v", 4), next("scaled_next", 4);
+    auto hx = Kokkos::create_mirror_view(x);
+    auto hg = Kokkos::create_mirror_view(g);
+    auto hv = Kokkos::create_mirror_view(v);
+    for (unsigned int i = 0; i < 4; ++i)
+      {
+        hx(i) = 0.5;
+        hg(i) = (-4.0 + i) * objective_scale;
+        hv(i) = volume_scale;
+      }
+    Kokkos::deep_copy(x, hx);
+    Kokkos::deep_copy(g, hg);
+    Kokkos::deep_copy(v, hv);
+    for (unsigned int iteration = 0; iteration < 3; ++iteration)
+      {
+        scaled_optimizer.update(x, g, v, next, 1.6 * volume_scale, 0.2, 0.001, 1.0);
+        Kokkos::deep_copy(x, next);
+      }
+    return Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), x);
+  };
+  const auto reference_scaled = scaled_proposal(1.0, 1.0);
+  const auto small_scaled = scaled_proposal(1e-6, 1e-2);
+  const auto large_scaled = scaled_proposal(1e6, 1e2);
+  for (unsigned int i = 0; i < 4; ++i)
+    if (std::abs(reference_scaled(i) - small_scaled(i)) > 1e-7 ||
+        std::abs(reference_scaled(i) - large_scaled(i)) > 1e-7)
+      {
+        std::cerr << "Scaled MMA regularization changed the proposal on " << backend << '\n';
+        return EXIT_FAILURE;
+      }
+
   // A checkpoint round-trip must retain the adaptive asymptotes and the two
   // previous designs, not merely the current density.
   const auto mma_state = optimizer.export_state();

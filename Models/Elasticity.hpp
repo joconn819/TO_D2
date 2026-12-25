@@ -751,7 +751,7 @@ namespace topd2
     const std::vector<double> &initial_design = {},
     const DomainGeometry3D &domain = {},
     bool spectral_gradient = false, bool spectral_quasi_newton = false,
-    bool mma_line_search = false);
+    bool mma_line_search = false, bool mma_scaled_regularization = false);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

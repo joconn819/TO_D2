@@ -4934,6 +4934,14 @@ int main(int argc, char **argv)
       const auto projection = selected_projection(options);
       const auto regularization = selected_regularization(options);
       const bool spectral_quasi_newton = options.count("--spectral-quasi-newton") != 0;
+      const bool mma_scaled_regularization = options.count("--mma-scaled-regularization") != 0;
+      if (mma_scaled_regularization &&
+          (required(options, "--mma-scaled-regularization") != "true" || dimension != 3 ||
+           physics != "elasticity" || benchmark != "cantilever" ||
+           optimizer != topd2::OptimizerType::moving_asymptotes ||
+           formulation != topd2::OptimizationFormulation::nand ||
+           required(options, "--response-type") != "compliance"))
+        throw std::invalid_argument("--mma-scaled-regularization requires 3D cantilever MMA compliance");
       const bool mma_line_search = options.count("--mma-line-search") != 0;
       if (mma_line_search &&
           (required(options, "--mma-line-search") != "true" || dimension != 3 ||
@@ -5488,7 +5496,7 @@ int main(int argc, char **argv)
                 polynomial_degree, selected_on_the_fly_filter(options),
                 design_regions_3d,
                 initial_design, geometry_3d, spectral_gradient, spectral_quasi_newton,
-                mma_line_search);
+                mma_line_search, mma_scaled_regularization);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(

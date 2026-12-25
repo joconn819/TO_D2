@@ -1,0 +1,22 @@
+{
+  "control": {
+    "iterations": 60,
+    "stop_reason": "iteration_limit",
+    "final_objective": 0.28690094102129776,
+    "final_change": 0.1,
+    "max_volume_error": 2.985389713217046e-13,
+    "max_linear_residual": 9.978328049932586e-09,
+    "max_fixed_parameter_increase": -8.265646918914626e-06,
+    "state_solves": 61
+  },
+  "scaled": {
+    "iterations": 60,
+    "stop_reason": "iteration_limit",
+    "final_objective": 0.28690331451450046,
+    "final_change": 0.10000000000000003,
+    "max_volume_error": 2.985389713217046e-13,
+    "max_linear_residual": 9.988157595800755e-09,
+    "max_fixed_parameter_increase": -6.285418324314396e-06,
+    "state_solves": 61
+  }
+}

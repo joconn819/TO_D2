@@ -1,0 +1,22 @@
+{
+  "pilot-serial": {
+    "iterations": 53,
+    "stop_reason": "change_tolerance",
+    "final_objective": 0.2723730264925077,
+    "final_change": 0.006966329710624955,
+    "max_volume_error": 1.9872992140790302e-14,
+    "max_linear_residual": 9.983002441692669e-09,
+    "max_fixed_parameter_increase": -1.0118310131979058e-06,
+    "state_solves": 54
+  },
+  "pilot-cuda": {
+    "iterations": 53,
+    "stop_reason": "change_tolerance",
+    "final_objective": 0.2723730264924822,
+    "final_change": 0.006966319905408816,
+    "max_volume_error": 1.9761969838327786e-14,
+    "max_linear_residual": 9.998634893483996e-09,
+    "max_fixed_parameter_increase": -1.0118310315165857e-06,
+    "state_solves": 54
+  }
+}

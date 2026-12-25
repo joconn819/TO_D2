@@ -1791,6 +1791,8 @@ def main():
     ]
     if case["optimization"].get("oc_line_search", False):
         command.extend(["--oc-line-search", "true"])
+    if case["optimization"].get("mma_scaled_regularization", False):
+        command.extend(["--mma-scaled-regularization", "true"])
     if case["optimization"].get("mma_line_search", False):
         command.extend(["--mma-line-search", "true"])
     if case["optimization"].get("spectral_quasi_newton", False):

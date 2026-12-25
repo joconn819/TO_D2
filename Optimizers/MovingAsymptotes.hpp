@@ -19,6 +19,10 @@ namespace topd2
     using MemorySpace = typename ExecutionSpace::memory_space;
     using View = Kokkos::View<double *, MemorySpace>;
 
+    explicit MovingAsymptotes(const bool scale_regularization = false)
+      : scale_regularization_(scale_regularization)
+    {}
+
     // The persistent state needed to continue the next MMA subproblem. Keep
     // this independent of the execution/memory space so checkpoints can be
     // written on the host for both Serial and CUDA runs.
@@ -216,6 +220,24 @@ namespace topd2
       View variable_lower("mma_variable_lower", n);
       View variable_upper("mma_variable_upper", n);
       const double move = move_limit;
+      double objective_scale = 1.0, volume_scale = 1.0;
+      if (scale_regularization_)
+        {
+          objective_scale = 0.0;
+          volume_scale = 0.0;
+          Kokkos::parallel_reduce("mma_objective_gradient_scale",
+            Kokkos::RangePolicy<ExecutionSpace>(0, n),
+            KOKKOS_LAMBDA(const std::size_t i, double &value) {
+              value = fmax(value, fabs(dfdx(i)));
+            }, Kokkos::Max<double>(objective_scale));
+          Kokkos::parallel_reduce("mma_volume_gradient_scale",
+            Kokkos::RangePolicy<ExecutionSpace>(0, n),
+            KOKKOS_LAMBDA(const std::size_t i, double &value) {
+              value = fmax(value, fabs(dvdx(i)));
+            }, Kokkos::Max<double>(volume_scale));
+          objective_scale = fmax(objective_scale, 1e-30);
+          volume_scale = fmax(volume_scale, 1e-30);
+        }
       Kokkos::parallel_for(
         "mma_build_approximations",
         Kokkos::RangePolicy<ExecutionSpace>(0, n),
@@ -225,10 +247,10 @@ namespace topd2
           variable_lower(i) = fmax(lower_bound, x(i) - move);
           variable_upper(i) = fmin(upper_bound, x(i) + move);
           const double regularization = 1e-8 * span * span;
-          p0(i) = fmax(dfdx(i), 0.0) * distance_upper * distance_upper + regularization;
-          q0(i) = fmax(-dfdx(i), 0.0) * distance_lower * distance_lower + regularization;
-          p1(i) = fmax(dvdx(i), 0.0) * distance_upper * distance_upper + regularization;
-          q1(i) = fmax(-dvdx(i), 0.0) * distance_lower * distance_lower + regularization;
+          p0(i) = fmax(dfdx(i), 0.0) * distance_upper * distance_upper + regularization * objective_scale;
+          q0(i) = fmax(-dfdx(i), 0.0) * distance_lower * distance_lower + regularization * objective_scale;
+          p1(i) = fmax(dvdx(i), 0.0) * distance_upper * distance_upper + regularization * volume_scale;
+          q1(i) = fmax(-dvdx(i), 0.0) * distance_lower * distance_lower + regularization * volume_scale;
         });
 
       auto compute_volume = [&](const double multiplier) {
@@ -291,6 +313,7 @@ namespace topd2
     }
 
   private:
+    bool scale_regularization_ = false;
     View asymptote_lower_;
     View asymptote_upper_;
     View previous_design_;

@@ -38,6 +38,13 @@ energy and gradient gates. These task completions do not establish general
 continuum or optimized-topology convergence. Those research questions
 remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
 
+**December 25 checkpoint — 2.C.3 scale-aware MMA.**
+The opt-in scale-aware regularization passes gradient-unit invariance tests
+on Serial and CUDA. The small 3D pilot meets the combined stopping gate at
+53 updates. The matched large control and scaled runs both reach the
+60-update cap at change 0.1. The large-case convergence gate remains open.
+See the [matched report](benchmarks/mma-scaled-regularization-3d.md).
+
 **December 25 checkpoint — 8.A.2 source continuation.**
 The uniform-start SDM screen reaches 91 updates and beta 0.13762 within
 100 evaluations. Both constraints fail, as independently verified. The

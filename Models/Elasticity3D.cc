@@ -1025,11 +1025,15 @@ namespace topd2
       const StressConstraint3D *stress_constraint = nullptr,
       const bool spectral_gradient = false,
       const bool spectral_quasi_newton = false,
-      const bool mma_line_search = false)
+      const bool mma_line_search = false,
+      const bool mma_scaled_regularization = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if ((mma_line_search && (optimizer_type != OptimizerType::moving_asymptotes ||
+      if ((mma_scaled_regularization && (optimizer_type != OptimizerType::moving_asymptotes ||
+           spectral_gradient || sensitivity_filter || !domain_regions.empty() ||
+           !load_cases.empty() || objective || stress_constraint)) ||
+          (mma_line_search && (optimizer_type != OptimizerType::moving_asymptotes ||
            spectral_gradient || sensitivity_filter || !domain_regions.empty() ||
            !load_cases.empty() || objective || stress_constraint)) ||
           (spectral_quasi_newton && !spectral_gradient) ||
@@ -1592,7 +1596,7 @@ namespace topd2
             (current.stress - stress_constraint->upper_bound) / stress_constraint->scale;
         }
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
-      MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      MovingAsymptotes<ExecutionSpace> moving_asymptotes(mma_scaled_regularization);
       ConstrainedMovingAsymptotes<ExecutionSpace> constrained_moving_asymptotes;
       BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       SpectralVolumeStep spectral_step;
@@ -1808,9 +1812,9 @@ namespace topd2
             }
           completed_iterations = iteration + 1;
           bool stationarity_passed = true;
-          if ((spectral_gradient || mma_line_search) && change_tolerance > 0. && maximum_change <= change_tolerance)
+          if ((spectral_gradient || mma_line_search || mma_scaled_regularization) && change_tolerance > 0. && maximum_change <= change_tolerance)
             {
-              if (mma_line_search) update_volume_gradient();
+              if (mma_line_search || mma_scaled_regularization) update_volume_gradient();
               const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
               const auto v = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_volume_gradient);
               std::vector<double> xv(n_design), gv = current.design_sensitivities, vv(n_design);
@@ -1828,7 +1832,7 @@ namespace topd2
               stationarity_passed = kkt.stationarity <= change_tolerance &&
                 kkt.complementarity <= change_tolerance &&
                 physical_volume_fraction(current.volume_density) <= volume_fraction+1e-8;
-              if (mma_line_search && iteration + 1 < std::max({
+              if ((mma_line_search || mma_scaled_regularization) && iteration + 1 < std::max({
                     penalty_continuation_iterations, ramp_parameter_continuation_iterations,
                     projection.continuation_iterations, regularization.continuation_iterations}))
                 stationarity_passed = false;
@@ -2420,7 +2424,7 @@ namespace topd2
     const DomainRegions3D &domain_regions,
     const std::vector<double> &initial_design, const DomainGeometry3D &domain,
     const bool spectral_gradient, const bool spectral_quasi_newton,
-    const bool mma_line_search)
+    const bool mma_line_search, const bool mma_scaled_regularization)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -2463,7 +2467,7 @@ namespace topd2
                                                   on_the_fly_filter,
                                                   domain_regions,
                                                   initial_design, nullptr, domain, {}, nullptr,
-                                                  spectral_gradient, spectral_quasi_newton, mma_line_search);
+                                                  spectral_gradient, spectral_quasi_newton, mma_line_search, mma_scaled_regularization);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -2501,7 +2505,7 @@ namespace topd2
                                                 on_the_fly_filter,
                                                 domain_regions,
                                                 initial_design, nullptr, domain, {}, nullptr,
-                                                spectral_gradient, spectral_quasi_newton, mma_line_search);
+                                                spectral_gradient, spectral_quasi_newton, mma_line_search, mma_scaled_regularization);
   }
 
   ElasticityComplianceResult

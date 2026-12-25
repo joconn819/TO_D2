@@ -128,6 +128,7 @@ DEFAULTS = {
         "spectral_density_metric": False,
         "spectral_quasi_newton": False,
         "mma_line_search": False,
+        "mma_scaled_regularization": False,
         "stationarity_tolerance": None,
         "stationarity_metric": None,
         "beso_rate_decay_iterations": 0,
@@ -4381,6 +4382,16 @@ def load_case(path):
                 not optimization["spectral_gradient"] and not resolved["load"]["cases"] and
                 not resolved["domain_regions"] and not resolved["constraints"])):
         raise CaseConfigError("MMA line search requires unconstrained 3D cantilever compliance")
+    if type(optimization["mma_scaled_regularization"]) is not bool or (
+            optimization["mma_scaled_regularization"] and not (
+                resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
+                resolved["benchmark"] == "cantilever" and resolved["optimizer"] == "MMA" and
+                resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
+                resolved["response"]["type"] == "compliance" and
+                optimization["design_filter"] in ("two_field_density", "three_field_projected") and
+                not optimization["spectral_gradient"] and not resolved["load"]["cases"] and
+                not resolved["domain_regions"] and not resolved["constraints"])):
+        raise CaseConfigError("scaled MMA regularization requires unconstrained 3D cantilever compliance")
     if type(optimization["spectral_quasi_newton"]) is not bool or (
             optimization["spectral_quasi_newton"] and
             (not optimization["spectral_gradient"] or optimization["spectral_density_metric"])):
