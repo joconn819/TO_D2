@@ -5,7 +5,8 @@
 independent stationarity checks for both two-field physics and robust
 projected elasticity on serial and CUDA. Projected heat remains limited at
 120 updates. Two-field objectives are worse than the spectral baseline.
-The canonical elasticity run is in progress under its 3,600-second stop.
+The canonical 512×256 elasticity run meets the native combined gate at
+update 541 in 2,418 seconds. It lacks an independent final-field audit.
 
 
 **December 25 checkpoint — 2.C.3 spectral search.** The

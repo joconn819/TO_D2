@@ -105,3 +105,12 @@ are 3.55861 and 2.12795, worse than the earlier spectral screens at
 The [archived screens](../docs/assets/data/quasi-newton-volume-20261225/)
 include design and solve histories. The projected audit is reproducible with
 `build/reference-venv/bin/python benchmarks/check_projected_quasi_newton.py DIRECTORY --case CASE --output AUDIT`.
+
+The canonical 512×256 elasticity run reached the native combined change
+and projected KKT gate at update 541, with objective 2.953931, volume 0.4,
+and maximum change 0.000972. It used 2,417.67 seconds and 263,964 KiB
+peak RSS under the 3,600-second stop. The objective is higher than the
+earlier spectral run at 750 updates (2.933916), which did not pass its
+KKT gate. Optimization-only output omits the final design, so independent
+large-field reassembly remains unavailable.
+[Scale evidence](../docs/assets/data/quasi-newton-volume-20261225/large-elasticity/scale-manifest.json).
