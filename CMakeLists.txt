@@ -378,6 +378,12 @@ if(BUILD_TESTING)
   set_tests_properties(local_heat_adaptive_case PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME adaptive_energy_case
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_adaptive_energy_case.py"
+      "$<TARGET_FILE:topd2>")
+  set_tests_properties(adaptive_energy_case PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME fixed_patch_case
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_fixed_patch_case.py"
       "$<TARGET_FILE:topd2>")

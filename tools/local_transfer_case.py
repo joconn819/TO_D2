@@ -30,9 +30,10 @@ def validate_local_transfer_case(case):
                         (load, {"source", "sink"} if heat else
                          {"vertical_traction", "clamp", "loaded"}),
                         (opt, {"iterations", "volume_fraction", "filter_radius", "move_limit"}),
-                        (refinement, ({"schedule", "fixed_parents"} if
-                                      isinstance(refinement, dict) and "fixed_parents" in refinement
-                                      else {"schedule"})), (outputs, {"directory"})):
+                        (refinement, ({"schedule"} | (set(refinement) &
+                                      {"fixed_parents", "relative_energy_tolerance"})
+                                      if isinstance(refinement, dict) else {"schedule"})),
+                        (outputs, {"directory"})):
         if not isinstance(value, dict) or set(value) != keys:
             raise ValueError("invalid local heat case section")
     number = lambda x: type(x) in (int, float) and math.isfinite(x)
@@ -66,7 +67,8 @@ def validate_local_transfer_case(case):
     if not isinstance(schedule, list) or not schedule:
         raise ValueError("local heat refinement requires a schedule")
     previous = -1
-    policies = ("coarse", "local", "uniform", "p", "hp", "adaptive", "adaptive_hp", "adaptive_patch", "fixed_patch")
+    policies = ("coarse", "local", "uniform", "p", "hp", "adaptive", "adaptive_hp",
+                "adaptive_patch", "fixed_patch", "adaptive_energy")
     if heat:
         policies += ("adaptive_weighted",)
     for entry in schedule:
@@ -74,7 +76,7 @@ def validate_local_transfer_case(case):
                 type(entry["iteration"]) is not int or not previous < entry["iteration"] < opt["iterations"] or
                 entry["policy"] not in policies):
             raise ValueError("invalid local heat refinement schedule")
-        if entry["policy"] in ("adaptive_patch", "fixed_patch") and (count > 512 or
+        if entry["policy"] in ("adaptive_patch", "fixed_patch", "adaptive_energy") and (count > 512 or
                 (not heat and load["clamp"] != "left")):
             raise ValueError("patch policy requires at most 512 cells and standard boundaries")
         previous = entry["iteration"]
@@ -89,6 +91,13 @@ def validate_local_transfer_case(case):
             raise ValueError("fixed patch requires unique in-range fixed_parents")
     elif "fixed_parents" in refinement:
         raise ValueError("fixed_parents requires a fixed_patch schedule")
+    energy = any(entry["policy"] == "adaptive_energy" for entry in schedule)
+    tolerance = refinement.get("relative_energy_tolerance")
+    if energy:
+        if not number(tolerance) or not 0 < tolerance < 1:
+            raise ValueError("adaptive_energy requires relative_energy_tolerance in (0, 1)")
+    elif "relative_energy_tolerance" in refinement:
+        raise ValueError("relative_energy_tolerance requires an adaptive_energy schedule")
     if not isinstance(outputs["directory"], str) or not outputs["directory"]:
         raise ValueError("invalid local heat output directory")
     return case
@@ -195,6 +204,7 @@ def run_local_transfer_case(case, args):
     if args.backend not in (None, "serial"):
         raise ValueError("local transfer requires the serial backend")
     mesh, mat, load, opt = (case[k] for k in ("mesh", "material", "load", "optimization"))
+    three_d = "nz" in mesh
     schedule = case["analysis_refinement"]["schedule"]
     identity = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
     design = [opt["volume_fraction"]] * mesh["roles"].count(0)
@@ -215,15 +225,15 @@ def run_local_transfer_case(case, args):
     prefix = output / case["name"]
     executable = str(Path(args.executable).resolve())
 
-    def evaluate(policy):
+    def invoke(policy, parents=None):
         physical_load = ({"source": load["source"]} if case["physics"] == "heat" else
                          {"vertical_traction": load["vertical_traction"]})
         if case["physics"] == "elasticity" and load["clamp"] == "bottom_ends":
             physical_load["bridge_support"] = True
         request = dict(mesh, **mat, **physical_load, policy=policy, design=design,
                        filter_radius=opt["filter_radius"])
-        if policy == "fixed_patch":
-            request["fixed_parents"] = case["analysis_refinement"]["fixed_parents"]
+        if parents is not None:
+            request["fixed_parents"] = parents
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as stream:
             json.dump(request, stream)
             stream.flush()
@@ -243,14 +253,48 @@ def run_local_transfer_case(case, args):
             raise ValueError("nonfinite local heat response")
         return values
 
+    def evaluate(policy):
+        if policy == "fixed_patch":
+            return invoke(policy, case["analysis_refinement"]["fixed_parents"])
+        if policy != "adaptive_energy":
+            return invoke(policy)
+        reference = invoke("uniform")
+        pilot = invoke("patch_pilot")
+        scores = pilot["patch_scores"]
+        count = len(mesh["roles"])
+        if len(scores) != count or any(not math.isfinite(s) or s < 0 for s in scores):
+            raise ValueError("invalid patch scores")
+        order = sorted(range(count), key=lambda i: -scores[i])
+        size = max(1, (count + (7 if three_d else 3)) // (8 if three_d else 4))
+        tolerance = case["analysis_refinement"]["relative_energy_tolerance"]
+        trials = 0
+        while True:
+            trials += 1
+            if size == count:
+                values = dict(reference, selected_parents=order)
+            else:
+                values = invoke("fixed_patch", order[:size])
+            error = (reference["compliance"]-values["compliance"])/reference["compliance"]
+            if error < -1e-8:
+                raise ValueError("nested compliance ordering failed")
+            error = max(0., error)
+            if error <= tolerance:
+                return dict(values, relative_uniform_energy_error=error,
+                            uniform_reference_compliance=reference["compliance"],
+                            energy_trial_count=trials)
+            size = min(count, 2*size)
+
     def record(iteration, policy, values, change):
         row = dict(iteration=iteration, policy=policy, compliance=values["compliance"],
                     volume=values["volume"], max_design_change=change,
                     free_residual=values["free_residual"], analysis_cells=values["analysis_cells"],
                     design_cells=values["design_cells"], degrees_of_freedom=values["degrees_of_freedom"])
-        if any(entry["policy"] in ("adaptive", "adaptive_hp", "adaptive_weighted", "adaptive_patch", "fixed_patch") for entry in schedule):
+        if any(entry["policy"] in ("adaptive", "adaptive_hp", "adaptive_weighted", "adaptive_patch", "fixed_patch", "adaptive_energy") for entry in schedule):
             row["selected_parents"] = json.dumps(values.get("selected_parents", []),
                                                   separators=(",", ":"))
+        if any(entry["policy"] == "adaptive_energy" for entry in schedule):
+            for key in ("relative_uniform_energy_error", "uniform_reference_compliance", "energy_trial_count"):
+                row[key] = values.get(key, "")
         return row
 
     def checkpoint_write(iteration):

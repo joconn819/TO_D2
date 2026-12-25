@@ -60,7 +60,7 @@ namespace topd2
     }
 
     template <typename Result>
-    void write_result(const Result &result, const bool report_selection)
+    void write_result(const Result &result, const bool report_selection, const bool report_scores)
     {
       std::cout << std::setprecision(17)
                 << "{\"compliance\":" << result.compliance
@@ -83,6 +83,11 @@ namespace topd2
             std::cout << (i ? "," : "") << result.selected_parents[i];
           std::cout << "]";
         }
+      if (report_scores)
+        {
+          std::cout << ",\"patch_scores\":";
+          write_array(result.patch_scores);
+        }
       std::cout << "}\n";
     }
   }
@@ -102,7 +107,8 @@ namespace topd2
                             input.get<std::string>("policy") == "adaptive_hp" ||
                             input.get<std::string>("policy") == "adaptive_weighted" ||
                             input.get<std::string>("policy") == "adaptive_patch" ||
-                            input.get<std::string>("policy") == "fixed_patch"));
+                            input.get<std::string>("policy") == "fixed_patch"),
+                 input.get<std::string>("policy") == "patch_pilot");
   }
 
   void run_local_heat_transfer_3d_cli(const std::string &input_path)
@@ -120,7 +126,8 @@ namespace topd2
                             input.get<std::string>("policy") == "adaptive_hp" ||
                             input.get<std::string>("policy") == "adaptive_weighted" ||
                             input.get<std::string>("policy") == "adaptive_patch" ||
-                            input.get<std::string>("policy") == "fixed_patch"));
+                            input.get<std::string>("policy") == "fixed_patch"),
+                 input.get<std::string>("policy") == "patch_pilot");
   }
 
   void run_local_elasticity_transfer_3d_cli(const std::string &input_path)
@@ -139,7 +146,8 @@ namespace topd2
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
                             input.get<std::string>("policy") == "adaptive_hp" ||
                             input.get<std::string>("policy") == "adaptive_patch" ||
-                            input.get<std::string>("policy") == "fixed_patch"));
+                            input.get<std::string>("policy") == "fixed_patch"),
+                 input.get<std::string>("policy") == "patch_pilot");
   }
 
   void run_local_elasticity_transfer_cli(const std::string &input_path)
@@ -158,6 +166,7 @@ namespace topd2
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
                             input.get<std::string>("policy") == "adaptive_hp" ||
                             input.get<std::string>("policy") == "adaptive_patch" ||
-                            input.get<std::string>("policy") == "fixed_patch"));
+                            input.get<std::string>("policy") == "fixed_patch"),
+                 input.get<std::string>("policy") == "patch_pilot");
   }
 }

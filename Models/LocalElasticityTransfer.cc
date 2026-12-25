@@ -244,6 +244,7 @@ namespace topd2
         const auto indicators = local_patch_indicators<2>(
           {{problem.nx, problem.ny}}, {{problem.width, problem.height}}, coefficient, dofs, solution,
           true, problem.vertical_traction, problem.poisson_ratio);
+        result.patch_scores = indicators;
         result.selected_parents.resize(cells);
         std::iota(result.selected_parents.begin(), result.selected_parents.end(), 0u);
         std::stable_sort(result.selected_parents.begin(), result.selected_parents.end(),

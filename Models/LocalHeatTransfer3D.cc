@@ -275,6 +275,7 @@ namespace topd2
         const auto indicators = local_patch_indicators<3>(
           {{problem.nx, problem.ny, problem.nz}}, {{problem.width, problem.height, problem.depth}}, coefficient, dofs, solution,
           false, problem.source, .3);
+        result.patch_scores = indicators;
         result.weighted_cell_indicators = indicators;
       }
     for (const auto &cell : dofs.active_cell_iterators())

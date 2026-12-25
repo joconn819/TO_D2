@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.D.5 energy-controlled policy.** The
+[adaptive energy policy](benchmarks/adaptive-energy-policy.md) expands
+ranked patches until the selected Q1 solution meets a relative squared
+energy tolerance against uniform refinement. Both builds pass tolerance,
+expansion and replay checks in 2D and 3D. The reference solve is required
+at each evaluation. The policy certifies the finite nested comparison only.
+
 **December 24 checkpoint — fixed-patch case runner.** The case runner
 accepts explicit patch parents in a refinement schedule. The
 [example](cases/local-heat-fixed-patch.json) and replay tests cover both

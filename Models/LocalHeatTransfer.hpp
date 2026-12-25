@@ -22,6 +22,7 @@ namespace topd2
     std::vector<double> physical_density;
     std::vector<double> cell_indicators;
     std::vector<double> weighted_cell_indicators;
+    std::vector<double> patch_scores;
     std::vector<unsigned int> selected_parents;
   };
 
