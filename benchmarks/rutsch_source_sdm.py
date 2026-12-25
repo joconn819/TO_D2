@@ -94,10 +94,75 @@ def run(seed, stress_only):
                 seed=str(seed), history=history, design=best.tolist(), **best_metrics)
 
 
+
+def source_schedule(stage):
+    """Appendix A continuation, reaching the final subproblem at stage 49."""
+    fraction = min(1., stage*20./980.)
+    return .1*(5./.1)**fraction, .01*(1e4/.01)**fraction
+
+
+def run_continuation(stress_only):
+    pilot = Pilot(200, 0., "zero_exterior")
+    x = np.ones(pilot.ns)
+    multipliers = np.zeros(pilot.nstress+pilot.nd)
+    delta = np.full(pilot.ns, .1)
+    previous_step = np.zeros_like(x)
+    prior_step = np.zeros_like(x)
+    history = []
+    evaluations = 0
+    completed = 0
+    beta, penalty = source_schedule(0)
+    penalties = np.r_[np.full(pilot.nstress, penalty/pilot.nstress),
+                      np.full(pilot.nd, penalty/pilot.nd)]
+    if stress_only:
+        penalties[pilot.nstress:] = 1e-30
+    for iteration in range(100):
+        if evaluations >= 99:
+            break
+        if iteration and iteration % 20 == 0:
+            if evaluations >= 98:
+                break
+            _, g, _ = pilot.evaluate(x, beta, multipliers, penalties, False)
+            evaluations += 1
+            multipliers = np.maximum(0., multipliers+penalties*g)
+            if stress_only:
+                multipliers[pilot.nstress:] = 0.
+            beta, penalty = source_schedule(iteration//20)
+            penalties = np.r_[np.full(pilot.nstress, penalty/pilot.nstress),
+                              np.full(pilot.nd, penalty/pilot.nd)]
+            if stress_only:
+                penalties[pilot.nstress:] = 1e-30
+        _, gradient = pilot.evaluate(x, beta, multipliers, penalties)
+        evaluations += 1
+        if iteration > 1:
+            delta = np.where(previous_step*prior_step < 0.,
+                             np.maximum(.7*delta, .001), np.minimum(1.1*delta, .142))
+        updated = step(x, gradient, delta)
+        prior_step, previous_step = previous_step, updated-x
+        x = updated
+        completed += 1
+        if iteration % 20 == 19 and evaluations < 98:
+            _, _, metrics = pilot.evaluate(x, beta, multipliers, penalties, False)
+            evaluations += 1
+            history.append(dict(update=completed, beta=beta, penalty=penalty, **metrics))
+    _, _, metrics = pilot.evaluate(x, beta, multipliers, penalties, False)
+    evaluations += 1
+    history.append(dict(update=completed, beta=beta, penalty=penalty, **metrics))
+    return dict(grid=[200, 200], stiffness_floor=0., padding="zero_exterior",
+                method="local_al_continuation_sdm", constrained_families=(
+                    ["stress"] if stress_only else ["stress", "displacement"]),
+                evaluation_cap=100, evaluations=evaluations, stop_reason="evaluation_limit",
+                source_final_stage=49, history=history, design=x.tolist(), **metrics)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("seed", type=Path)
+    parser.add_argument("seed", type=Path, nargs="?")
+    parser.add_argument("--continuation", action="store_true")
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(run(args.seed, args.stress_only), indent=2, allow_nan=False)+"\n")
+    if args.continuation == (args.seed is not None):
+        parser.error("choose either a seed or --continuation")
+    result = run_continuation(args.stress_only) if args.continuation else run(args.seed, args.stress_only)
+    args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

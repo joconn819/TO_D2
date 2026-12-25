@@ -38,6 +38,12 @@ energy and gradient gates. These task completions do not establish general
 continuum or optimized-topology convergence. Those research questions
 remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
 
+**December 25 checkpoint — 8.A.2 source continuation.**
+The uniform-start SDM screen reaches 91 updates and beta 0.13762 within
+100 evaluations. Both constraints fail, as independently verified. The
+source's final continuation stage is beyond the screen budget. See the
+[continuation report](benchmarks/rutsch-l-bracket-source-crosswalk.md#continuation-from-uniform-density).
+
 **December 25 checkpoint — 8.A.2 final-subproblem SDM.**
 The source-style projected SDM screen reaches feasible volume 0.2882533
 within 100 evaluations. The independent state check passes. The full

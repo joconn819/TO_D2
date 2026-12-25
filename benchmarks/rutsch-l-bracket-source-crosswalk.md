@@ -553,3 +553,21 @@ on the sampled mesh. Stationarity and the published volume remain unqualified.
 $PY benchmarks/rutsch_source_sdm.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/source-sdm.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-sdm.json
 ```
+
+### Continuation from uniform density
+
+The SDM script also implements the source's 20-update subproblems and
+geometric beta and penalty schedule, with a final subproblem at stage 49.
+The bounded uniform-start screen stops after 91 updates and 100 state
+evaluations. It reaches beta 0.13762 and penalty 0.03089, far short of the
+final stage. Stress and displacement utilizations are 3.59927 and 3.49360.
+Independent reassembly agrees within 4.56e−13 relative and confirms
+infeasibility. The screen therefore supplies no final-source comparison.
+
+[Field and history](../docs/assets/data/rutsch-source-exact-20261225/source-sdm-continuation.json)
+· [Independent audit](../docs/assets/data/rutsch-source-exact-20261225/source-sdm-continuation-audit.json)
+
+```sh
+$PY benchmarks/rutsch_source_sdm.py --continuation --output /tmp/source-sdm-continuation.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-sdm-continuation.json
+```
