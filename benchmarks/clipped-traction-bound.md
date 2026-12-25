@@ -57,3 +57,32 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
 
 Use `--degree 4` or `--degree 6` for higher-degree corrections. The script
 uses shifted Legendre polynomials to span the Airy space.
+
+## Locally supported reconstruction
+
+The [spline study](clipped_spline_bound.py) adds tensor-product cubic
+B-spline Airy potentials. Boundary basis functions are removed to preserve
+the prescribed traction on the loaded and free faces. In 3D the correction
+is restricted to the same depth interval as the base stress, with zero
+traction across the depth interfaces. The script checks equilibrium and
+boundary traction for both dimensions, the complementary minimization
+residual, and the numerical integration estimate.
+
+For the archived 12×6×6 field, the lower bound remains 0.23855973.
+
+| Spans per direction | Basis functions | Upper bound |
+| --- | ---: | ---: |
+| [4](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-4.json) | 15 | 4.39892 |
+| [8](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-8.json) | 63 | 0.96312 |
+| [12](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-12.json) | 143 | 0.73351 |
+| [16](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-16.json) | 255 | 0.70114 |
+
+The remaining gap is substantial. These bounds apply to the fixed archived
+density and do not establish mesh or optimized-design convergence. The
+quadrature estimate is numerical.
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/clipped_spline_bound.py --spans 16 --output /tmp/clipped-spline-16.json
+```

@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — spline clipped stress.** Locally supported
+[Airy spline corrections](benchmarks/clipped-traction-bound.md) reduce the
+archived prismatic upper bound to 0.70114 at 16 spans. The lower bound is
+0.23856 and the gap remains too large to certify convergence.
+
 **December 24 checkpoint — degree-six clipped stress.** Shifted Legendre
 Airy enrichment reduces the [prismatic upper bound](benchmarks/clipped-traction-bound.md)
 to 1.24849. The lower bound remains 0.23856, so the bound still cannot
