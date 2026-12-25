@@ -18,12 +18,13 @@ def run(path, active_tolerance=1e-3):
     if (data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or
             data["history"][-1]["beta"] != 5.):
         raise ValueError("requires an exact-stiffness 200-grid beta-5 field")
-    pilot = Pilot(200, 0., data["padding"])
+    pilot = Pilot(200, 0., data["padding"], data.get("stress_limit", 70.),
+                  data.get("displacement_limit", .003))
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid design")
     m = pilot.model
-    t = np.tanh(5*(pilot.filter @ x-.5))
+    t = np.tanh(5*(pilot.filter @ x+pilot.filter_offset-.5))
     rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
     dr = (1.-1e-9)*5*(1-t*t)/(2*np.tanh(2.5))
     stiffness = pilot.young*rho**3
@@ -37,8 +38,8 @@ def run(path, active_tolerance=1e-3):
     den = .2+.8*rho
     relax = rho/den
     stress_ids = np.flatnonzero(pilot.stress_cells)
-    gs = (relax*vm/70.-1.)[stress_ids]
-    gd = -u[pilot.nodes]/.003-1.
+    gs = (relax*vm/pilot.stress_limit-1.)[stress_ids]
+    gd = -u[pilot.nodes]/pilot.displacement_limit-1.
     si = stress_ids[gs >= -active_tolerance]
     di = pilot.nodes[gd >= -active_tolerance] if "displacement" in data.get(
         "constrained_families", ["stress", "displacement"]) else np.array([], dtype=int)
@@ -47,10 +48,10 @@ def run(path, active_tolerance=1e-3):
         raise ValueError(f"{count} active candidates exceed the 128-column audit budget")
     rhs = np.zeros((m.size, count))
     for j, cell in enumerate(si):
-        local = (relax[cell]/70.) * (dvm[cell] @ pilot.constitutive @ pilot.center)
+        local = (relax[cell]/pilot.stress_limit) * (dvm[cell] @ pilot.constitutive @ pilot.center)
         np.add.at(rhs[:, j], m.dofs[cell], local)
     for j, node in enumerate(di, len(si)):
-        rhs[node, j] = -1./.003
+        rhs[node, j] = -1./pilot.displacement_limit
     adj = np.zeros_like(rhs)
     if count:
         adj[m.free] = factor.solve(rhs[m.free], trans="T")
@@ -60,12 +61,12 @@ def run(path, active_tolerance=1e-3):
         physical[:, j] = -3*pilot.young*rho**2*contraction
         if j < len(si):
             cell = si[j]
-            physical[cell, j] += .2/den[cell]**2*vm[cell]/70.
+            physical[cell, j] += .2/den[cell]**2*vm[cell]/pilot.stress_limit
     jac = np.asarray(pilot.filter.T @ (dr[:, None]*physical))
     objective = np.asarray(pilot.filter.T @ (dr/pilot.ns))
     scale = max(float(np.max(abs(objective))), 1e-30)
     objective /= scale
-    g = np.r_[relax[si]*vm[si]/70.-1., -u[di]/.003-1.]
+    g = np.r_[relax[si]*vm[si]/pilot.stress_limit-1., -u[di]/pilot.displacement_limit-1.]
     column_scale = np.maximum(np.linalg.norm(jac, axis=0), 1e-30)
     scaled_jac = jac/column_scale
     scaled_g = g/column_scale

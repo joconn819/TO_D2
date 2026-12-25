@@ -670,3 +670,47 @@ for n in 20 40 80 160 200; do
     --grid "$n" --output "/tmp/boundary-padding-$n.json"
 done
 ```
+
+## Published limit combinations
+
+The bounded local solver now accepts the published stress and displacement
+limits as explicit inputs. Both constraints are independently reassembled
+and their selected derivatives checked. The following runs start from the
+same restored design, use active normalization and stop at 100 evaluations.
+The 70 / 0.003 row is the earlier dual-retry screen.
+
+| Stress limit | Displacement limit | Volume | Stress utilization | Displacement utilization | Projected stationarity |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 70 | 0.01 | 0.272060 | 0.999776 | 0.306083 | 0.8577 |
+| 70 | 0.003 | 0.271372 | 1.000000 | 1.000000 | 0.7896 |
+| 500 | 0.003 | 0.272472 | 0.178984 | 1.000000 | 0.8577 |
+
+The state audit gaps for the new cases are below 2.7e−12. None of the
+stationarity estimates qualifies an optimum. The runs are warm-started
+screens and do not reproduce the source continuation.
+
+[70 / 0.01 state](../docs/assets/data/rutsch-source-exact-20261225/source-70-01-audit.json)
+· [70 / 0.01 KKT](../docs/assets/data/rutsch-source-exact-20261225/source-70-01-kkt.json)
+· [500 / 0.003 state](../docs/assets/data/rutsch-source-exact-20261225/source-500-003-audit.json)
+· [500 / 0.003 KKT](../docs/assets/data/rutsch-source-exact-20261225/source-500-003-kkt.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+SEED=docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json
+$PY benchmarks/rutsch_source_local_descent.py "$SEED" --padding active --correction --stress-limit 70 --displacement-limit .01 --output /tmp/source-70-01.json
+$PY benchmarks/rutsch_source_local_descent.py "$SEED" --padding active --correction --stress-limit 500 --displacement-limit .003 --output /tmp/source-500-003.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-70-01.json
+$PY benchmarks/check_rutsch_local_kkt.py /tmp/source-70-01.json --output /tmp/kkt.json
+```
+
+The load/support-aware padding hypothesis also runs through the full
+local screen at 70 / 0.003. It reaches volume 0.277028, stress utilization
+0.999914 and displacement utilization 0.999999 in 100 evaluations.
+The independent state gap is 7.00e−12 and stationarity is 0.8189.
+This does not establish the source's padding rule.
+
+[Design](../docs/assets/data/rutsch-source-exact-20261225/source-boundary-local.json)
+· [State](../docs/assets/data/rutsch-source-exact-20261225/source-boundary-audit.json)
+· [KKT](../docs/assets/data/rutsch-source-exact-20261225/source-boundary-kkt.json)

@@ -63,11 +63,12 @@ def solve_dual(gradient, jac, target, lo, hi):
     return lam
 
 
-def run(seed, stress_only=False, correction=False, padding="zero_exterior"):
+def run(seed, stress_only=False, correction=False, padding="zero_exterior",
+        stress_limit=70., displacement_limit=.003):
     data = json.loads(seed.read_text())
-    if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior"):
+    if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("requires an exact-stiffness source seed")
-    pilot = Pilot(200, 0., padding)
+    pilot = Pilot(200, 0., padding, stress_limit, displacement_limit)
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid seed")
@@ -167,6 +168,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior"):
             reason = "evaluation_limit" if evaluations >= 100 else "no_feasible_descent"
             break
     return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                stress_limit=stress_limit, displacement_limit=displacement_limit,
                 restoration_fraction=restoration_fraction,
                 method="local_linearized_feasible_descent", second_order_correction=correction,
                 constrained_families=(
@@ -180,7 +182,10 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=Path)
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--correction", action="store_true")
-    parser.add_argument("--padding", choices=("active", "zero_exterior"), default="zero_exterior")
+    parser.add_argument("--padding", choices=("active", "zero_exterior", "boundary_solid"), default="zero_exterior")
+    parser.add_argument("--stress-limit", type=float, default=70.)
+    parser.add_argument("--displacement-limit", type=float, default=.003)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding), indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding,
+                                           args.stress_limit, args.displacement_limit), indent=2, allow_nan=False)+"\n")

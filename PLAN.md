@@ -36,7 +36,9 @@ tasks are 2.C.3 and 8.A.2.
   reaches 0.27429 in 62 evaluations. A dual feasibility retry improves this
   to 0.27137 at 100 evaluations, with stationarity 0.7896. Preserve
   the 100-evaluation screens. Further qualification requires a validated
-  optimization method within the budget and evidence for the padding rule. The [academic crosswalk](benchmarks/academic-benchmark-coverage.md)
+  optimization method within the budget and evidence for the padding rule.
+  The [published limit screens](benchmarks/rutsch-l-bracket-source-crosswalk.md#published-limit-combinations)
+  cover all three limit combinations and a load/support padding hypothesis. The [academic crosswalk](benchmarks/academic-benchmark-coverage.md)
   records the other case-specific gaps.
 
 The serialized CPU and CUDA-enabled builds pass. Targeted adaptive and

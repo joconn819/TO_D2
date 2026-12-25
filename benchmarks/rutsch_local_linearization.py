@@ -8,7 +8,7 @@ from l_bracket_stress_reference import von_mises
 
 def linearize(pilot, x, tolerance=.01, stress_only=False):
     m = pilot.model
-    t = np.tanh(5*(pilot.filter @ x-.5))
+    t = np.tanh(5*(pilot.filter @ x+pilot.filter_offset-.5))
     rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
     dr = (1.-1e-9)*5*(1-t*t)/(2*np.tanh(2.5))
     matrix = coo_matrix(((pilot.young*rho[:, None, None]**3*pilot.unit).ravel(),
@@ -21,8 +21,8 @@ def linearize(pilot, x, tolerance=.01, stress_only=False):
     den = .2+.8*rho
     relax = rho/den
     stress_ids = np.flatnonzero(pilot.stress_cells)
-    gs = (relax*vm/70.-1.)[stress_ids]
-    gd = -u[pilot.nodes]/.003-1.
+    gs = (relax*vm/pilot.stress_limit-1.)[stress_ids]
+    gd = -u[pilot.nodes]/pilot.displacement_limit-1.
     # Every constraint is checked for feasibility. Limit only the adjoint
     # columns in the trial subproblem, prioritizing the largest residuals.
     all_g = gs if stress_only else np.r_[gs, gd]
@@ -34,10 +34,10 @@ def linearize(pilot, x, tolerance=.01, stress_only=False):
     count = len(si)+len(di)
     rhs = np.zeros((m.size, count))
     for j, cell in enumerate(si):
-        local = (relax[cell]/70.)*(dvm[cell] @ pilot.constitutive @ pilot.center)
+        local = (relax[cell]/pilot.stress_limit)*(dvm[cell] @ pilot.constitutive @ pilot.center)
         np.add.at(rhs[:, j], m.dofs[cell], local)
     for j, node in enumerate(di, len(si)):
-        rhs[node, j] = -1./.003
+        rhs[node, j] = -1./pilot.displacement_limit
     adj = np.zeros_like(rhs)
     if count:
         adj[m.free] = factor.solve(rhs[m.free], trans="T")
@@ -47,10 +47,10 @@ def linearize(pilot, x, tolerance=.01, stress_only=False):
         physical[:, j] = -3*pilot.young*rho**2*contraction
         if j < len(si):
             cell = si[j]
-            physical[cell, j] += .2/den[cell]**2*vm[cell]/70.
+            physical[cell, j] += .2/den[cell]**2*vm[cell]/pilot.stress_limit
     jac = np.asarray(pilot.filter.T @ (dr[:, None]*physical)).T
     objective = np.asarray(pilot.filter.T @ (dr/pilot.ns))
-    selected = np.r_[relax[si]*vm[si]/70.-1., -u[di]/.003-1.]
+    selected = np.r_[relax[si]*vm[si]/pilot.stress_limit-1., -u[di]/pilot.displacement_limit-1.]
     metrics = dict(volume=float(rho.mean()), stress_utilization=float(gs.max()+1),
                    displacement_utilization=float(gd.max()+1),
                    maximum_violation=float(max(0., all_g.max())))

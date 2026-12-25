@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.ndimage import convolve
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
@@ -22,7 +23,7 @@ def check(path):
     if x.shape != (len(model.dofs),) or np.any(~np.isfinite(x)) or np.any(x < 1e-9-1e-12) or np.any(x > 1.+1e-12):
         raise ValueError("invalid design")
     padding = result.get("padding", "active")
-    if padding not in ("active", "zero_exterior"):
+    if padding not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("unsupported padding")
     centers = (model.origins+.5)/n
     tree = cKDTree(centers)
@@ -31,11 +32,26 @@ def check(path):
     matrix_filter = coo_matrix((weights, (distances.row, distances.col)),
                                shape=(len(x), len(x))).tocsr()
     denominator = np.asarray(matrix_filter.sum(axis=1)).ravel()
-    if padding == "zero_exterior":
+    if padding in ("zero_exterior", "boundary_solid"):
         reach = int(np.ceil(.015*n))
         denominator[:] = sum(max(0., .015-np.hypot(i/n, j/n))
                              for i in range(-reach, reach+1) for j in range(-reach, reach+1))
     filtered = (matrix_filter @ x)/denominator
+    if padding == "boundary_solid":
+        # Independent raster convolution of the prescribed exterior field.
+        reach = int(np.ceil(.015*n))
+        iy, ix = np.mgrid[-reach:n+reach, -reach:n+reach]
+        px, py = (ix+.5)/n, (iy+.5)/n
+        support_distance = np.hypot(px-np.clip(px, 0., .4), py-1.)
+        load_distance = np.hypot(px-np.clip(px, .95, 1.), py-.4)
+        exterior = np.ones(ix.shape, dtype=bool)
+        origins = np.asarray(model.origins, dtype=int)
+        exterior[origins[:, 1]+reach, origins[:, 0]+reach] = False
+        solid = exterior & (np.minimum(support_distance, load_distance) <= .015)
+        ky, kx = np.mgrid[-reach:reach+1, -reach:reach+1]
+        kernel = np.maximum(0., .015-np.hypot(kx/n, ky/n))
+        contribution = convolve(solid.astype(float), kernel/kernel.sum(), mode="constant")
+        filtered += contribution[origins[:, 1]+reach, origins[:, 0]+reach]
     beta = result["history"][-1]["beta"]
     rho = 1e-9+(1.-1e-9)*(np.tanh(beta/2)+np.tanh(beta*(filtered-.5)))/(2*np.tanh(beta/2))
     _, _, b, d, stiffness = element_operators((1/n, 1/n), .3)
@@ -56,9 +72,9 @@ def check(path):
     selected = np.min(distances, axis=0) >= .015
     base = np.einsum("ab,bi,ci->ca", 1e5*d, b.mean(axis=0), u[model.dofs])
     vm, _ = von_mises(base)
-    stress = (rho/(.2+.8*rho)*vm)[selected].max()/70.
+    stress = (rho/(.2+.8*rho)*vm)[selected].max()/result.get("stress_limit", 70.)
     nodes = np.setdiff1d(np.arange(1, model.size, 2), model.fixed)
-    displacement = (-u[nodes]).max()/.003
+    displacement = (-u[nodes]).max()/result.get("displacement_limit", .003)
     metrics = dict(volume=float(rho.mean()), stress_utilization=float(stress),
                    displacement_utilization=float(displacement))
     gap = max(abs(v-result["history"][-1][k])/max(1., abs(v)) for k, v in metrics.items())

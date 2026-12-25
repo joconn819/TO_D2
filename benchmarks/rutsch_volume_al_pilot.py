@@ -18,9 +18,13 @@ from l_bracket_stress_reference import LBracket, element_operators, von_mises
 
 
 class Pilot:
-    def __init__(self, n, stiffness_floor=0., padding="active"):
-        if padding not in ("active", "zero_exterior"):
+    def __init__(self, n, stiffness_floor=0., padding="active", stress_limit=70., displacement_limit=.003):
+        if padding not in ("active", "zero_exterior", "boundary_solid"):
             raise ValueError("unsupported padding")
+        if not (np.isfinite(stress_limit) and stress_limit > 0. and
+                np.isfinite(displacement_limit) and displacement_limit > 0.):
+            raise ValueError("positive finite response limits required")
+        self.stress_limit, self.displacement_limit = stress_limit, displacement_limit
         self.stiffness_floor = stiffness_floor
         self.padding = padding
         self.model = m = LBracket(n)
@@ -36,6 +40,7 @@ class Pilot:
             cols.extend(ids)
             data.extend(weights/weights.sum())
         self.filter = csr_matrix((data, (rows, cols)), shape=(len(centers),)*2)
+        self.filter_offset = 0.
         self.nodes = np.setdiff1d(np.arange(1, m.size, 2), m.fixed)
         self.ns, self.nd = len(centers), len(self.nodes)
         polygon = np.array([(0., 0.), (1., 0.), (1., .4), (.4, .4), (.4, 1.), (0., 1.)])
@@ -46,13 +51,16 @@ class Pilot:
             distances.append(np.linalg.norm(centers-a-t[:, None]*edge, axis=1))
         self.stress_cells = np.min(distances, axis=0) >= .015
         self.nstress = int(self.stress_cells.sum())
-        if padding == "zero_exterior":
+        if padding in ("zero_exterior", "boundary_solid"):
             from rutsch_padding_screen import zero_exterior_filter
             self.filter = zero_exterior_filter(self, n)[0]
+        if padding == "boundary_solid":
+            from rutsch_boundary_filter import boundary_solid_offset
+            self.filter_offset = boundary_solid_offset(self, n)
 
     def evaluate(self, x, beta, multipliers, penalties, gradient=True, details=False):
         m = self.model
-        filtered = self.filter @ x
+        filtered = self.filter @ x + self.filter_offset
         denominator = 2*np.tanh(beta/2)
         t = np.tanh(beta*(filtered-.5))
         rho = 1e-9 + (1.-1e-9)*(np.tanh(beta/2)+t)/denominator
@@ -67,8 +75,8 @@ class Pilot:
         vm, dvm = von_mises(base)
         den = self.epsilon+(1-self.epsilon)*rho
         relax = rho/den
-        gs = relax*vm/70.-1.
-        gd = -u[self.nodes]/.003-1.
+        gs = relax*vm/self.stress_limit-1.
+        gd = -u[self.nodes]/self.displacement_limit-1.
         g = np.r_[gs[self.stress_cells], gd]
         h = np.maximum(0., multipliers+penalties*g)
         value = rho.mean()+np.sum((h*h-multipliers*multipliers)/(2*penalties))
@@ -80,15 +88,15 @@ class Pilot:
         hs = np.zeros(self.ns)
         hs[self.stress_cells] = h[:self.nstress]
         hd = h[self.nstress:]
-        local = np.einsum("c,ca,ab,bi->ci", hs*relax/70., dvm,
+        local = np.einsum("c,ca,ab,bi->ci", hs*relax/self.stress_limit, dvm,
                           self.constitutive, self.center)
         rhs = np.zeros(m.size)
         np.add.at(rhs, m.dofs.ravel(), local.ravel())
-        rhs[self.nodes] -= hd/.003
+        rhs[self.nodes] -= hd/self.displacement_limit
         adjoint = np.zeros(m.size)
         adjoint[m.free] = factor.solve(rhs[m.free], trans="T")
         contraction = np.einsum("ci,ij,cj->c", adjoint[m.dofs], self.unit, u[m.dofs])
-        physical_gradient = (1./self.ns + hs*self.epsilon/den**2*vm/70.
+        physical_gradient = (1./self.ns + hs*self.epsilon/den**2*vm/self.stress_limit
                              - 3*self.young*(1.-self.stiffness_floor)*rho**2*contraction)
         dx = self.filter.T @ (projection_derivative*physical_gradient)
         if details:
