@@ -196,6 +196,42 @@ reports stress and displacement utilizations of 1.6594 and 1.9441.
 The next source-pilot work requires a feasibility-preserving local update
 or a better calibrated multiplier schedule.
 
+## Separate stress and displacement load pilot
+
+The [two-state volume pilot](rutsch_separate_volume_reference.py) applies
+vertical traction to the stress state and horizontal traction of equal
+resultant to the displacement state. It constrains both signs of horizontal
+nodal displacement. Each state has its own adjoint. Conservative KS
+constraints use parameter 40. These load directions and displacement
+limits are illustrative extensions of the source problem.
+
+| Run | Volume | Stress utilization | Displacement utilization | Stop |
+| --- | ---: | ---: | ---: | --- |
+| 20², limit 0.003 | 0.88433 | 0.73871 | 0.15061 | 200 evaluations |
+| 40², limit 0.003 | 0.70655 | 0.97750 | 0.24802 | 60 iterations |
+| 40², limit 0.00075 | 0.88415 | 0.64984 | 0.61149 | 200 evaluations |
+| 40², warm start, limit 0.00085 | 0.68770 | 0.98639 | 0.91525 | 60 iterations |
+
+The warm run starts from the 40² loose-limit field, which is feasible
+under the tighter 0.00085 limit. Its displacement KS residual is
+−9.58e−6 and stress KS residual is −0.00931. Independent reassembly
+matches metrics within 2.1e−13 across all four runs. State residuals are
+below 2.7e−12. Directional gradient errors are below 2e−8.
+All runs reach a budget limit. No optimum or mesh-convergence claim follows.
+The filter still lacks the source padding and the stiffness floor remains.
+
+[Pilot fields and audits](../docs/assets/data/rutsch-separate-volume-20261225/)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+$PY benchmarks/rutsch_separate_volume_reference.py --grid 40 --output /tmp/seed.json
+$PY benchmarks/rutsch_separate_volume_reference.py --grid 40 \
+  --displacement-limit .00085 --seed /tmp/seed.json --output /tmp/warm.json
+$PY benchmarks/check_rutsch_separate_volume.py /tmp/warm.json --output /tmp/audit.json
+```
+
 A [feasibility-preserving descent pilot](rutsch_feasible_descent.py)
 starts from the 40² KS field and uses a bounded linearized direction
 with a nonlinear feasibility line search. It accepts one update and

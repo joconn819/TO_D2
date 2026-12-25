@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 separate-load bracket pilot.** The
+[bounded two-state pilot](benchmarks/rutsch-l-bracket-source-crosswalk.md#separate-stress-and-displacement-load-pilot)
+uses vertical stress and horizontal displacement loads. The warm 40²
+field meets both conservative KS bounds at volume 0.68770. It reaches
+the 60-iteration cap and lacks source padding and exact stiffness.
+
+
 **December 25 checkpoint — 2.C.3 quasi-Newton search.** The
 [bounded quasi-Newton screens](benchmarks/spectral-volume-search.md) pass
 independent stationarity checks for both two-field physics and robust

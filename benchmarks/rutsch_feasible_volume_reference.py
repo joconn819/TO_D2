@@ -92,7 +92,7 @@ class Reference:
             raise ValueError(f"gradient mismatch {error}")
         return float(error)
 
-    def run(self):
+    def run(self, initial=None):
         error = self.check_derivative()
         self.evaluations = 0
         def objective(x):
@@ -100,7 +100,13 @@ class Reference:
             return v[0], g[0]
         constraints = dict(type="ineq", fun=lambda x: -self.evaluate(x)[0][1:],
                            jac=lambda x: -self.evaluate(x)[1][1:])
-        accepted = np.ones(self.p.ns)
+        accepted = np.ones(self.p.ns) if initial is None else np.asarray(initial, dtype=float).copy()
+        if initial is not None:
+            if accepted.shape != (self.p.ns,) or np.any(~np.isfinite(accepted)) or np.any(accepted < 1e-9) or np.any(accepted > 1.):
+                raise ValueError("invalid initial design")
+            self.best_feasible = None
+            if np.any(self.evaluate(accepted)[0][1:] > 1e-9):
+                raise ValueError("initial design must be feasible")
         iterations = 0
         def callback(x):
             nonlocal accepted, iterations
