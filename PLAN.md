@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 25 task reconciliation.** Tasks 2.D.3 and 2.D.5 complete
+their stated bounded work. The [uniform h and Q1/Q2 ladders](benchmarks/mbb-q2-independent-reference.md)
+and [3D comparisons](benchmarks/3d-q2-32cube-refinement.md) provide
+measured refinement evidence. The [adaptive policy](benchmarks/adaptive-frozen-selection.md)
+implements and checks bounded h/hp selection, including finite-uniform
+energy and gradient gates. These task completions do not establish general
+continuum or optimized-topology convergence. Those research questions
+remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
+
 **December 25 checkpoint — 8.A.2 augmented-Lagrangian screen.** The
 [bounded source-grid screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#augmented-lagrangian-screen)
 retains a feasible 0.28845-volume design at 100 evaluations. Its stationarity
