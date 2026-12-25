@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — clipped traction bound.** The
+[admissible stress construction](benchmarks/clipped-traction-bound.md)
+covers the rectangular clipped end shear and matches the archived
+12×6×6 Q1 response. Its upper bound is very loose, so it does not
+qualify mesh convergence or stress constraints.
+
 **December 24 checkpoint — continuum energy bounds.** The
 [Equilibrated bounds study](benchmarks/equilibrated-continuum-bounds.md)
 brackets fixed-field heat compliance in 2D and 3D with admissible fluxes.
