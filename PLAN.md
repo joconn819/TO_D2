@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 projected spectral and transfer screens.**
+The [3D spectral report](benchmarks/projected-spectral-phase-3d.md) records
+independent audits and CPU/CUDA pilot parity. The transferred large spectral
+run reaches stationarity 0.03244 and change 0.01250 at 60 updates. A
+spectral-to-spectral transfer reaches 0.02708 and change 0.01980. The
+[scaled MMA transfer](benchmarks/mma-scaled-regularization-3d.md) reaches
+0.03375 stationarity. Neither qualifies the large case. Preserve the
+60-update and 3,000-iteration plain-CG stops.
+
 **Load-case scope safeguard.** Multiple-load elasticity response constraints
 now require an explicit `load_case` or `load_aggregation`. The objective
 aggregation cannot silently select a constraint aggregation. The [2D example](benchmarks/scoped-compression-transverse.md)

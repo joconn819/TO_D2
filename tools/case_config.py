@@ -4416,11 +4416,18 @@ def load_case(path):
             ((resolved["dimension"] == 2 and resolved["mesh"]["type"] == "generated_rectangle") or
              (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
               resolved["mesh"]["type"] == "generated_box" and optimization["spectral_gradient"] and
-              not optimization["spectral_density_metric"] and optimization["design_filter"] == "two_field_density")) and
+              not optimization["spectral_density_metric"] and
+              (optimization["design_filter"] == "two_field_density" or
+               (optimization["design_filter"] == "three_field_projected" and
+                optimization["regularization_type"] == "phase_field")))) and
             resolved["formulation"] == "NAND" and resolved["optimizer"] == "OC" and
             resolved["run_mode"] == "optimization" and
             optimization["design_filter"] in ("two_field_density", "three_field_projected") and
-            optimization["regularization_type"] == "none" and
+            (optimization["regularization_type"] == "none" or
+             (resolved["dimension"] == 3 and optimization["spectral_gradient"] and
+              optimization["design_filter"] == "three_field_projected" and
+              optimization["regularization_type"] == "phase_field" and
+              optimization["regularization_continuation_iterations"] == 0)) and
             optimization["penalty_continuation_iterations"] == 0 and
             optimization["ramp_parameter_continuation_iterations"] == 0 and
             optimization["projection_beta_continuation_iterations"] == 0 and

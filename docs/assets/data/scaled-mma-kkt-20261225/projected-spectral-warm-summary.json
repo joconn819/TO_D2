@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 0.29885183099656915,
+  "final_objective": 0.28662897731781473,
+  "volume_fraction": 0.40000000000000285,
+  "optimization_dofs": 212355,
+  "filter_neighbor_count": 0,
+  "filter_storage": "on_the_fly",
+  "iterations": 60,
+  "stop_reason": "iteration_limit",
+  "projection_fields": {"response": "eroded", "volume_fraction": "dilated", "regularization": "intermediate", "gray_fraction": "intermediate", "density": "intermediate"},
+  "load_case_aggregation": "weighted_sum",
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 0.15858902878329889, "final_compliance": 0.17497505050355042}
+  ]
+}

@@ -66,3 +66,40 @@ D=docs/assets/data/scaled-mma-kkt-20261225
 build/reference-venv/bin/python benchmarks/check_scaled_mma_3d_kkt.py \
   cases/c3-mma-scaled-3d-large.json "$D/large.design.csv.gz" "$D/large-summary.json"
 ```
+
+## Coarse-to-fine initialization and line search
+
+A 32×16×16 scaled-MMA run provides a raw design for trilinear transfer
+to 64×32×32. The [transfer](prolong_scaled_mma_3d.py) verifies the source
+mesh identity and final mapping, then restores the fine projected volume
+with a convex combination toward a constant field. The restoration fraction
+is 0.00209233. The fine run holds RAMP q at 2.4 from the start.
+
+| Fine run | Objective | Projected stationarity | Final change | Stop |
+| --- | ---: | ---: | ---: | --- |
+| Uniform scaled MMA | 0.28690331 | 0.09682 | 0.1 | 60 updates |
+| Transferred scaled MMA | 0.28681110 | 0.03375 | 0.1 | 60 updates |
+| Transferred scaled MMA with line search | 0.28680493 | 0.11388 | 0.1 | 60 updates |
+
+The transferred run improves the stationarity estimate, while the line
+search does not. All three meet volume and state residual checks.
+The transferred cases include a separate coarse solve and a fixed final
+RAMP parameter, so their costs and initialization differ from the control.
+The small combined scaled/line-search pilot stops at update 59 with
+stationarity 0.00624. None of the fine runs meets the 0.01 gate.
+
+[Warm audit](../docs/assets/data/scaled-mma-kkt-20261225/warm-audit.json)
+· [Line-search audit](../docs/assets/data/scaled-mma-kkt-20261225/scaled-line-warm-audit.json)
+· [Pilot audit](../docs/assets/data/scaled-mma-kkt-20261225/scaled-line-pilot-audit.json)
+
+```sh
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 HWLOC_COMPONENTS=-gl
+ulimit -v 4194304
+EXE=build/repo-serial/projection-bin/topd2
+PY=build/reference-venv/bin/python
+python3 tools/topd2.py run cases/c3-mma-scaled-3d-coarse.json --backend serial --executable "$EXE" --output-dir /tmp/coarse --no-realization
+$PY benchmarks/prolong_scaled_mma_3d.py /tmp/coarse/c3-mma-scaled-3d-coarse.design.json cases/c3-mma-scaled-3d-large.json /tmp/transferred.json --source-case cases/c3-mma-scaled-3d-coarse.json
+# The warm cases use the archived, identically generated initial design.
+python3 tools/topd2.py run cases/c3-mma-scaled-3d-warm.json --backend serial --executable "$EXE" --output-dir /tmp/warm --no-realization
+python3 tools/topd2.py run cases/c3-mma-scaled-line-search-3d-warm.json --backend serial --executable "$EXE" --output-dir /tmp/line --no-realization
+```

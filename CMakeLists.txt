@@ -413,6 +413,18 @@ if(BUILD_TESTING)
   set_tests_properties(scoped_stress_displacement_case_3d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME projected_spectral_phase_case_3d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_projected_spectral_phase_3d.py"
+      "$<TARGET_FILE:topd2>" "${_scoped_3d_backend}")
+  set_tests_properties(projected_spectral_phase_case_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME projected_quasi_phase_case_3d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_projected_spectral_phase_3d.py"
+      "$<TARGET_FILE:topd2>" "${_scoped_3d_backend}" quasi)
+  set_tests_properties(projected_quasi_phase_case_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME local_heat_adaptive_case_3d
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_adaptive_case.py"
       "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-heat-adaptive-3d.json")

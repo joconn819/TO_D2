@@ -1039,8 +1039,11 @@ namespace topd2
           (spectral_quasi_newton && !spectral_gradient) ||
           (spectral_gradient &&
            (optimizer_type != OptimizerType::optimality_criteria || sensitivity_filter ||
-            projection.enabled || regularization.type != DensityRegularizationType::none ||
+            (regularization.type != DensityRegularizationType::none &&
+             !(projection.enabled && regularization.type == DensityRegularizationType::phase_field &&
+               regularization.continuation_iterations == 0)) ||
             penalty_continuation_iterations || ramp_parameter_continuation_iterations ||
+            projection.continuation_iterations ||
             !domain_regions.empty() || !load_cases.empty() || objective || stress_constraint)))
         throw std::invalid_argument("unsupported 3D spectral or MMA line search configuration");
       if (optimizer_type == OptimizerType::gcmma)
@@ -1722,11 +1725,29 @@ namespace topd2
               Kokkos::deep_copy(original, design);
               Kokkos::deep_copy(proposal, updated);
               const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), original);
-              const auto p = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), proposal);
+              auto p = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), proposal);
               const auto g = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_sensitivity);
               std::vector<double> original_gradient(n_design);
               for (std::size_t i = 0; i < n_design; ++i) original_gradient[i] = g(i);
-              for (unsigned int backtrack = 0; backtrack < 20; ++backtrack)
+              // Projection can invalidate the reduced BFGS direction. Retry
+              // with the spectral direction before reporting a failed search.
+              const unsigned int attempts = spectral_quasi_newton && projection.enabled ? 2 : 1;
+              for (unsigned int attempt = 0; attempt < attempts && !accepted; ++attempt)
+                {
+                  if (attempt)
+                    {
+                      std::vector<double> xv(n_design), gv(n_design), vv(n_design);
+                      const auto v = Kokkos::create_mirror_view_and_copy(
+                        Kokkos::HostSpace(), design_volume_gradient);
+                      for (std::size_t i = 0; i < n_design; ++i)
+                        { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
+                      const double slack = (volume_fraction -
+                        physical_volume_fraction(current.volume_density)) * total_volume;
+                      const auto fallback = spectral_step.propose(
+                        xv, gv, vv, slack, minimum_density, move_limit);
+                      for (std::size_t i = 0; i < n_design; ++i) p(i) = fallback[i];
+                    }
+                  for (unsigned int backtrack = 0; backtrack < 20; ++backtrack)
                 {
                   const double step = std::ldexp(1., -static_cast<int>(backtrack));
                   auto trial = Kokkos::create_mirror_view(updated);
@@ -1736,7 +1757,7 @@ namespace topd2
                       trial(i) = std::clamp(x(i) + step*(p(i)-x(i)), minimum_density, 1.);
                     }
                   Kokkos::deep_copy(updated, trial);
-                  if (mma_line_search && projection.enabled)
+                  if ((mma_line_search || spectral_gradient) && projection.enabled)
                     time_projection_correction(
                       filter, original, updated, unprojected, physical, cell_volumes,
                       volume_fraction * total_volume, move_limit, minimum_density,
@@ -1753,7 +1774,8 @@ namespace topd2
                   if (evaluated.compliance <= current.compliance + 1e-4*slope)
                     { accepted = std::move(evaluated); break; }
                 }
-              Kokkos::deep_copy(design, original);
+                  Kokkos::deep_copy(design, original);
+                }
               if (!accepted)
                 {
                   linear_solve_optimization_iteration = iteration;
@@ -1814,7 +1836,8 @@ namespace topd2
           bool stationarity_passed = true;
           if ((spectral_gradient || mma_line_search || mma_scaled_regularization) && change_tolerance > 0. && maximum_change <= change_tolerance)
             {
-              if (mma_line_search || mma_scaled_regularization) update_volume_gradient();
+              if (mma_line_search || mma_scaled_regularization || projection.enabled)
+                update_volume_gradient();
               const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
               const auto v = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_volume_gradient);
               std::vector<double> xv(n_design), gv = current.design_sensitivities, vv(n_design);
@@ -1832,7 +1855,8 @@ namespace topd2
               stationarity_passed = kkt.stationarity <= change_tolerance &&
                 kkt.complementarity <= change_tolerance &&
                 physical_volume_fraction(current.volume_density) <= volume_fraction+1e-8;
-              if ((mma_line_search || mma_scaled_regularization) && iteration + 1 < std::max({
+              if ((spectral_gradient || mma_line_search || mma_scaled_regularization) &&
+                  iteration + 1 < std::max({
                     penalty_continuation_iterations, ramp_parameter_continuation_iterations,
                     projection.continuation_iterations, regularization.continuation_iterations}))
                 stationarity_passed = false;
