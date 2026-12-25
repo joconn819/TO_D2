@@ -102,15 +102,17 @@ class ScopedBracket:
             raise ValueError(f"directional derivative mismatch {error}")
         return error
 
-    def optimize(self):
+    def optimize(self, restore=False):
         # Cache each state evaluation so objective and constraints share solves.
         cache = {}
         count = 0
         best = {}
+        optimization_limit = 83 if restore else 100
+        limit = optimization_limit
         def evaluate(x):
             nonlocal count
             if "x" not in cache or not np.array_equal(x, cache["x"]):
-                if count >= 100:
+                if count >= limit:
                     raise EvaluationLimit
                 cache["result"] = self.evaluate(x)
                 cache["x"] = x.copy()
@@ -134,11 +136,35 @@ class ScopedBracket:
         except EvaluationLimit:
             design, metrics = best["x"], best["result"][4]
             iterations, success, message = None, False, "Evaluation limit reached; retained best evaluated field"
+        fraction = 0.
+        if restore:
+            limit = 100
+            if max(metrics["stress_ks_residual"], metrics["displacement_ks_residual"]) > -1e-8:
+                solid = np.ones(self.n)
+                solid_result = evaluate(solid)
+                if np.max(solid_result[2]) <= -1e-8:
+                    base = design.copy()
+                    low, high = 0., 1.
+                    design, metrics = solid, solid_result[4]
+                    for _ in range(16):
+                        alpha = (low+high)/2
+                        trial = base+alpha*(solid-base)
+                        trial_result = evaluate(trial)
+                        if np.max(trial_result[2]) <= -1e-8:
+                            high, design, metrics = alpha, trial, trial_result[4]
+                        else:
+                            low = alpha
+                    fraction = high
+                    success = False
+                    message += "; feasible restoration applied"
+                else:
+                    message += "; solid anchor infeasible"
         return dict(method="separate_state_slsqp_screen", stress_case="downward",
                     displacement_case="horizontal", stress_limit=self.stress_limit,
                     displacement_limit=self.displacement_limit, evaluations=count,
                     iterations=iterations, success=success,
-                    stop_message=message, metrics=metrics, design=design.tolist())
+                    stop_message=message, restoration_fraction=fraction,
+                    metrics=metrics, design=design.tolist())
 
 
 class EvaluationLimit(Exception):
@@ -151,11 +177,12 @@ if __name__ == "__main__":
     parser.add_argument("--depth-cells", type=int, choices=(0, 2), default=0)
     parser.add_argument("--stress-limit", type=float, default=70.)
     parser.add_argument("--displacement-limit", type=float, default=.003)
+    parser.add_argument("--restore", action="store_true", help="reserve evaluations for feasibility restoration")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     bracket = ScopedBracket(args.grid, args.depth_cells, args.stress_limit, args.displacement_limit)
     error = bracket.check_derivatives()
-    result = bracket.optimize()
+    result = bracket.optimize(args.restore)
     result.update(grid=[args.grid, args.grid]+([args.depth_cells] if args.depth_cells else []),
                   directional_relative_error=error)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

@@ -27,6 +27,31 @@ utilization 2.4154; its 100-evaluation screen retains an infeasible field.
 Directional gradient checks pass within 3.9e−7 relative. Tests also double
 the stress load and verify that displacement is unchanged.
 
+## Feasibility restoration
+
+An optional restoration reserves up to 17 evaluations within the same
+100-evaluation budget. It bisects the blend toward the solid field until
+both KS residuals are negative. This requires a feasible solid anchor.
+
+| Grid | Evaluations | Volume | Stress KS residual | Displacement KS residual |
+| --- | ---: | ---: | ---: | ---: |
+| 20×20 | 99 | 0.427529 | −3.45e−6 | −9.52e−4 |
+| 20×20×2 | 89 | 0.680305 | −3.10e−7 | −1.17e−6 |
+
+Both restored fields pass the two KS bounds and state residual checks.
+The restoration fractions are 0.00027466 and 0.00010681. Both underlying
+SLSQP runs reach 70 iterations. These fields demonstrate feasibility for
+the reference constraints, with stationarity still unqualified.
+
+[2D restored field](../docs/assets/data/scoped-l-bracket-20261225/2d-restored.json)
+· [3D restored field](../docs/assets/data/scoped-l-bracket-20261225/3d-restored.json)
+
+```sh
+$PY benchmarks/scoped_l_bracket_reference.py --grid 20 --restore --output /tmp/bracket-2d-restored.json
+$PY benchmarks/scoped_l_bracket_reference.py --grid 20 --depth-cells 2 \
+  --stress-limit 250 --displacement-limit .0018 --restore --output /tmp/bracket-3d-restored.json
+```
+
 [2D field](../docs/assets/data/scoped-l-bracket-20261225/2d.json)
 · [3D scaled field](../docs/assets/data/scoped-l-bracket-20261225/3d-scaled.json)
 · [3D source-limit screen](../docs/assets/data/scoped-l-bracket-20261225/3d-source-limits.json)
