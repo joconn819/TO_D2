@@ -9,6 +9,8 @@
 #include <chrono>
 #include <cmath>
 #include <stdexcept>
+#include <iomanip>
+#include <sstream>
 #include <utility>
 
 namespace topd2
@@ -58,6 +60,44 @@ namespace topd2
     double preconditioner_setup_seconds = 0.0;
     double preconditioner_apply_seconds = 0.0;
   };
+
+  class LinearSolveFailure : public std::runtime_error
+  {
+  public:
+    LinearSolveFailure(const unsigned int iterations, const double relative_residual,
+                       const double tolerance)
+      : std::runtime_error(message(iterations, relative_residual, tolerance))
+      , iterations(iterations)
+      , relative_residual(relative_residual)
+    {}
+
+    const unsigned int iterations;
+    const double relative_residual;
+
+  private:
+    static std::string message(const unsigned int iterations, const double residual,
+                               const double tolerance)
+    {
+      std::ostringstream out;
+      out << std::setprecision(12) << "CG did not converge after " << iterations
+          << " iterations; true relative residual=" << residual
+          << ", tolerance=" << tolerance;
+      return out.str();
+    }
+  };
+
+  template <typename Operator, typename Vector>
+  [[noreturn]] void throw_linear_solve_failure(const Operator &op, const Vector &rhs,
+                                               const Vector &solution,
+                                               const unsigned int iterations,
+                                               const double tolerance)
+  {
+    Vector residual(rhs);
+    op.vmult(residual, solution);
+    residual -= rhs;
+    throw LinearSolveFailure(iterations, residual.l2_norm() / std::max(rhs.l2_norm(), 1e-30),
+                             tolerance);
+  }
 
   template <typename PreconditionerType, typename VectorType>
   class TimedPreconditioner
@@ -186,7 +226,8 @@ namespace topd2
       catch (const dealii::SolverControl::NoConvergence &)
         {
           if (!options_.allow_incomplete_solution)
-            throw;
+            throw_linear_solve_failure(operator_action_, right_hand_side, solution,
+                                       control.last_step(), options_.relative_tolerance);
         }
 
       VectorType residual(right_hand_side);
@@ -338,7 +379,8 @@ namespace topd2
       catch (const dealii::SolverControl::NoConvergence &)
         {
           if (!options_.allow_incomplete_solution)
-            throw;
+            throw_linear_solve_failure(matrix_, right_hand_side, solution,
+                                       control.last_step(), options_.relative_tolerance);
         }
       return {control.last_step(), timed_preconditioner.apply_seconds()};
     }

@@ -50,3 +50,35 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   docs/assets/data/preconditioner-512x256-matched/512x256-cgjacobi/elasticity-cantilever-512x256-assembled-cg-jacobi-probe.vtu \
   --output /tmp/cg-field.json
 ```
+
+## Overlapping-patch initial guess
+
+The [bounded patch screen](cg_coarse_initial_guess.py) adds one-time
+overlapping local corrections and Galerkin coarse corrections before
+unpreconditioned CG. Local factors are streamed one at a time to respect
+the memory cap. The CG iteration itself still uses the identity
+preconditioner. This is a warm-start experiment.
+
+On the archived heterogeneous field, two sweeps with 64-cell blocks and
+8-cell overlap reduced the final true residual from 2.285e−4 to 2.068e−5.
+With 128-cell blocks and 16-cell overlap it reached 2.054e−5. Both exhausted
+the 3,000 CG iterations and missed 1e−8. Peak process RSS was 579,848
+and 704,984 KiB respectively. The added setup cost did not qualify the path.
+
+The native solver now reports the recomputed true relative residual on
+failure while continuing to reject incomplete solves. The current native
+512×256 matrix-free probe stopped after 3,000 iterations with true residual
+0.415964 against 5e−9. Its initial projected state differs from the
+archived VTU screen, so these residuals are not directly comparable.
+
+[Patch and failure evidence](../docs/assets/data/cg-patch-warm-start-20261225/)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+FIELD=docs/assets/data/preconditioner-512x256-matched/512x256-cgjacobi/elasticity-cantilever-512x256-assembled-cg-jacobi-probe.vtu
+$PY benchmarks/cg_coarse_initial_guess.py --schwarz-sweeps 2 --density-vtu "$FIELD" --output /tmp/patch64.json
+$PY benchmarks/cg_coarse_initial_guess.py --schwarz-sweeps 2 --patch-size 128 --density-vtu "$FIELD" --output /tmp/patch128.json
+python3 tools/topd2.py run docs/assets/data/c3-plain-cg-2d-20-20261216/case.json --backend serial --executable build/repo-serial/projection-bin/topd2 --output-dir /tmp/native-cg --no-realization
+```

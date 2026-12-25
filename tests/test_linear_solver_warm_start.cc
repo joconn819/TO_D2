@@ -82,6 +82,44 @@ int main()
       std::cerr << "bounded warm-start matrix-free CG did not return its estimate\n";
       return EXIT_FAILURE;
     }
+  // Failed solves must expose the recomputed residual while still rejecting
+  // the incomplete result. Exercise assembled and matrix-free operators.
+  bounded_options.use_initial_guess = false;
+  bounded_options.allow_incomplete_solution = false;
+  for (const bool matrix_free : {false, true})
+    {
+      dealii::Vector<double> state(2);
+      bool rejected = false;
+      try
+        {
+          if (matrix_free)
+            {
+              topd2::MatrixFreeCGSolver<SmallPerturbedOperator,
+                dealii::Vector<double>, decltype(identity)>
+                failing_solver(perturbed_operator, identity, bounded_options);
+              failing_solver.solve(rhs, state);
+            }
+          else
+            topd2::solve_linear_system(perturbed_matrix, rhs, state,
+              topd2::LinearSolverType::cg, bounded_options);
+        }
+      catch (const topd2::LinearSolveFailure &error)
+        {
+          dealii::Vector<double> residual(rhs);
+          if (matrix_free)
+            perturbed_operator.vmult(residual, state);
+          else
+            perturbed_matrix.vmult(residual, state);
+          residual -= rhs;
+          rejected = error.iterations == 1 && error.relative_residual > 0. &&
+            std::abs(error.relative_residual - residual.l2_norm()/rhs.l2_norm()) < 1e-14;
+        }
+      if (!rejected)
+        {
+          std::cerr << "failed CG did not report its true residual\n";
+          return EXIT_FAILURE;
+        }
+    }
   std::cout << "warm-start residual=" << warm.relative_residual
             << " cold-start residual=" << cold.relative_residual << '\n';
   return EXIT_SUCCESS;

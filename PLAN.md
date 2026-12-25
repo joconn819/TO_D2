@@ -6,7 +6,10 @@ tasks are 2.C.3 and 8.A.2.
 
 - **2.C.3** retains the 60-update high-cost 3D stop and 3,000-iteration
   plain-CG stop. The [coarse initial guess](benchmarks/preconditioner-comparison-2d.md#coarse-initial-guess-screen)
-  did not qualify the heterogeneous solve. The fixed 2D canonical
+  did not qualify the heterogeneous solve. Two overlapping-patch warm
+  starts reduce the archived-field residual to about 2e−5 at the same
+  3,000-iteration cap. Native failure diagnostics now report true residuals;
+  the current native probe stops at 0.41596 against 5e−9. The fixed 2D canonical
   elasticity and heat fields now pass independent stationarity audits.
   A new validated algorithm or changed authorized budget is needed for
   the failed paths. Preserve the existing run stops.
@@ -37,6 +40,13 @@ implements and checks bounded h/hp selection, including finite-uniform
 energy and gradient gates. These task completions do not establish general
 continuum or optimized-topology convergence. Those research questions
 remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
+
+**December 25 checkpoint — 2.C.3 CG diagnostics.**
+Assembled and matrix-free failed solves now report the recomputed true
+residual and still reject incomplete solutions. CPU and CUDA-enabled
+builds and solver regression tests pass. The
+[patch warm-start screen](benchmarks/preconditioner-comparison-2d.md#overlapping-patch-initial-guess)
+improves the archived-field residual without meeting tolerance.
 
 **December 25 checkpoint — 2.C.3 scale-aware MMA.**
 The opt-in scale-aware regularization passes gradient-unit invariance tests

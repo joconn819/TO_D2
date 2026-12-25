@@ -1,0 +1,33 @@
+{
+  "grid": [
+    32,
+    16
+  ],
+  "maximum_iterations": 3000,
+  "relative_tolerance": 1e-08,
+  "patch_sweeps": 1,
+  "patch_block": 64,
+  "patch_overlap": 8,
+  "patch_relaxation": 0.7,
+  "density_source": "uniform 0.4",
+  "results": {
+    "coarse_q1": {
+      "iterations": 167,
+      "converged": true,
+      "initial_relative_residual": 2.0516867522727997,
+      "relative_true_residual": 7.959581336083275e-09,
+      "setup_seconds": 0.00213161000283435,
+      "total_seconds": 0.006975646014325321,
+      "compliance": 21.56701091529929
+    },
+    "coarse_patch": {
+      "iterations": 162,
+      "converged": true,
+      "initial_relative_residual": 0.6155060256817241,
+      "relative_true_residual": 9.649446311801309e-09,
+      "setup_seconds": 0.0048251799889840186,
+      "total_seconds": 0.00946069200290367,
+      "compliance": 21.56701091564492
+    }
+  }
+}
