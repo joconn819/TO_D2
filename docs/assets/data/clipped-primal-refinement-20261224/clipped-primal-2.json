@@ -1,0 +1,38 @@
+{
+  "refinement_factor": 2,
+  "cells_xyz": [
+    24,
+    12,
+    12
+  ],
+  "compliance": 0.2483041544829872,
+  "global_dofs": 12675,
+  "free_dofs": 12168,
+  "cg_iterations": 158,
+  "relative_free_residual": 4.338252946013958e-11,
+  "applied_force_xyz": [
+    0.0,
+    -0.03999999999999998,
+    0.0
+  ],
+  "support_reaction_xyz": [
+    4.813532385183894e-15,
+    0.039999999999724783,
+    -9.595189226496714e-17
+  ],
+  "relative_force_imbalance": 2.7523864309292443e-13,
+  "applied_moment_xyz": [
+    0.01999999999999999,
+    0.0,
+    -0.07999999999999996
+  ],
+  "support_reaction_moment_xyz": [
+    -0.019999999999862496,
+    2.9794959902074147e-15,
+    0.08000000000000454
+  ],
+  "relative_moment_imbalance": 1.3760269274770542e-13,
+  "patch_area": 0.03999999999999998,
+  "expected_vertical_force": -0.03999999999999998,
+  "applied_vertical_force": -0.03999999999999998
+}

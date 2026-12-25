@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.D.5 nested clipped-load bound.** The
+[48×24×24 primal refinement](benchmarks/clipped-traction-bound.md#further-nested-primal-refinement)
+raises the frozen-field lower bound to 0.25240705. The 0.70113798 stress
+upper bound remains loose. The 4 GiB capped solve passes equilibrium
+checks. General continuum and optimized convergence remain open.
+
 **December 24 checkpoint — two-field OC safeguard.** The
 [fixed-SIMP study](benchmarks/two-field-oc-line-search.md) adds density-filtered
 2D heat and elasticity to the opt-in native line search. Independent

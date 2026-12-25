@@ -1,0 +1,15 @@
+{
+  "previous_lower": 0.2483041544829872,
+  "refined_lower": 0.2524070479469327,
+  "upper": 0.70113798,
+  "remaining_gap": 0.44873093205306736,
+  "relative_lower_increase": 0.016523660155781217,
+  "peak_rss_kib": [
+    197284,
+    880240
+  ],
+  "wall_seconds": [
+    0.88,
+    2.16
+  ]
+}

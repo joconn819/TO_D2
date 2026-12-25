@@ -103,3 +103,27 @@ ulimit -v 4194304
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/clipped_primal_ladder.py --output /tmp/clipped-primal-ladder.json
 ```
+
+## Further nested primal refinement
+
+The independent sparse-CG reference now repeats the 24×12×12 lower bound
+and refines the same piecewise-constant density to 48×24×24. Exact clipped
+traction preserves the −0.04 resultant. The lower bound increases from
+0.24830415 to 0.25240705 (1.65%), while the 16-span stress upper bound
+remains 0.70113798. The remaining gap is 0.44873093. The refined solve uses
+90,000 free DoFs, 315 CG iterations, a 4.26e−11 free residual and
+880,240 KiB peak RSS. Force and moment imbalance checks pass. This
+fixed-field result does not establish optimized-design convergence.
+
+[Refinement summary](../docs/assets/data/clipped-primal-refinement-20261224/summary.json)
+· [Coarse repeat](../docs/assets/data/clipped-primal-refinement-20261224/clipped-primal-2.json)
+· [Fine solve](../docs/assets/data/clipped-primal-refinement-20261224/clipped-primal-4.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+timeout 300 build/reference-venv/bin/python benchmarks/clipped_primal_refinement.py \
+  --factor 2 --output /tmp/clipped-primal-2.json
+timeout 600 build/reference-venv/bin/python benchmarks/clipped_primal_refinement.py \
+  --factor 4 --output /tmp/clipped-primal-4.json
+```
