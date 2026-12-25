@@ -1,0 +1,26 @@
+{
+  "heat-fixed": {
+    "compliance": 1.8383973413470989,
+    "relative_gap": 7.79041434381648e-14,
+    "volume": 0.4,
+    "stop_reason": "evaluation_limit"
+  },
+  "elasticity-fixed": {
+    "compliance": 125.27396545336121,
+    "relative_gap": 7.822131943700376e-12,
+    "volume": 0.4,
+    "stop_reason": "evaluation_limit"
+  },
+  "heat-line-search": {
+    "compliance": 2.13995900153139,
+    "relative_gap": 9.815804700406007e-14,
+    "volume": 0.4000000000000009,
+    "stop_reason": "evaluation_limit"
+  },
+  "elasticity-line-search": {
+    "compliance": 125.26895242998721,
+    "relative_gap": 8.562318599564992e-12,
+    "volume": 0.4,
+    "stop_reason": "change_and_stationarity"
+  }
+}

@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.C.3 line-search pilot.** The
+[projected RAMP pilot](benchmarks/c3-projected-ramp-line-search.md) resolves
+a small-grid elasticity OC two-cycle with an Armijo safeguard. Heat reaches
+its 240-evaluation budget. The production optimizer and canonical large
+qualification gates remain open.
+
 **December 24 checkpoint — both scoped constraints active.** A
 [warm-started compression/transverse example](benchmarks/scoped-compression-transverse.md)
 finishes with both constraints active on Serial and CUDA. An independent
@@ -100,7 +106,8 @@ work from remaining qualification.
   adaptations. Source-matched qualification depends on the 2.C/2.D gates.
   The [separate-load example](benchmarks/scoped-compression-transverse.md)
   verifies independent constraints on generated 2D plane-strain cantilevers.
-  Its final displacement bound is inactive and its run is iteration-limited.
+  The original displacement bound is inactive. The warm-started tighter
+  case finishes with both bounds active and remains iteration-limited.
 
 The [192×192 cut-elasticity preflight](benchmarks/cut-elasticity-192-preflight.md)
 also exceeds the existing 12,000-DoF guard. Do not launch that solve or restart
