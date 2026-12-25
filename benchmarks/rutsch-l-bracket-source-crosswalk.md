@@ -195,3 +195,11 @@ a higher initial penalty also loses feasibility. The
 reports stress and displacement utilizations of 1.6594 and 1.9441.
 The next source-pilot work requires a feasibility-preserving local update
 or a better calibrated multiplier schedule.
+
+A [feasibility-preserving descent pilot](rutsch_feasible_descent.py)
+starts from the 40² KS field and uses a bounded linearized direction
+with a nonlinear feasibility line search. It accepts one update and
+stops after 24 state evaluations. The
+[reassembled field](../docs/assets/data/rutsch-volume-pilot-20261224/feasible-descent-audit40.json)
+has volume 0.6622484 and satisfies both sampled limits. The small
+improvement indicates that the current line search stalls near the bounds.
