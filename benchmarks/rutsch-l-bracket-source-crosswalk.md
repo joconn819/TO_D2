@@ -232,6 +232,58 @@ $PY benchmarks/rutsch_separate_volume_reference.py --grid 40 \
 $PY benchmarks/check_rutsch_separate_volume.py /tmp/warm.json --output /tmp/audit.json
 ```
 
+### Padding sensitivity
+
+The [padding screen](rutsch_padding_screen.py) compares active-cell
+normalization with a zero-exterior filter normalized over the full
+cell-center lattice stencil. This defines one explicit padding convention
+for sensitivity testing. The source's precise padding implementation has
+not been established. The screen uses fixed nonuniform designs and two
+independent load states, without optimizing them.
+
+At 20² and 40² the radius contains no neighboring cell centers, so the
+filters coincide. At 80² and 160² the minimum padded row sums are 0.8
+and 0.49235. At 160² the stress utilization changes from 1.21034 to
+1.36642 and the horizontal displacement utilization from 0.19184 to
+0.36543. The full objective and constraint directional derivative checks
+pass within 4.7e−7 across all grids. Filter transpose checks also pass.
+These measurements show why padding needs qualification before comparing
+optimized volumes to the source.
+
+[Screen evidence](../docs/assets/data/rutsch-padding-20261225/)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+build/reference-venv/bin/python benchmarks/rutsch_padding_screen.py \
+  --grid 160 --output /tmp/padding-160.json
+```
+
+### Extruded 3D separate-load pilot
+
+The same bounded reference now supports a 20×20×2 extruded bracket.
+The 0.2 m thickness and the unit resultant change the stress scale.
+With the 2D stress limit of 70, the full-solid field already has
+utilization 2.415. The 200-evaluation run returns an infeasible field
+with stress utilization 691 and displacement utilization 18,375.
+It provides no feasible volume result.
+
+An illustrative 350 stress limit scales the bound by the inverse
+thickness. The separate 3D run reaches volume 0.69506, stress utilization
+0.85162 and horizontal displacement utilization 0.98424. Both KS
+inequalities are feasible, and independent reassembly differs by less
+than 4.5e−14. The run reaches its 60-iteration cap. The 3D geometry
+and bound scaling are extensions of the 2D source problem.
+
+[3D fields and audits](../docs/assets/data/rutsch-separate-volume-20261225/)
+
+```sh
+build/reference-venv/bin/python benchmarks/rutsch_separate_volume_reference.py \
+  --grid 20 --depth 2 --stress-limit 350 --output /tmp/bracket-3d.json
+build/reference-venv/bin/python benchmarks/check_rutsch_separate_volume.py \
+  /tmp/bracket-3d.json --output /tmp/bracket-3d-audit.json
+```
+
 A [feasibility-preserving descent pilot](rutsch_feasible_descent.py)
 starts from the 40² KS field and uses a bounded linearized direction
 with a nonlinear feasibility line search. It accepts one update and

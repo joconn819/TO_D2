@@ -1,0 +1,34 @@
+{
+  "grid": 40,
+  "active_cells": 1024,
+  "interior_cells": 1024,
+  "minimum_row_sum": 1.0,
+  "maximum_row_sum": 1.0,
+  "filter_adjoint_error": 0.0,
+  "directional_relative_error": 1.4379655639817603e-07,
+  "active_normalized_metrics": {
+    "volume": 0.8184553377871916,
+    "stress_utilization": 0.8669280014577609,
+    "displacement_utilization": 0.19600990256759943,
+    "stress_ks_residual": -0.12619570046503106,
+    "displacement_ks_residual": -0.6708421649273736
+  },
+  "zero_padded_metrics": {
+    "volume": 0.8184553377871916,
+    "stress_utilization": 0.8669280014577609,
+    "displacement_utilization": 0.19600990256759943,
+    "stress_ks_residual": -0.12619570046503106,
+    "displacement_ks_residual": -0.6708421649273736
+  },
+  "active_values": [
+    0.8184553377871916,
+    -0.12619570046503106,
+    -0.6708421649273736
+  ],
+  "padded_values": [
+    0.8184553377871916,
+    -0.12619570046503106,
+    -0.6708421649273736
+  ],
+  "convention": "zero exterior on the cell-center lattice"
+}

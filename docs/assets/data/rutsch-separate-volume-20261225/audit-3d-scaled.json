@@ -1,0 +1,16 @@
+{
+  "grid": [
+    20,
+    20,
+    2
+  ],
+  "independent_states": 2,
+  "maximum_metric_difference": 4.4342134131181155e-14,
+  "maximum_relative_state_residual": 9.39137315926015e-13,
+  "ks_feasible": true,
+  "volume": 0.695057462282272,
+  "stress_utilization": 0.851620276109053,
+  "displacement_utilization": 0.9842390699910055,
+  "stress_ks_residual": -0.14719363786606227,
+  "displacement_ks_residual": -0.0034434409507006214
+}
