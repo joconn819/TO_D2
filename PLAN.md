@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**Run-budget override, December 25.** The user removed qualification run budgets. Historical caps below describe past runs and no longer constrain new qualification runs. Keep the 4 GiB compilation cap and numerical stopping criteria. The [uncapped qualification report](benchmarks/unbudgeted-qualification.md) records a 3D spectral convergence pass after 39 resumed updates, a plain-CG solve at 6,166 iterations, and source-bracket descent that stops without feasible progress. Source stationarity and padding remain open.
+**Run-budget override, December 25.** The user removed qualification run budgets. Historical caps below describe past runs and no longer constrain new qualification runs. Keep the 4 GiB compilation cap and numerical stopping criteria. The [uncapped qualification report](benchmarks/unbudgeted-qualification.md) records a 3D spectral convergence pass after 39 resumed updates, a matched plain-CG run at up to 31,251 linear iterations, and source-bracket descent that stops without feasible progress. Source stationarity and padding remain open.
 
 **December 25 verification — scoped 3D bracket.** Serialized builds and the full Serial (367/367) and CUDA (604/604) suites pass. The [active transverse bound](benchmarks/scoped-bracket-native-3d.md) and relaxed-control comparison pass. Pages deployment for 3bd5a0b9 succeeded.
 

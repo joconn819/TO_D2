@@ -56,6 +56,17 @@ reported residual discrepancy retained.
 
 [Solver trace](../docs/assets/data/unbudgeted-qualification-20261225/c3-plain-cg-convergence-probe-2d.linear-solves.csv)
 
+The [matched 20-update workload](../cases/c3-plain-cg-matched-2d.json)
+also completes with the larger solver guard. Across 23 recorded solves,
+the maximum count is 31,251 and the maximum recomputed residual is
+5.2630e-9. Final compliance is 3.0202 at volume 0.4. The recomputed
+residual exceeds the requested 5e-9 on some solves, so strict residual
+qualification remains open. The 20 updates preserve the original
+comparison workload.
+
+[Matched solver trace](../docs/assets/data/unbudgeted-qualification-20261225/c3-plain-cg-matched-2d.linear-solves.csv)
+
+
 ## Source bracket
 
 Local descent now defaults to no evaluation cap. An optional
