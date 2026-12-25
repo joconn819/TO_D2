@@ -22,6 +22,9 @@ namespace topd2
       problem.filter_radius = input.get<double>("filter_radius");
       for (const auto &item : input.get_child("roles"))
         problem.roles.push_back(item.second.get_value<int>());
+      if (const auto parents = input.get_child_optional("fixed_parents"))
+        for (const auto &item : *parents)
+          problem.fixed_parents.push_back(item.second.get_value<unsigned int>());
     }
 
     void read_grid(const boost::property_tree::ptree &input, LocalDesignGrid3D &problem)
@@ -35,6 +38,9 @@ namespace topd2
       problem.filter_radius = input.get<double>("filter_radius");
       for (const auto &item : input.get_child("roles"))
         problem.roles.push_back(item.second.get_value<int>());
+      if (const auto parents = input.get_child_optional("fixed_parents"))
+        for (const auto &item : *parents)
+          problem.fixed_parents.push_back(item.second.get_value<unsigned int>());
     }
 
     std::vector<double> read_design(const boost::property_tree::ptree &input)
@@ -95,7 +101,8 @@ namespace topd2
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
                             input.get<std::string>("policy") == "adaptive_hp" ||
                             input.get<std::string>("policy") == "adaptive_weighted" ||
-                            input.get<std::string>("policy") == "adaptive_patch"));
+                            input.get<std::string>("policy") == "adaptive_patch" ||
+                            input.get<std::string>("policy") == "fixed_patch"));
   }
 
   void run_local_heat_transfer_3d_cli(const std::string &input_path)
@@ -112,7 +119,8 @@ namespace topd2
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
                             input.get<std::string>("policy") == "adaptive_hp" ||
                             input.get<std::string>("policy") == "adaptive_weighted" ||
-                            input.get<std::string>("policy") == "adaptive_patch"));
+                            input.get<std::string>("policy") == "adaptive_patch" ||
+                            input.get<std::string>("policy") == "fixed_patch"));
   }
 
   void run_local_elasticity_transfer_3d_cli(const std::string &input_path)
@@ -130,7 +138,8 @@ namespace topd2
       problem, input.get<std::string>("policy"), read_design(input));
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
                             input.get<std::string>("policy") == "adaptive_hp" ||
-                            input.get<std::string>("policy") == "adaptive_patch"));
+                            input.get<std::string>("policy") == "adaptive_patch" ||
+                            input.get<std::string>("policy") == "fixed_patch"));
   }
 
   void run_local_elasticity_transfer_cli(const std::string &input_path)
@@ -148,6 +157,7 @@ namespace topd2
       problem, input.get<std::string>("policy"), read_design(input));
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
                             input.get<std::string>("policy") == "adaptive_hp" ||
-                            input.get<std::string>("policy") == "adaptive_patch"));
+                            input.get<std::string>("policy") == "adaptive_patch" ||
+                            input.get<std::string>("policy") == "fixed_patch"));
   }
 }

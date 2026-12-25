@@ -43,7 +43,7 @@ namespace topd2
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
         policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp" &&
-        policy != "adaptive_weighted" && policy != "adaptive_patch" && policy != "patch_pilot")
+        policy != "adaptive_weighted" && policy != "adaptive_patch" && policy != "patch_pilot" && policy != "fixed_patch")
       throw std::invalid_argument("unknown local heat refinement policy");
     if (!std::isfinite(problem.conductivity) ||
         !std::isfinite(problem.void_conductivity) ||
@@ -64,8 +64,13 @@ namespace topd2
     std::vector<unsigned int> selected;
     std::vector<bool> refine(cells, false);
     const bool adaptive = policy == "adaptive" || policy == "adaptive_hp" ||
-                          policy == "adaptive_weighted" || policy == "adaptive_patch";
-    if (adaptive)
+                          policy == "adaptive_weighted" || policy == "adaptive_patch" || policy == "fixed_patch";
+    if (policy == "fixed_patch")
+      {
+        select_fixed_local_parents(problem.fixed_parents, refine);
+        selected = problem.fixed_parents;
+      }
+    else if (adaptive)
       {
         const auto pilot = evaluate_local_heat_transfer(problem, policy == "adaptive_patch" ? "patch_pilot" : "coarse", design);
         selected.resize(cells);

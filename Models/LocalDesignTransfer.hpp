@@ -14,7 +14,21 @@ namespace topd2
     double width = 1, height = 1, filter_radius = .38;
     // Row-major parents, increasing x first. -1 is void, 0 design, 1 solid.
     std::vector<int> roles;
+    std::vector<unsigned int> fixed_parents;
   };
+
+  inline void select_fixed_local_parents(const std::vector<unsigned int> &parents,
+                                         std::vector<bool> &refine)
+  {
+    if (parents.empty())
+      throw std::invalid_argument("fixed patch requires selected parents");
+    for (const auto parent : parents)
+      {
+        if (parent >= refine.size() || refine[parent])
+          throw std::invalid_argument("invalid or duplicate fixed patch parent");
+        refine[parent] = true;
+      }
+  }
 
   struct LocalDesignTransfer
   {

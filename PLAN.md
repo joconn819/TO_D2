@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — 2.D.5 frozen selection.** Native local transfer
+now accepts explicit patch parents. Both builds pass response, gradient and
+invalid-selection tests in both dimensions. The
+[descent and stationarity study](benchmarks/adaptive-frozen-selection.md)
+avoids the 3D heat reselection line-search stall with a guarded frozen mesh.
+One 3D elasticity SLSQP subproblem reaches its frozen stationarity gate.
+The remaining subproblems hit budgets, and adaptive convergence remains open.
+
 **December 24 checkpoint — 2.D.5 optimized ladder.** The
 [adaptive design ladder](benchmarks/adaptive-optimized-ladder.md) compares
 centered-patch and uniform optimization on three grids for each physics

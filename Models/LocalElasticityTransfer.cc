@@ -30,7 +30,7 @@ namespace topd2
   {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
-        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp" && policy != "adaptive_patch" && policy != "patch_pilot")
+        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp" && policy != "adaptive_patch" && policy != "patch_pilot" && policy != "fixed_patch")
       throw std::invalid_argument("unknown local elasticity refinement policy");
     if (!std::isfinite(problem.young_modulus) || !std::isfinite(problem.void_modulus) ||
         problem.void_modulus <= 0 || problem.young_modulus <= problem.void_modulus ||
@@ -38,7 +38,7 @@ namespace topd2
         problem.poisson_ratio >= .5 || !std::isfinite(problem.vertical_traction) ||
         problem.vertical_traction == 0 || (problem.bridge_support && problem.nx % 20 != 0))
       throw std::invalid_argument("invalid local elasticity material or load");
-    if ((policy == "adaptive_patch" || policy == "patch_pilot") && problem.bridge_support)
+    if ((policy == "adaptive_patch" || policy == "fixed_patch" || policy == "patch_pilot") && problem.bridge_support)
       throw std::invalid_argument("patch indicator requires the standard cantilever support and load");
     const auto transfer = make_local_design_transfer(problem, design);
     const auto &rho = transfer.density;
@@ -50,7 +50,12 @@ namespace topd2
     };
     std::vector<unsigned int> selected;
     std::vector<bool> refine(problem.nx*problem.ny, false);
-    if (policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch")
+    if (policy == "fixed_patch")
+      {
+        select_fixed_local_parents(problem.fixed_parents, refine);
+        selected = problem.fixed_parents;
+      }
+    else if (policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch")
       {
         const auto pilot = evaluate_local_elasticity_transfer(problem, policy == "adaptive_patch" ? "patch_pilot" : "coarse", design);
         selected = pilot.selected_parents;
@@ -67,11 +72,11 @@ namespace topd2
       Point<2>(0, 0), Point<2>(problem.width, problem.height));
     if (policy == "uniform")
       mesh.refine_global(1);
-    else if (policy == "local" || policy == "hp" || (policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch"))
+    else if (policy == "local" || policy == "hp" || (policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch" || policy == "fixed_patch"))
       {
         for (const auto &cell : mesh.active_cell_iterators())
-          if (((policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch") && refine[parent(cell)]) ||
-              ((policy != "adaptive" && policy != "adaptive_hp" && policy != "adaptive_patch") && cell->center()[0] > .5*problem.width &&
+          if (((policy == "adaptive" || policy == "adaptive_hp" || policy == "adaptive_patch" || policy == "fixed_patch") && refine[parent(cell)]) ||
+              ((policy != "adaptive" && policy != "adaptive_hp" && policy != "adaptive_patch" && policy != "fixed_patch") && cell->center()[0] > .5*problem.width &&
                cell->center()[1] > .5*problem.height))
             cell->set_refine_flag();
         mesh.execute_coarsening_and_refinement();

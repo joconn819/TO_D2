@@ -10,6 +10,7 @@ namespace topd2
     double width = 1, height = 1, depth = 1, filter_radius = .38;
     // Increasing x first, followed by y and z. Roles are -1 void, 0 design, 1 solid.
     std::vector<int> roles;
+    std::vector<unsigned int> fixed_parents;
   };
 
   inline LocalDesignTransfer make_local_design_transfer(
