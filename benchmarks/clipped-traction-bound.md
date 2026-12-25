@@ -76,6 +76,15 @@ For the archived 12×6×6 field, the lower bound remains 0.23855973.
 | [8](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-8.json) | 63 | 0.96312 |
 | [12](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-12.json) | 143 | 0.73351 |
 | [16](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-16.json) | 255 | 0.70114 |
+| [24](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-24.json) | 575 | 0.61828 |
+| [32](../docs/assets/data/equilibrated-bounds-20261224/clipped-spline-32.json) | 1023 | 0.57779 |
+
+The sparse implementation assembles only locally supported spline functions.
+At 16 spans it reproduces the dense result within 3e−14. The 24 and 32
+span runs took 12.2 and 27.3 seconds and peaked at 120,320 and 151,720 KiB.
+The base-energy integral varies by up to 8.5e−6 across partitions, beyond
+the reported local quadrature estimates. Treat these numerical upper
+bounds as approximate pending a rigorous integration error bound.
 
 The remaining gap is substantial. These bounds apply to the fixed archived
 density and do not establish mesh or optimized-design convergence. The

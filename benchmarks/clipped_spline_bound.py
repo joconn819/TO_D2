@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 from scipy.integrate import quad_vec
 from scipy.interpolate import BSpline
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
 
 from clipped_traction_bound import ROOT, lower_bound, stress
 from patch_indicator_reference import operators
@@ -31,6 +33,14 @@ def airy_columns(x, y, sx, sy, dim):
     columns[:, 1] = outer(ddx, by)
     columns[:, 2 if dim == 2 else 3] = -outer(dx, dy)
     return columns
+
+
+def local_basis(basis, lo, hi):
+    """Return the basis functions supported inside one knot interval."""
+    midpoint = np.array([(lo+hi)/2])
+    active = np.flatnonzero(np.any([abs(f(midpoint)[0]) > 1e-14
+                                    for f in basis], axis=0))
+    return active, tuple(lambda t, f=f: f(t)[:, active] for f in basis)
 
 
 def check_spline_admissibility():
@@ -76,7 +86,8 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
     ny, nx = inv.shape
     sx, sy = splines(length, spans, 0, 2), splines(height, spans, 2, 2)
     m = (spans+1)*(spans-1)
-    gram, cross, baseline = np.zeros((m, m)), np.zeros(m), 0.
+    rows, cols, entries = [], [], []
+    cross, baseline = np.zeros(m), 0.
     # Split at both coefficient interfaces and spline knots.
     xs = np.unique(np.r_[np.linspace(0., length, nx+1), np.linspace(0., length, spans+1)])
     ys = np.unique(np.r_[np.linspace(0., height, ny+1), np.linspace(0., height, spans+1)])
@@ -88,11 +99,19 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
             weight = inv[iy, ix]
             if weight == 0:
                 continue
+            ax, lx = local_basis(sx, xl, xh)
+            ay, ly = local_basis(sy, yl, yh)
+            indices = (ax[:, None]*sy[0].c.shape[1]+ay[None, :]).ravel()
             # Cubic splines and their derivatives integrate exactly with 4 Gauss points.
             x, y = np.meshgrid((xl+xh)/2+(xh-xl)*gp/2, (yl+yh)/2+(yh-yl)*gp/2)
             w = (gw[:, None]*gw[None, :]).ravel()*weight*(xh-xl)*(yh-yl)/4
-            columns = airy_columns(x.ravel(), y.ravel(), sx, sy, dim)
-            gram += np.einsum("b,bsi,st,btj->ij", w, columns, inverse, columns, optimize=True)
+            columns = airy_columns(x.ravel(), y.ravel(), lx, ly, dim)
+            block = np.einsum("b,bsi,st,btj->ij", w, columns, inverse, columns, optimize=True)
+            rows.extend(np.repeat(indices, len(indices)))
+            cols.extend(np.tile(indices, len(indices)))
+            entries.extend(block.ravel())
+    gram = coo_matrix((entries, (rows, cols)), shape=(m, m)).tocsr()
+    del rows, cols, entries
     error = 0.
     for xl, xh in zip(xs, xs[1:]):
         for yl, yh in zip(ys, ys[1:]):
@@ -101,6 +120,9 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
             weight = inv[iy, ix]
             if weight == 0:
                 continue
+            ax, lx = local_basis(sx, xl, xh)
+            ay, ly = local_basis(sy, yl, yh)
+            indices = (ax[:, None]*sy[0].c.shape[1]+ay[None, :]).ravel()
 
             def integrand(x):
                 s = length-x
@@ -108,13 +130,13 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
                     return np.zeros(1+m)
                 cuts = sorted({yl, yh, *(v for edge in (a, b) for sign in (-1, 1)
                                         if yl < (v := edge+sign*c*s) < yh)})
-                total = np.zeros(1+m)
+                total = np.zeros(1+len(indices))
                 # Degree-six stress times cubic spline needs 5-point Gauss.
                 p, w = np.polynomial.legendre.leggauss(5)
                 for lo, hi in zip(cuts, cuts[1:]):
                     y = (lo+hi)/2+(hi-lo)*p/2
                     sigma = stress(s, y, a, b, c, traction, dim)
-                    columns = airy_columns(np.full_like(y, x), y, sx, sy, dim)
+                    columns = airy_columns(np.full_like(y, x), y, lx, ly, dim)
                     weights = w*(hi-lo)/2*weight
                     total[0] += np.einsum("b,bs,st,bt->", weights, sigma, inverse, sigma)
                     total[1:] += np.einsum("b,bsi,st,bt->i", weights, columns, inverse, sigma)
@@ -126,9 +148,9 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
             for lo, hi in zip(cuts, cuts[1:]):
                 value, estimate = quad_vec(integrand, lo, hi, epsabs=1e-9, epsrel=1e-9)
                 baseline += value[0]
-                cross += value[1:]
+                cross[indices] += value[1:]
                 error += estimate
-    correction = np.linalg.solve(gram, -cross)
+    correction = spsolve(gram, -cross)
     stationarity = np.linalg.norm(gram @ correction+cross)/max(1., np.linalg.norm(cross))
     upper = float(baseline+2*cross @ correction+correction @ gram @ correction)
     if (stationarity > 1e-9 or error > 1e-6*max(1., upper) or
@@ -142,7 +164,7 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--spans", type=int, choices=(4, 8, 12, 16), default=8)
+    parser.add_argument("--spans", type=int, choices=(4, 8, 12, 16, 24, 32), default=8)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     check_spline_admissibility()

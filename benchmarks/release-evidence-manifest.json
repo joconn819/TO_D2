@@ -245,8 +245,8 @@
       "sha256": "3c92ffe82e6105134605202e3fc33f04352bfb8c0d1726ac688b2ece98d0f6b4"
     },
     "benchmarks/prismatic-cantilever-3d.md": {
-      "bytes": 3032,
-      "sha256": "baf337b4d18ada08353303122e04f78bb50d919fa36ad7d2fc15aa7cb1e9c256"
+      "bytes": 5176,
+      "sha256": "7b79b7ff0d2b99d377b3c764e7fd51448e43f864700690ab0157c0b479a39746"
     },
     "benchmarks/production-portable-elasticity-scale.md": {
       "bytes": 4159,
