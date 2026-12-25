@@ -15,6 +15,8 @@
 #include <deal.II/dofs/dof_tools.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_in.h>
+#include <deal.II/grid/grid_tools.h>
+#include <deal.II/fe/mapping_q1.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
 #include <deal.II/lac/full_matrix.h>
@@ -124,6 +126,20 @@ namespace topd2
              std::isfinite(problem.stress_constraint->ks_parameter) &&
              problem.stress_constraint->ks_parameter > 0)))
         throw std::invalid_argument("invalid L-bracket stress constraint");
+      if (problem.secondary_displacement)
+        {
+          const auto &d = *problem.secondary_displacement;
+          if (!problem.stress_constraint || stress_objective || principal ||
+              problem.body_force || d.objective ||
+              !std::isfinite(d.upper_bound) || !std::isfinite(d.scale) || d.scale <= 0. ||
+              !std::isfinite(d.point[0]) || !std::isfinite(d.point[1]) ||
+              !std::isfinite(d.direction[0]) || !std::isfinite(d.direction[1]) ||
+              (!d.magnitude && std::abs(std::hypot(d.direction[0], d.direction[1])-1.) > 1e-10) ||
+              !std::isfinite(problem.secondary_resultant[0]) ||
+              !std::isfinite(problem.secondary_resultant[1]) ||
+              std::hypot(problem.secondary_resultant[0], problem.secondary_resultant[1]) == 0.)
+            throw std::invalid_argument("invalid independent Gmsh displacement load or constraint");
+        }
       if (problem.body_force)
         {
           const auto &g = *problem.body_force;
@@ -386,6 +402,44 @@ namespace topd2
           1e-12 * std::max(1.0, std::abs(problem.vertical_resultant)))
         throw std::runtime_error("integrated Gmsh load does not match resultant");
 
+      // Assemble the independent traction and point response once. Both
+      // states share the stiffness, and each adjoint uses its own state.
+      Vector<double> secondary_rhs(dof_handler.n_dofs());
+      std::array<Vector<double>, 2> point_shapes;
+      if (problem.secondary_displacement)
+        {
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            for (const auto &face : cell->face_iterators())
+              if (face->at_boundary() && face->boundary_id() == problem.load_boundary_physical_id)
+                {
+                  face_values.reinit(cell, face);
+                  Vector<double> local(dofs_per_cell);
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                      for (unsigned int d = 0; d < 2; ++d)
+                        local(i) += problem.secondary_resultant[d] / load_boundary_measure *
+                          face_values[displacement].value(i, q)[d] * face_values.JxW(q);
+                  cell->get_dof_indices(local_dof_indices);
+                  constraints.distribute_local_to_global(local, local_dof_indices, secondary_rhs);
+                }
+          const MappingQ1<2> mapping;
+          const auto &point = problem.secondary_displacement->point;
+          const auto located = GridTools::find_active_cell_around_point(
+            mapping, dof_handler, Point<2>(point[0], point[1]));
+          const Quadrature<2> point_quadrature(located.second);
+          FEValues<2> point_values(mapping, finite_element, point_quadrature, update_values);
+          point_values.reinit(located.first);
+          located.first->get_dof_indices(local_dof_indices);
+          for (unsigned int d = 0; d < 2; ++d)
+            {
+              point_shapes[d].reinit(dof_handler.n_dofs());
+              Vector<double> local(dofs_per_cell);
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                local(i) = point_values[displacement].value(i, 0)[d];
+              constraints.distribute_local_to_global(local, local_dof_indices, point_shapes[d]);
+            }
+        }
+
       DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
       SparsityPattern sparsity;
       SparseMatrix<double> system_matrix;
@@ -524,8 +578,10 @@ namespace topd2
         double volume = 0.0;
         double residual = 0.0;
         double stress = 0.0;
+        double displacement = 0.0;
         std::vector<double> physical_gradient;
         std::vector<double> stress_gradient;
+        std::vector<double> displacement_gradient;
       };
       const double stiffness_floor = problem.minimum_stiffness_ratio;
       const auto evaluate = [&]() {
@@ -719,6 +775,59 @@ namespace topd2
                 for (double &g : evaluation.stress_gradient) g *= -1;
               }
           }
+        if (problem.secondary_displacement)
+          {
+            const auto &spec = *problem.secondary_displacement;
+            Vector<double> secondary_state(dof_handler.n_dofs());
+            Vector<double> response_rhs(dof_handler.n_dofs());
+            Vector<double> adjoint(dof_handler.n_dofs());
+            auto solve_rhs = [&](const Vector<double> &rhs, Vector<double> &state) {
+              if (rhs.l2_norm() == 0.)
+                {
+                  state = 0.;
+                  return 0.;
+                }
+              if (portable)
+                return portable->solve(rhs, state, problem.solver_options.relative_tolerance,
+                  problem.solver_options.maximum_iterations, problem.solver == LinearSolverType::cg_jacobi);
+              auto options = problem.solver_options;
+              options.use_initial_guess = false;
+              return solve_linear_system(system_matrix, rhs, state, problem.solver, options).relative_residual;
+            };
+            evaluation.residual = std::max(evaluation.residual,
+              solve_rhs(secondary_rhs, secondary_state));
+            constraints.distribute(secondary_state);
+            const std::array<double, 2> components{{
+              point_shapes[0] * secondary_state, point_shapes[1] * secondary_state}};
+            std::array<double, 2> direction = spec.direction;
+            if (spec.magnitude)
+              {
+                evaluation.displacement = std::hypot(components[0], components[1]);
+                direction = evaluation.displacement > 0. ?
+                  std::array<double, 2>{{components[0]/evaluation.displacement,
+                                         components[1]/evaluation.displacement}} :
+                  std::array<double, 2>{{0., 0.}};
+              }
+            else
+              evaluation.displacement = direction[0]*components[0]+direction[1]*components[1];
+            for (unsigned int d = 0; d < 2; ++d)
+              response_rhs.add(direction[d], point_shapes[d]);
+            evaluation.residual = std::max(evaluation.residual, solve_rhs(response_rhs, adjoint));
+            constraints.distribute(adjoint);
+            evaluation.displacement_gradient.resize(n_cells);
+            for (unsigned int c = 0; c < n_cells; ++c)
+              {
+                double contraction = 0.;
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                    contraction += adjoint(cells[c].dofs[i]) *
+                      cells[c].unit_stiffness[static_cast<std::size_t>(i)*dofs_per_cell+j] *
+                      secondary_state(cells[c].dofs[j]);
+                evaluation.displacement_gradient[c] = -contraction *
+                  material_stiffness_derivative(host_density(c), 1., stiffness_floor,
+                    problem.simp_penalty, 0., MaterialInterpolation::simp);
+              }
+          }
         return evaluation;
       };
 
@@ -738,12 +847,16 @@ namespace topd2
       };
       if (feasible_line_search &&
           (current.volume > maximum_volume + 1e-9 * design_measure ||
+           (problem.secondary_displacement &&
+            current.displacement > problem.secondary_displacement->upper_bound +
+              1e-6 * problem.secondary_displacement->scale) ||
            (!stress_objective &&
             stress_residual(current.stress) > 1e-6 * problem.stress_constraint->scale)))
         throw std::invalid_argument(
           "L-bracket stress line search requires a feasible initial design");
       result.initial_compliance = current.compliance;
       result.initial_ks_von_mises_stress = current.stress;
+      result.initial_displacement = current.displacement;
       const double objective_scale = stress_objective ?
         std::max(std::abs(current.stress), 1e-12) : 1.;
       std::ofstream line_search_trace;
@@ -785,12 +898,24 @@ namespace topd2
           for (unsigned int j = 0; j < n_design; ++j)
             result.initial_design_stress_gradient[variables[j]] = gradient(j);
         }
+      if (problem.secondary_displacement)
+        {
+          for (unsigned int i = 0; i < n_cells; ++i)
+            host_physical_gradient(i) = current.displacement_gradient[i];
+          Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+          transpose();
+          const auto gradient = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), design_gradient);
+          result.initial_design_displacement_gradient.resize(n_cells);
+          for (unsigned int j = 0; j < n_design; ++j)
+            result.initial_design_displacement_gradient[variables[j]] = gradient(j);
+        }
       auto record = [&](const unsigned int iteration,
                         const double change,
                         const Evaluation &evaluation) {
         result.history.push_back({iteration, evaluation.compliance,
           evaluation.volume / design_measure, change,
-          evaluation.residual, evaluation.stress});
+          evaluation.residual, evaluation.stress, evaluation.displacement});
       };
       const auto check_stationarity = [&]() {
         if (problem.stationarity_tolerance == 0.) return false;
@@ -822,6 +947,19 @@ namespace topd2
             for (unsigned int i = 0; i < n_design; ++i) stress_gradient[i] = stress_values(i);
             constraints.push_back({stress_residual(current.stress) / problem.stress_constraint->scale,
                                    std::move(stress_gradient)});
+          }
+        if (problem.secondary_displacement)
+          {
+            for (unsigned int i = 0; i < n_cells; ++i)
+              host_physical_gradient(i) = current.displacement_gradient[i] /
+                problem.secondary_displacement->scale;
+            Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+            transpose();
+            const auto values = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_gradient);
+            std::vector<double> gradient(n_design);
+            for (unsigned int i = 0; i < n_design; ++i) gradient[i] = values(i);
+            constraints.push_back({(current.displacement-problem.secondary_displacement->upper_bound) /
+              problem.secondary_displacement->scale, std::move(gradient)});
           }
         result.kkt = estimate_original_inequality_kkt(objective_gradient, constraints, raw,
           problem.minimum_density, 1., 1e-8, problem.stationarity_tolerance);
@@ -865,7 +1003,8 @@ namespace topd2
               transpose();
               using GradientView = typename
                 ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
-              GradientView gradients("gmsh_l_constraint_gradients", 2, n_design);
+              GradientView gradients("gmsh_l_constraint_gradients",
+                                     problem.secondary_displacement ? 3 : 2, n_design);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
               const auto stress = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_gradient);
@@ -875,10 +1014,25 @@ namespace topd2
                   host_gradients(1, i) = stress(i);
                 }
               Kokkos::deep_copy(gradients, host_gradients);
-              const std::vector<double> values{
+              std::vector<double> values{
                 current.volume - maximum_volume,
                 stress_residual(current.stress) /
                   problem.stress_constraint->scale};
+              if (problem.secondary_displacement)
+                {
+                  for (unsigned int i = 0; i < n_cells; ++i)
+                    host_physical_gradient(i) = current.displacement_gradient[i] /
+                      problem.secondary_displacement->scale;
+                  Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+                  transpose();
+                  const auto displacement_values = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), design_gradient);
+                  for (unsigned int i = 0; i < n_design; ++i)
+                    host_gradients(2, i) = displacement_values(i);
+                  Kokkos::deep_copy(gradients, host_gradients);
+                  values.push_back((current.displacement-problem.secondary_displacement->upper_bound) /
+                    problem.secondary_displacement->scale);
+                }
               constrained_mma.update(design, objective_gradient, gradients,
                                      values, updated, problem.move_limit,
                                      problem.minimum_density, 1.);
@@ -947,7 +1101,9 @@ namespace topd2
                     stress_residual(candidate.stress) <= 1e-6 * problem.stress_constraint->scale;
                   const bool candidate_accepted =
                     candidate.volume <= maximum_volume + 1e-9 * design_measure &&
-                    stress_acceptable;
+                    stress_acceptable && (!problem.secondary_displacement ||
+                      candidate.displacement <= problem.secondary_displacement->upper_bound +
+                        1e-6 * problem.secondary_displacement->scale);
                   if (line_search_trace.is_open())
                     line_search_trace << iteration+1 << ',' << attempt << ',' << step << ','
                       << maximum_change << ',' << candidate.compliance << ',' << candidate.volume
@@ -997,6 +1153,7 @@ namespace topd2
         }
       result.final_compliance = current.compliance;
       result.final_ks_von_mises_stress = current.stress;
+      result.final_displacement = current.displacement;
       result.final_active_volume_fraction =
         current.volume / design_measure;
       result.relative_solve_residual = current.residual;

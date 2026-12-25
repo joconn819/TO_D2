@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — scoped Gmsh loads.** The [2D L-bracket](benchmarks/gmsh-scoped-stress-displacement.md) now solves downward stress and transverse displacement separately, with individual constraints and a shared density. Gradient, load-isolation, feasible-history and Serial/CUDA checks pass. Both bounded examples remain iteration-limited. This implementation covers 2D Gmsh; the 3D bracket reference remains separate.
+
 **Full verification checkpoint.** The Serial 364-test and CUDA 601-test suites passed after rerunning two SciPy-dependent tests with the reference environment on `PYTHONPATH`. The portable prototype needs `HWLOC_COMPONENTS=-gl` on this host. See the [verification notes](benchmarks/scoped-stress-displacement-3d.md#full-test-suite).
 
 **Native load isolation.** A new 2D/3D regression changes each load amplitude independently and verifies the other scoped response remains unchanged. Both serialized builds and Serial/CUDA tests pass. Mixed 2D response histories now include the load-case name on every row. See the [3D report](benchmarks/scoped-stress-displacement-3d.md#load-isolation-regression).
@@ -19,8 +21,8 @@ spectral-to-spectral transfer reaches 0.02708 and change 0.01980. The
 now require an explicit `load_case` or `load_aggregation`. The objective
 aggregation cannot silently select a constraint aggregation. The [2D example](benchmarks/scoped-compression-transverse.md)
 and [3D example](benchmarks/scoped-stress-displacement-3d.md) independently
-check compression stress and transverse displacement. The Gmsh L-bracket
-optimization path does not yet support named multiple loads.
+check compression stress and transverse displacement. The 2D Gmsh L-bracket
+now supports a scoped stress/displacement pair on a shared tagged boundary.
 
 **December 25 checkpoint — 2.C.3 independent scaled-MMA stationarity.**
 The [independent audit](benchmarks/mma-scaled-regularization-3d.md#independent-stationarity-audit)

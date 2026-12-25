@@ -2699,7 +2699,7 @@ def load_case(path):
             raise CaseConfigError("principal stress currently requires a plane-stress Gmsh L-bracket")
         if displacement_requested and ks_stress_requested and not (
                 resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
-                resolved["benchmark"] == "cantilever" and
+                resolved["benchmark"] in ("cantilever", "l_bracket") and
                 resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
                 len(constraints) == 2 and
                 {item.get("type") for item in constraints if isinstance(item, dict)} in (
@@ -2707,7 +2707,7 @@ def load_case(path):
                     {"displacement_magnitude", "ks_maximum_von_mises_stress"})):
             raise CaseConfigError(
                 "combined elasticity constraints require one displacement and one stress bound "
-                "on a 2D NAND MMA cantilever"
+                "on a 2D NAND MMA cantilever or Gmsh L-bracket"
             )
         if (constraints and resolved["physics"] == "elasticity" and
                 not displacement_requested and not ks_stress_requested):
@@ -2717,7 +2717,7 @@ def load_case(path):
         if displacement_requested and not (
                 resolved["physics"] == "elasticity" and
                 resolved["dimension"] == 2 and
-                resolved["benchmark"] == "cantilever" and
+                resolved["benchmark"] in ("cantilever", "l_bracket") and
                 resolved["formulation"] == "NAND" and
                 resolved["optimizer"] == "MMA" and
                 resolved["run_mode"] == "optimization"):
@@ -2738,7 +2738,7 @@ def load_case(path):
         elasticity_displacement_case = (
             resolved["physics"] == "elasticity" and
             resolved["dimension"] == 2 and
-            resolved["benchmark"] == "cantilever" and
+            resolved["benchmark"] in ("cantilever", "l_bracket") and
             resolved["formulation"] == "NAND" and
             resolved["optimizer"] == "MMA" and
             resolved["run_mode"] == "optimization"
@@ -2817,13 +2817,14 @@ def load_case(path):
             )
         if resolved["load"]["cases"] and not (
                 resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
-                resolved["benchmark"] == "cantilever" and
-                resolved["mesh"]["type"] == "generated_rectangle" and
+                ((resolved["benchmark"] == "cantilever" and
+                  resolved["mesh"]["type"] == "generated_rectangle") or
+                 (resolved["benchmark"] == "l_bracket" and resolved["mesh"]["type"] == "gmsh")) and
                 resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
                 not resolved["domain_regions"]):
             raise CaseConfigError(
-                "response constraints with load.cases require a generated 2D NAND "
-                "elasticity MMA cantilever without domain regions"
+                "response constraints with load.cases require a supported 2D NAND "
+                "elasticity MMA cantilever or Gmsh L-bracket without domain regions"
             )
     for index, constraint in enumerate(constraints):
         label = f"constraints[{index}]"
@@ -3072,11 +3073,16 @@ def load_case(path):
                      (len(resolved["constraints"]) == 1 and
                       resolved["constraints"][0]["type"] in
                       ("ks_maximum_von_mises_stress", "ks_maximum_principal_stress",
-                       "ks_minimum_principal_stress"))) or resolved["load"]["cases"]):
+                       "ks_minimum_principal_stress")) and not
+                     (resolved["load"]["cases"] and len(resolved["constraints"]) == 2 and
+                      {c.get("type") for c in resolved["constraints"]} in
+                      ({"ks_maximum_von_mises_stress", "displacement_projection"},
+                       {"ks_maximum_von_mises_stress", "displacement_magnitude"}))) or
+                    (resolved["load"]["cases"] and not resolved["constraints"])):
                 raise CaseConfigError(
                     "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "
                     "NAND, MMA, SIMP, assembled or portable CG operators, two_field_density, "
-                    "and a single load with at most one supported stress constraint"
+                    "and one stress constraint or two named loads with separate stress/displacement constraints"
                 )
             if mesh["refinement_level"] != 0:
                 raise CaseConfigError(
@@ -4047,10 +4053,43 @@ def load_case(path):
         raise CaseConfigError("load.aggregation must be weighted_sum or worst_case, "
                               "or single for a named 2D elasticity objective")
     if resolved["physics"] == "elasticity":
+        if gmsh_l_bracket and resolved["load"]["cases"]:
+            loads = resolved["load"]["cases"]
+            limits = resolved["constraints"]
+            if (len(loads) != 2 or aggregation != "single" or
+                    "vertical_resultant" in case.get("load", {}) or len(limits) != 2 or
+                    {c.get("type") for c in limits} not in (
+                        {"ks_maximum_von_mises_stress", "displacement_projection"},
+                        {"ks_maximum_von_mises_stress", "displacement_magnitude"})):
+                raise CaseConfigError("Gmsh scoped loads require two named resultants, a single "
+                                      "objective and separate stress and displacement constraints")
+            names = []
+            for load in loads:
+                if (not isinstance(load, dict) or set(load) != {"name", "resultant"} or
+                        not isinstance(load["name"], str) or
+                        re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", load["name"]) is None or
+                        not isinstance(load["resultant"], list) or len(load["resultant"]) != 2 or
+                        not all(_finite_number(v) for v in load["resultant"]) or
+                        not any(load["resultant"])):
+                    raise CaseConfigError("Gmsh load cases require unique names and finite nonzero resultants")
+                names.append(load["name"])
+            primary = objective_case
+            stress = next(c for c in limits if c["type"] == "ks_maximum_von_mises_stress")
+            displacement = next(c for c in limits if c["type"].startswith("displacement_"))
+            if (len(set(names)) != 2 or primary not in names or stress.get("load_case") != primary or
+                    displacement.get("load_case") != next(n for n in names if n != primary)):
+                raise CaseConfigError("Gmsh stress and displacement must select distinct named loads; "
+                                      "compliance selects the stress load")
+            first = loads[names.index(primary)]["resultant"]
+            if first[0] != 0. or first[1] >= 0.:
+                raise CaseConfigError("Gmsh primary stress load must be a downward resultant")
+            resolved["load"]["vertical_resultant"] = first[1]
         if aggregation in ("worst_case", "single") and not (
                 (resolved["dimension"] == 2 or
                  (resolved["dimension"] == 3 and aggregation == "single" and
-                  "displacement_constraint_3d" in resolved)) and resolved["benchmark"] == "cantilever" and
+                  "displacement_constraint_3d" in resolved)) and
+                (resolved["benchmark"] == "cantilever" or
+                 (gmsh_l_bracket and aggregation == "single")) and
                 resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
                 resolved["optimizer"] in {"OC", "MMA", "GCMMA"} and
                 len(resolved["load"]["cases"]) >= 2 and not resolved["domain_regions"]):
@@ -4092,7 +4131,7 @@ def load_case(path):
                 "load.patch must be a positive region contained in the cantilever end face"
             )
         load_cases = resolved["load"]["cases"]
-        if load_cases:
+        if load_cases and not gmsh_l_bracket:
             if (resolved["dimension"] not in (2, 3) or
                     resolved["benchmark"] != "cantilever"):
                 raise CaseConfigError(

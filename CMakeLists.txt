@@ -413,6 +413,12 @@ if(BUILD_TESTING)
   set_tests_properties(scoped_stress_displacement_case_3d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME gmsh_scoped_loads
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_gmsh_scoped_loads.py"
+      "$<TARGET_FILE:topd2>" "${_scoped_3d_backend}")
+  set_tests_properties(gmsh_scoped_loads PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;HWLOC_COMPONENTS=-gl"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME scoped_load_isolation
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_scoped_load_isolation.py"
       "$<TARGET_FILE:topd2>" "${_scoped_3d_backend}")

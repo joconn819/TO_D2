@@ -1,0 +1,28 @@
+{
+  "final": {
+    "max_density_difference": 1.3637202478378185e-11,
+    "absolute_final_response_differences": {
+      "final_compliance": 2.051592673524283e-09,
+      "final_displacement": 3.3509195418446325e-10,
+      "final_ks_von_mises_stress": 2.01445971015346e-10,
+      "final_active_volume_fraction": 5.3290705182007514e-14
+    },
+    "maximum_normalized_residuals": {
+      "ks_maximum_von_mises_stress": -6.0713725382714556e-06,
+      "displacement_magnitude": -0.014301644751624595
+    }
+  },
+  "tight": {
+    "max_density_difference": 1.850741782050136e-12,
+    "absolute_final_response_differences": {
+      "final_compliance": 3.83124643121846e-10,
+      "final_displacement": 2.32716956816148e-10,
+      "final_ks_von_mises_stress": 2.5721647034515627e-11,
+      "final_active_volume_fraction": 1.6042722705833512e-14
+    },
+    "maximum_normalized_residuals": {
+      "ks_maximum_von_mises_stress": -6.0713798128900995e-06,
+      "displacement_magnitude": -0.0003545084389343187
+    }
+  }
+}

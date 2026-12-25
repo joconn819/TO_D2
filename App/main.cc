@@ -4318,6 +4318,24 @@ int main(int argc, char **argv)
             options, "--poisson-ratio", problem.poisson_ratio);
           problem.vertical_resultant = optional_finite_number(
             options, "--vertical-resultant", problem.vertical_resultant);
+          if (options.count("--gmsh-secondary-resultant-x"))
+            {
+              problem.secondary_resultant = {{finite_number(options, "--gmsh-secondary-resultant-x"),
+                                               finite_number(options, "--gmsh-secondary-resultant-y")}};
+              topd2::ElasticityDisplacementProjectionConstraint2D displacement;
+              displacement.point = {{finite_number(options, "--gmsh-displacement-point-x"),
+                                     finite_number(options, "--gmsh-displacement-point-y")}};
+              displacement.upper_bound = finite_number(options, "--gmsh-displacement-upper-bound");
+              displacement.scale = finite_number(options, "--gmsh-displacement-scale");
+              const auto mode = required(options, "--gmsh-displacement-mode");
+              if (mode != "magnitude" && mode != "projection")
+                throw std::invalid_argument("invalid Gmsh displacement mode");
+              displacement.magnitude = mode == "magnitude";
+              if (!displacement.magnitude)
+                displacement.direction = {{finite_number(options, "--gmsh-displacement-direction-x"),
+                                           finite_number(options, "--gmsh-displacement-direction-y")}};
+              problem.secondary_displacement = displacement;
+            }
           problem.volume_fraction = optional_finite_number(
             options, "--volume-fraction", problem.volume_fraction);
           problem.filter_radius = optional_finite_number(
@@ -4462,6 +4480,9 @@ int main(int argc, char **argv)
                       << result.initial_ks_von_mises_stress
                       << ",\"final_ks_" << gmsh_stress_name << "\":"
                       << result.final_ks_von_mises_stress;
+          if (problem.secondary_displacement)
+            std::cout << ",\"initial_displacement\":" << result.initial_displacement
+                      << ",\"final_displacement\":" << result.final_displacement;
           if (gmsh_stress_objective)
             std::cout << ",\"objective_response\":\"stress\"";
           std::cout << ",\"history\":[";
@@ -4481,6 +4502,8 @@ int main(int argc, char **argv)
               if (problem.stress_constraint)
                 std::cout << ",\"ks_" << gmsh_stress_name << "\":"
                           << record.ks_von_mises_stress;
+              if (problem.secondary_displacement)
+                std::cout << ",\"displacement\":" << record.displacement;
               std::cout << '}';
             }
           std::cout << "],\"final_density_active_cell_order\":[";
@@ -4525,6 +4548,8 @@ int main(int argc, char **argv)
                 std::cout << ']';
               };
               write_gradient("initial_design_stress_gradient", result.initial_design_stress_gradient);
+              if (problem.secondary_displacement)
+                write_gradient("initial_design_displacement_gradient", result.initial_design_displacement_gradient);
               write_gradient("initial_design_objective_gradient", result.initial_design_objective_gradient);
               write_gradient("initial_design_volume_gradient", result.initial_design_volume_gradient);
             }

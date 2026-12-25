@@ -623,6 +623,21 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     if optimization.get("stationarity_tolerance") is not None:
         command.extend(["--stationarity-tolerance", str(optimization["stationarity_tolerance"])])
     command.extend(["--operator-representation", case["operator_representation"]])
+    scoped_loads = case["load"]["cases"]
+    if scoped_loads:
+        displacement = next(c for c in case["constraints"] if c["type"].startswith("displacement_"))
+        secondary = next(c["resultant"] for c in scoped_loads if c["name"] == displacement["load_case"])
+        point = displacement["point"]
+        command.extend(["--gmsh-secondary-resultant-x", str(secondary[0]),
+                        "--gmsh-secondary-resultant-y", str(secondary[1]),
+                        "--gmsh-displacement-point-x", str(mesh["origin"][0]+point["x"]*mesh["width"]),
+                        "--gmsh-displacement-point-y", str(mesh["origin"][1]+point["y"]*mesh["height"]),
+                        "--gmsh-displacement-upper-bound", str(displacement["upper_bound"]),
+                        "--gmsh-displacement-scale", str(displacement["scale"]),
+                        "--gmsh-displacement-mode", displacement["type"].removeprefix("displacement_")])
+        if displacement["type"] == "displacement_projection":
+            command.extend(["--gmsh-displacement-direction-x", str(displacement["direction"][0]),
+                            "--gmsh-displacement-direction-y", str(displacement["direction"][1])])
     if body_force_path is not None:
         command.extend(["--gmsh-body-force-file", str(body_force_path.resolve())])
     role_map = _domain_role_map(case)
@@ -644,7 +659,8 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         command.extend(["--export-raw-design", "true"])
     stress_objective = case["response"]["type"] != "compliance"
     if case["constraints"] or stress_objective:
-        stress = case["response"] if stress_objective else case["constraints"][0]
+        stress = (case["response"] if stress_objective else next(
+            c for c in case["constraints"] if c["type"].startswith("ks_")))
         command.extend(["--ks-stress-parameter", str(stress["ks_parameter"])])
         if stress_objective:
             command.extend(["--ks-stress-objective", "true"])
@@ -723,14 +739,28 @@ def _run_gmsh_l_bracket_case(case, args, parser):
             "iteration", "compliance", "volume_fraction",
             "max_design_change", "relative_solve_residual"]
         if case["constraints"] or stress_objective:
-            kind = (case["response"] if stress_objective else case["constraints"][0])["type"]
+            kind = (case["response"] if stress_objective else next(
+                c for c in case["constraints"] if c["type"].startswith("ks_")))["type"]
             fields.append(kind if kind in ("ks_maximum_principal_stress",
                                            "ks_minimum_principal_stress")
                           else "ks_von_mises_stress")
+        if scoped_loads:
+            fields.append("displacement")
         writer = csv.DictWriter(stream, fieldnames=fields,
             lineterminator="\n")
         writer.writeheader()
         writer.writerows(history)
+    if scoped_loads:
+        with Path(str(output_prefix) + ".response-constraints.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow(("iteration", "type", "load_case", "value", "upper_bound", "scale", "normalized_residual"))
+            for row in history:
+                for limit in case["constraints"]:
+                    value = row["displacement"] if limit["type"].startswith("displacement_") else row["ks_von_mises_stress"]
+                    writer.writerow((row["iteration"], limit["type"], limit["load_case"], value,
+                                     limit["upper_bound"], limit["scale"],
+                                     (value-limit["upper_bound"])/limit["scale"]))
+        payload["objective_case"] = case["load"]["objective_case"]
     payload["density_order"] = "deal.II active_cell_index" if write_density else None
     fraction = payload["final_active_volume_fraction"]
     volumes = (_regional_volumes(role_map, fraction, optimization["minimum_density"],

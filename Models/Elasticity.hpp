@@ -240,6 +240,11 @@ namespace topd2
     std::vector<Material> materials;
     // Optional fixed-region stress aggregation for the true-notch bracket.
     std::optional<ElasticityKsMaximumStressConstraint2D> stress_constraint;
+    // Optional independent load on the same tagged boundary. The primary
+    // vertical load drives compliance and stress. The secondary load drives
+    // only the displacement inequality.
+    std::array<double, 2> secondary_resultant{{0., 0.}};
+    std::optional<ElasticityDisplacementProjectionConstraint2D> secondary_displacement;
     std::optional<ElasticityBodyForceGrid2D> body_force;
     double volume_fraction = 0.4;
     double filter_radius = 0.036;
@@ -269,6 +274,7 @@ namespace topd2
     double maximum_design_change = 0.0;
     double relative_solve_residual = 0.0;
     double ks_von_mises_stress = 0.0;
+    double displacement = 0.0;
   };
 
   struct ElasticityGmshOptimizationResult
@@ -284,8 +290,11 @@ namespace topd2
     double relative_solve_residual = 0.0;
     double initial_ks_von_mises_stress = 0.0;
     double final_ks_von_mises_stress = 0.0;
+    double initial_displacement = 0.0;
+    double final_displacement = 0.0;
     std::vector<double> initial_design_objective_gradient;
     std::vector<double> initial_design_stress_gradient;
+    std::vector<double> initial_design_displacement_gradient;
     std::vector<double> initial_design_volume_gradient;
     std::size_t filter_neighbor_count = 0;
     unsigned int iterations = 0;
