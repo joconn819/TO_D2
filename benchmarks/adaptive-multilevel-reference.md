@@ -1,7 +1,8 @@
 # Bounded multilevel adaptive reference
 
 An independent 2D Q1 quadtree study tests three successive refinement
-rounds on a fixed 4×4 coefficient field. Each round refines the highest
+rounds on a fixed 4×4 coefficient field, then continues to the uniform
+32×32 space. Each round refines the highest
 quarter of leaves by an interior hierarchical tent residual energy.
 Hanging vertices are constrained by edge interpolation. All spaces are
 embedded in the same 32×32 uniform Q1 reference with identical coefficients,
@@ -19,7 +20,10 @@ norms relative to the finite reference.
 | Inclusion heat | 0.010802 | 0.002565 | 84 | 0.003013 | 72 |
 | Inclusion elasticity | 0.886687 | 0.466346 | 148 | 0.365832 | 144 |
 
-The adaptive errors decrease in all four fixtures. The inclusion elasticity
+The adaptive errors decrease in all four fixtures. All four reach the
+uniform reference in 8–9 rounds, with squared energy errors below 5e−26.
+This finite-space result follows from eventually refining every cell and
+does not establish an asymptotic rate. The inclusion elasticity
 case is worse than the nearby uniform rung at a slightly higher DoF count.
 The reference is a research check with a global fine matrix available for
 scoring. It does not establish a continuum error bound, an efficient

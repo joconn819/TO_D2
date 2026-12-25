@@ -8,8 +8,8 @@ transverse bound remains inactive in the 80-update example.
 
 **December 24 checkpoint — 2.D.5 multilevel reference.** A bounded
 [conforming quadtree study](benchmarks/adaptive-multilevel-reference.md)
-checks three refinement rounds against uniform Q1 heat and elasticity
-references. All four nested errors decrease. Inclusion elasticity remains
+checks refinement against uniform Q1 heat and elasticity references.
+All four nested errors decrease and reach the finite reference in 8–9 rounds. Inclusion elasticity remains
 worse than a nearby uniform rung. The study uses a global fine matrix for
 scoring and does not establish production or optimized convergence.
 

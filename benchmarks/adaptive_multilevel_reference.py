@@ -125,15 +125,17 @@ def study(coef, elastic):
     leaves = [(i*h0, j*h0, h0) for j in range(BASE) for i in range(BASE)]
     levels = []
     previous = float("inf")
-    for iteration in range(DEPTH+1):
+    for iteration in range(65):
         free, residual, error = solve(leaves)
         if error > previous+2e-8*max(1., exact_energy):
             raise ValueError("nested energy increased")
         previous = error
         levels.append(dict(step=iteration, cells=len(leaves), free_dofs=len(free),
                            energy_error=error, relative_energy_error=error/exact_energy))
-        if iteration == DEPTH:
+        if all(h == 1 for _, _, h in leaves):
             break
+        if iteration == 64:
+            raise ValueError("finite refinement budget exhausted")
         scores = []
         for cell in leaves:
             x, y, h = cell
@@ -158,6 +160,8 @@ def study(coef, elastic):
         selected = {cell for score, cell in sorted(scores, reverse=True)[:count] if score >= 0}
         leaves = [child for cell in leaves for child in
                   (children(cell) if cell in selected else [cell])]
+    if abs(levels[-1]["energy_error"]) > 1e-8*max(1., exact_energy):
+        raise ValueError("uniform reference not recovered")
     return dict(reference_free_dofs=comp*N*(N+1), reference_compliance=exact_energy,
                 uniform=uniform, levels=levels)
 
