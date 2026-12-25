@@ -12253,8 +12253,8 @@
       "sha256": "24879f51d2285947e67a5d8e5c7b072617833bb139cf791dd6ab83b1788487ed"
     },
     "docs/assets/data/two-scoped-stresses-20261224/elasticity-two-stress-scoped-2d.optimization.json": {
-      "bytes": 1605,
-      "sha256": "ac35bb03c4e45b3d539968a4e3d12280569001cf69b85befd796238c33b1d5ca"
+      "bytes": 1632,
+      "sha256": "28990adeac4b9b75012b0cc29728cb3d472b39158079c15d98cbbd127a8f0357"
     },
     "docs/assets/data/two-scoped-stresses-20261224/elasticity-two-stress-scoped-2d.response-constraints.csv": {
       "bytes": 19654,

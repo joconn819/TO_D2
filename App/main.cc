@@ -2599,9 +2599,13 @@ namespace
             const auto &final = final_load_cases[i];
             if (i != 0)
               output << ',';
-            output << "\n    {\"name\": \"" << final.name
-                   << "\", \"weight\": " << final.weight
-                   << ", \"initial_compliance\": " << initial.compliance
+            output << "\n    {\"name\": \"" << final.name << "\"";
+            if (load_case_aggregation == "single")
+              output << ", \"objective_selected\": "
+                     << (final.name == objective_case ? "true" : "false");
+            else
+              output << ", \"weight\": " << final.weight;
+            output << ", \"initial_compliance\": " << initial.compliance
                    << ", \"final_compliance\": " << final.compliance;
             if (initial_load_cases.size() > 1 && initial.displacement && final.displacement)
               output << ", \"initial_displacement\": " << *initial.displacement

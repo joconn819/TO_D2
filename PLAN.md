@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — single-objective reporting.** Named-load
+results now identify the selected objective with `objective_selected` and
+omit internal compatibility weights. Separate response constraints retain
+their load names. See the [example](benchmarks/scoped-compression-transverse.md).
+
 **December 24 checkpoint — cut-elasticity near-cap comparison.** The
 [173×153 fixed-density screen](benchmarks/implicit-elasticity-cut-chebyshev.md)
 completes 45 solves. Tuned SSOR remains faster than Chebyshev 6 and 8.

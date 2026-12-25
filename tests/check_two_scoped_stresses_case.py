@@ -22,6 +22,9 @@ def main():
                         "--no-realization"], check=True, stdout=subprocess.DEVNULL)
         prefix = root/case["name"]
         summary = json.loads(Path(str(prefix)+".optimization.json").read_text())
+        assert [(r["name"], r["objective_selected"]) for r in summary["load_case_responses"]] == [
+            ("compression", True), ("transverse", False)]
+        assert all("weight" not in r for r in summary["load_case_responses"])
         entries = summary["response_constraints"]
         assert [r["load_case"] for r in entries] == ["compression", "transverse"]
         assert all(r["type"] == "ks_maximum_von_mises_stress" for r in entries)

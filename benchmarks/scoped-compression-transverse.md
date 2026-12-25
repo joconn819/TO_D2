@@ -16,7 +16,8 @@ Set `load.aggregation` to `single` and `load.objective_case` to the
 objective's load name. Omit weights from every load and specify `load_case`
 on every response constraint. The runner supplies normalized compatibility
 values to the native interface, which ignores them for named responses.
-Existing explicitly weighted cases remain supported. A weighted or worst-case
+For single-objective runs, the result lists `objective_selected` for each load
+and omits compatibility weights. Existing explicitly weighted cases remain supported. A weighted or worst-case
 response requires the existing weighted input format.
 
 This implementation supports named constraints for generated 2D assembled

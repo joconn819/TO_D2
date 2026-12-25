@@ -42,6 +42,10 @@ def run(executable, output, backend):
                         "--no-realization"], check=True, stdout=subprocess.DEVNULL, timeout=180)
         prefix = output/case["name"]
         summary = json.loads(Path(str(prefix)+".optimization.json").read_text())
+        for load in summary["load_case_responses"]:
+            if ("weight" in load or load["objective_selected"] !=
+                    (load["name"] == case["load"]["objective_case"])):
+                raise ValueError("single-objective summary implies load weighting")
         field = read_density_vtu(Path(str(prefix)+".vtu"), case)
         fields[case["name"]] = field
         entries = summary["response_constraints"]
