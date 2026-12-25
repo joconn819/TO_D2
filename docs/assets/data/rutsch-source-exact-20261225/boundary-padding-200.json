@@ -1,0 +1,11 @@
+{
+  "grid": 200,
+  "active_cells": 25600,
+  "padding": "solid near support/load, void elsewhere",
+  "radius": 0.015,
+  "initial_min": 0.43650923641010125,
+  "initial_mean": 0.9879742668916965,
+  "initial_max": 1.0000000000000087,
+  "cells_with_solid_padding": 208,
+  "derivative_max_absolute_error": 3.326647290968765e-11
+}

@@ -643,3 +643,30 @@ The derivative check is 7.69e-7. This remains far from qualification.
 
 The preceding coordinate-only result used the implementation at commit
 `9cd5f46f`. The current implementation uses the retry with the same command.
+
+## Load and support padding hypothesis
+
+Rutsch et al. cite [Clausen and Andreassen's filter boundary study](https://orbit.dtu.dk/en/publications/on-filter-boundary-conditions-in-topology-optimization/).
+Its [author manuscript](https://orbit.dtu.dk/files/140598382/ClausenAndreassen2017_postPrint.pdf)
+describes exterior padding with solid near loads and supports and void
+elsewhere as a typical choice. This motivates a third convention for
+sensitivity testing. It does not establish the values used by Rutsch et al.
+
+The [screen](check_rutsch_boundary_padding.py) assigns exterior lattice
+points within one radius of the top support or loaded inner-edge segment
+a value of one. Other exterior points have value zero. At 200² the initial
+projected density has mean 0.98797 and minimum 0.43651 at beta 0.1.
+The derivative check has maximum absolute error 3.33e−11. The result still
+does not reproduce a uniformly solid physical initialization. No optimization
+qualification follows from this filter-only check.
+
+[200² evidence](../docs/assets/data/rutsch-source-exact-20261225/boundary-padding-200.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for n in 20 40 80 160 200; do
+  build/reference-venv/bin/python benchmarks/check_rutsch_boundary_padding.py \
+    --grid "$n" --output "/tmp/boundary-padding-$n.json"
+done
+```

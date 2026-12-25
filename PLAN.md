@@ -29,7 +29,9 @@ tasks are 2.C.3 and 8.A.2.
   0.8354. The scaled combined screen reaches 0.28388 with stationarity
   0.9105. The stress-only screen reaches 0.27972 with stationarity 0.7275,
   versus the published volume 0.206. The source padding convention remains
-  unverified and none of these bounded runs qualifies stationarity. The
+  unverified and none of these bounded runs qualifies stationarity. A
+  [load/support padding screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#load-and-support-padding-hypothesis)
+  tests a convention suggested by the cited filter literature. The
   [local feasible screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#local-feasible-descent-with-active-padding)
   reaches 0.27429 in 62 evaluations. A dual feasibility retry improves this
   to 0.27137 at 100 evaluations, with stationarity 0.7896. Preserve
