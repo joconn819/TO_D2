@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — native scoped 3D bracket.** The [3D true-notch bracket](benchmarks/scoped-bracket-native-3d.md) now solves downward stress and transverse displacement independently, with separate inequalities. Serial/CUDA gradient, feasibility and independent Q1 checks pass. The horizontal case has an inactive displacement bound. The out-of-plane case reaches 195.52 against 200, while the relaxed control reaches 855.66. Both stop at 10 updates. Source qualification remains open.
+
 **December 25 checkpoint — 8.A.2 conservative KS screen.** The [100-evaluation screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#conservative-ks-augmented-lagrangian-screen) produces a feasible field at volume 0.282338 and projected stationarity 0.7644. Independent state and derivative checks pass. The earlier local screen remains better at 0.271372. Source padding and stationarity remain unqualified.
 
 **December 25 checkpoint — 2.C.3 half-move transfer.** The [bounded spectral screen](benchmarks/projected-spectral-phase-3d.md#half-move-transfer-screen) reaches stationarity 0.05626 and change 0.03552 at 60 updates. Independent objective and residual checks pass. The earlier 0.1 move transfer remains closer to the combined gate. No cap was extended.

@@ -1338,7 +1338,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
     allowed = {
         "mesh": {"type", "nx", "ny", "nz", "origin", "width", "height", "depth"},
         "material": {"young_modulus", "poisson_ratio"},
-        "load": {"vertical_resultant"},
+        "load": {"vertical_resultant", "aggregation", "objective_case", "cases"},
         "discretization": {"polynomial_degree"},
         "optimization": {"volume_fraction", "iterations", "filter_radius",
                          "move_limit", "design_filter", "material_interpolation",
@@ -1415,7 +1415,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("3D bracket objective must be compliance or a KS stress")
     if (resolved["material"]["young_modulus"] != 1. or
             resolved["material"]["poisson_ratio"] != .25 or
-            resolved["load"]["vertical_resultant"] != -1. or
+            (not resolved["load"]["cases"] and resolved["load"]["vertical_resultant"] != -1.) or
             resolved["discretization"]["polynomial_degree"] != 1 or
             opt["design_filter"] != "two_field_density" or
             opt["material_interpolation"] != "SIMP" or opt["penalty"] != 3. or
@@ -1454,9 +1454,47 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("3D L-bracket volume bound is below the minimum density")
     resolved["volume_constraints"] = bounds
     limits = resolved["constraints"] = [item for item in limits if item not in bounds]
+    scoped = bool(resolved["load"]["cases"])
+    if scoped:
+        loads = resolved["load"]["cases"]
+        if (set(case.get("load", {})) != {"aggregation", "objective_case", "cases"} or
+                resolved["load"]["aggregation"] != "single" or len(loads) != 2 or
+                any(not isinstance(load, dict) or set(load) != {"name", "resultant"} or
+                    not isinstance(load["name"], str) or
+                    re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", load["name"]) is None or
+                    not isinstance(load["resultant"], list) or len(load["resultant"]) != 3 or
+                    not all(_finite_number(v) for v in load["resultant"]) or
+                    not any(load["resultant"]) for load in loads)):
+            raise CaseConfigError("3D scoped bracket requires two named resultant vectors and a single objective")
+        names = [load["name"] for load in loads]
+        primary = resolved["load"]["objective_case"]
+        if (len(set(names)) != 2 or primary not in names or
+                loads[names.index(primary)]["resultant"] != [0., -1., 0.]):
+            raise CaseConfigError("3D scoped bracket requires a unique downward unit objective load")
+        if stress_objective or solid["enabled"] or len(limits) != 2:
+            raise CaseConfigError("3D scoped bracket requires compliance, stress and displacement bounds without realization")
+        stress = next((c for c in limits if isinstance(c, dict) and c.get("type") in stress_types), None)
+        displacement = next((c for c in limits if isinstance(c, dict) and c.get("type") == "displacement_magnitude"), None)
+        if (stress is None or displacement is None or stress.get("load_case") != primary or
+                displacement.get("load_case") != next(n for n in names if n != primary) or
+                set(displacement) != {"type", "point", "upper_bound", "scale", "load_case"} or
+                not _finite_number(displacement["upper_bound"]) or displacement["upper_bound"] <= 0 or
+                not _finite_number(displacement["scale"]) or displacement["scale"] <= 0 or
+                not isinstance(displacement["point"], dict) or set(displacement["point"]) != {"x", "y", "z"}):
+            raise CaseConfigError("3D scoped stress and displacement must select distinct loads and positive bounds")
+        point = displacement["point"]
+        if (not all(_finite_number(point[k]) for k in ("x", "y", "z")) or
+                not 0 <= point["z"] <= .2 or not 0 <= point["x"] <= 1 or
+                not 0 <= point["y"] <= 1 or (point["x"] > .4 and point["y"] > .4)):
+            raise CaseConfigError("3D bracket displacement point must lie in the bracket")
+        stress = dict(stress)
+        stress.pop("load_case")
+        resolved["constraints"] = limits = [stress, displacement]
+    elif set(case.get("load", {})) - {"vertical_resultant"}:
+        raise CaseConfigError("unnamed 3D bracket load requires only vertical_resultant")
     if stress_objective and limits != []:
         raise CaseConfigError("3D stress objective uses only the implicit volume bound")
-    if not stress_objective and (not isinstance(limits, list) or len(limits) != 1 or
+    if not stress_objective and (not isinstance(limits, list) or len(limits) != (2 if scoped else 1) or
             not isinstance(limits[0], dict)):
         raise CaseConfigError(
             "3D L-bracket pilot requires one positive KS stress bound")
@@ -1486,6 +1524,8 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("3D L-bracket pilot density_field must be final or none")
     if not isinstance(resolved["outputs"]["directory"], str) or not resolved["outputs"]["directory"]:
         raise CaseConfigError("outputs.directory must be a nonempty string")
+    if scoped:
+        resolved["constraints"][0]["load_case"] = primary
     resolved["mesh"]["effective_subdivisions"] = [n, n, nz]
     return resolved
 

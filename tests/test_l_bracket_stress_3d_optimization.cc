@@ -9,9 +9,49 @@
 #include <string>
 #include <vector>
 
+static void check_scoped()
+{
+  topd2::LBracketStress3DOptions options;
+  options.stress_bound = 145.3;
+  options.stress_scale = 145.1995745762679;
+  options.volume_normalized_log_mean_exp = true;
+  options.maximum_iterations = 1;
+  options.move_limit = .02;
+  options.secondary_displacement = topd2::LBracketDisplacement3D{};
+  options.secondary_displacement->upper_bound = 2300.;
+  options.secondary_displacement->scale = 2300.;
+  const auto limited = topd2::optimize_l_bracket_stress_3d(options);
+  options.secondary_displacement->upper_bound = 2200.;
+  bool rejected = false;
+  try { topd2::optimize_l_bracket_stress_3d(options); }
+  catch (const std::invalid_argument &) { rejected = true; }
+  if (!rejected) throw std::runtime_error("infeasible 3D displacement seed was accepted");
+  options.secondary_displacement->upper_bound = 2300.;
+  options.stress_bound = 1e6;
+  const auto relaxed_stress = topd2::optimize_l_bracket_stress_3d(options);
+  double stress_gap = 0.;
+  for (std::size_t i = 0; i < limited.design.size(); ++i)
+    {
+      stress_gap = std::max(stress_gap, std::abs(limited.design[i]-relaxed_stress.design[i]));
+    }
+  if (stress_gap < 1e-6)
+    throw std::runtime_error("3D stress constraint did not affect the update");
+  for (const auto &row : limited.history)
+    if (row.displacement > 2300.+.0023 || row.ks_stress > 145.3+.000146)
+      throw std::runtime_error("3D scoped feasibility failed");
+}
+
 int main(int argc, char **argv)
 {
   Kokkos::initialize(argc, argv);
+  if (argc > 1 && std::string(argv[1]) == "--scoped")
+    {
+      int status = 0;
+      try { check_scoped(); }
+      catch (const std::exception &error) { std::cerr << error.what() << '\n'; status = 1; }
+      Kokkos::finalize();
+      return status;
+    }
   int status = 0;
   try
     {

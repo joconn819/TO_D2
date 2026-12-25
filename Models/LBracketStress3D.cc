@@ -12,6 +12,8 @@
 #include <deal.II/fe/fe_system.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_generator.h>
+#include <deal.II/grid/grid_tools.h>
+#include <deal.II/fe/mapping_q1.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
 #include <deal.II/lac/sparse_matrix.h>
@@ -116,7 +118,7 @@ namespace topd2
 
   LBracketStress3DResult LBracketStress3DEvaluator::evaluate(
     const std::vector<double> &density, const double ks_parameter,
-    const LBracketStressMeasure measure)
+    const LBracketStressMeasure measure, const LBracketDisplacement3D *displacement_spec)
   {
     using namespace dealii;
     auto &dofs = impl->dofs;
@@ -429,6 +431,97 @@ namespace topd2
         result.ks_stress *= -1.;
         result.sampled_extreme_stress *= -1.;
         for (double &g : result.stress_density_gradient) g *= -1.;
+      }
+    if (displacement_spec)
+      {
+        const auto &spec = *displacement_spec;
+        double load_norm = 0.;
+        for (double v : spec.resultant)
+          {
+            if (!std::isfinite(v)) throw std::invalid_argument("invalid transverse resultant");
+            load_norm += v*v;
+          }
+        if (!(load_norm > 0.) ||
+            !std::all_of(spec.point.begin(), spec.point.end(), [](double v) { return std::isfinite(v); }))
+          throw std::invalid_argument("invalid independent bracket load or point");
+        Vector<double> secondary_rhs(dofs.n_dofs()), secondary(dofs.n_dofs()),
+                       response_rhs(dofs.n_dofs()), response_adjoint(dofs.n_dofs());
+        for (const auto &cell : dofs.active_cell_iterators())
+          for (const auto &face : cell->face_iterators())
+            if (face->at_boundary() && face->boundary_id() == 2)
+              {
+                face_fe.reinit(cell, face);
+                load = 0.;
+                for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                  for (unsigned int i = 0; i < nd; ++i)
+                    for (unsigned int d = 0; d < 3; ++d)
+                      load(i) += spec.resultant[d]/load_area *
+                        face_fe[displacement].value(i,q)[d]*face_fe.JxW(q);
+                cell->get_dof_indices(indices);
+                constraints.distribute_local_to_global(load, indices, secondary_rhs);
+              }
+        const MappingQ1<3> mapping;
+        const auto located = GridTools::find_active_cell_around_point(
+          mapping, dofs, Point<3>(spec.point[0], spec.point[1], spec.point[2]));
+        FEValues<3> point_values(mapping, element, Quadrature<3>(located.second), update_values);
+        point_values.reinit(located.first);
+        located.first->get_dof_indices(indices);
+        auto solve = [&](const Vector<double> &rhs, Vector<double> &state) {
+          if (rhs.l2_norm() == 0.) { state = 0.; return 0.; }
+          if (portable)
+            return portable->solve(rhs, state, impl->solver_tolerance, impl->solver_max_iterations, true);
+          return solve_linear_system(matrix, rhs, state, LinearSolverType::sparse_direct,
+                                     LinearSolverOptions{}).relative_residual;
+        };
+        result.relative_residual = std::max(result.relative_residual, solve(secondary_rhs, secondary));
+        constraints.distribute(secondary);
+        std::array<double, 3> components{};
+        for (unsigned int i = 0; i < nd; ++i)
+          for (unsigned int d = 0; d < 3; ++d)
+            components[d] += secondary(indices[i])*point_values[displacement].value(i,0)[d];
+        result.displacement = std::sqrt(components[0]*components[0]+components[1]*components[1]+
+                                        components[2]*components[2]);
+        load = 0.;
+        if (result.displacement > 0.)
+          for (unsigned int i = 0; i < nd; ++i)
+            for (unsigned int d = 0; d < 3; ++d)
+              load(i) += components[d]/result.displacement *
+                point_values[displacement].value(i,0)[d];
+        constraints.distribute_local_to_global(load, indices, response_rhs);
+        if (response_rhs.l2_norm() == 0.)
+          {
+            result.displacement_density_gradient.assign(index.size(), 0.);
+            return result;
+          }
+        if (portable) portable->save_state_strains();
+        result.relative_residual = std::max(result.relative_residual, solve(response_rhs, response_adjoint));
+        constraints.distribute(response_adjoint);
+        const auto cross = portable ? portable->cross_energies() : std::vector<double>();
+        result.displacement_density_gradient.assign(index.size(), 0.);
+        for (const auto &cell : dofs.active_cell_iterators())
+          {
+            const unsigned int c = index[cell->active_cell_index()];
+            double contraction = 0.;
+            if (portable)
+              contraction = cross[cell->active_cell_index()];
+            else
+              {
+                cell->get_dof_indices(indices);
+                fe.reinit(cell);
+                for (unsigned int q = 0; q < quadrature.size(); ++q)
+                  {
+                    SymmetricTensor<2,3> a, b;
+                    for (unsigned int i = 0; i < nd; ++i)
+                      {
+                        const auto shape = fe[displacement].symmetric_gradient(i,q);
+                        a += secondary(indices[i])*shape;
+                        b += response_adjoint(indices[i])*shape;
+                      }
+                    contraction += (2*mu*scalar_product(a,b)+lambda*trace(a)*trace(b))*fe.JxW(q);
+                  }
+              }
+            result.displacement_density_gradient[c] = -3*.999*density[c]*density[c]*contraction;
+          }
       }
     return result;
   }

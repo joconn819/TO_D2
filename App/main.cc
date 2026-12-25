@@ -3871,6 +3871,19 @@ namespace
         options.projected_stationarity_stop = value == "true";
       }
     options.initial_design = read_initial_design(arguments);
+    if (arguments.count("--secondary-displacement-bound"))
+      {
+        topd2::LBracketDisplacement3D spec;
+        spec.upper_bound = finite_number(arguments, "--secondary-displacement-bound");
+        spec.scale = finite_number(arguments, "--secondary-displacement-scale");
+        for (unsigned int d = 0; d < 3; ++d)
+          {
+            const std::string axis(1, "xyz"[d]);
+            spec.resultant[d] = finite_number(arguments, "--secondary-resultant-" + axis);
+            spec.point[d] = finite_number(arguments, "--secondary-point-" + axis);
+          }
+        options.secondary_displacement = spec;
+      }
     if (arguments.count("--stress-objective"))
       {
         const auto value = required(arguments, "--stress-objective");
@@ -3946,11 +3959,14 @@ namespace
           throw std::runtime_error("could not open 3D L-bracket progress output");
         progress << std::setprecision(17)
                  << "iteration,compliance,volume_fraction," << stress_column
-                 << ",relative_residual,max_design_change\n";
+                 << ",relative_residual,max_design_change"
+                 << (options.secondary_displacement ? ",displacement" : "") << "\n";
         progress.flush();
         options.progress = [&](const topd2::LBracketStress3DIteration &row) {
           progress << row.iteration << ',' << row.compliance << ',' << row.volume << ','
-                   << row.ks_stress << ',' << row.residual << ',' << row.maximum_change << '\n';
+                   << row.ks_stress << ',' << row.residual << ',' << row.maximum_change;
+          if (options.secondary_displacement) progress << ',' << row.displacement;
+          progress << '\n';
           progress.flush();
           if (!progress)
             throw std::runtime_error("failed writing 3D L-bracket progress output");
@@ -3963,10 +3979,15 @@ namespace
       throw std::runtime_error("could not open 3D L-bracket pilot outputs");
     history << std::setprecision(17)
             << "iteration,compliance,volume_fraction," << stress_column
-            << ",relative_residual,max_design_change\n";
+            << ",relative_residual,max_design_change"
+            << (options.secondary_displacement ? ",displacement" : "") << "\n";
     for (const auto &row : result.history)
-      history << row.iteration << ',' << row.compliance << ',' << row.volume << ','
-              << row.ks_stress << ',' << row.residual << ',' << row.maximum_change << '\n';
+      {
+        history << row.iteration << ',' << row.compliance << ',' << row.volume << ','
+                << row.ks_stress << ',' << row.residual << ',' << row.maximum_change;
+        if (options.secondary_displacement) history << ',' << row.displacement;
+        history << '\n';
+      }
     density << std::setprecision(17) << "x,y,z,design,density\n";
     for (std::size_t i = 0; i < result.density.size(); ++i)
       density << result.final.centers[i][0] << ',' << result.final.centers[i][1]
@@ -3983,6 +4004,12 @@ namespace
       << ",\"final_compliance\":" << last.compliance
       << ",\"initial_" << stress_column << "\":" << first.ks_stress
       << ",\"final_" << stress_column << "\":" << last.ks_stress;
+    if (options.secondary_displacement)
+      std::cout << ",\"initial_displacement\":" << first.displacement
+                << ",\"final_displacement\":" << last.displacement
+                << ",\"normalized_displacement_residual\":"
+                << (last.displacement-options.secondary_displacement->upper_bound)/
+                   options.secondary_displacement->scale;
     if (options.stress_objective)
       std::cout << ",\"objective_response\":\"stress\"";
     else

@@ -473,6 +473,15 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--backend", backend,
             "--progress-path", str(prefix) + ".progress.csv",
         ]
+        displacement = next((c for c in case["constraints"] if c["type"] == "displacement_magnitude"), None)
+        if displacement:
+            resultant = next(load["resultant"] for load in case["load"]["cases"]
+                             if load["name"] == displacement["load_case"])
+            command.extend(["--secondary-displacement-bound", str(displacement["upper_bound"]),
+                            "--secondary-displacement-scale", str(displacement["scale"])])
+            for axis, force in zip("xyz", resultant):
+                command.extend(["--secondary-resultant-" + axis, str(force),
+                                "--secondary-point-" + axis, str(displacement["point"][axis])])
         initial_file = case["optimization"].get("initial_design_file")
         if opt.get("stationarity_tolerance") is not None:
             command.extend(["--stationarity-tolerance", str(opt["stationarity_tolerance"])])
@@ -525,6 +534,25 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
         history_path = Path(str(prefix) + ".history.csv")
         shutil.copyfile(str(native) + ".history.csv", history_path)
         result["history_csv"] = str(history_path)
+        if displacement:
+            response_path = Path(str(prefix) + ".response-constraints.csv")
+            with history_path.open(newline="", encoding="utf-8") as source, response_path.open(
+                    "w", newline="", encoding="utf-8") as destination:
+                writer = csv.writer(destination, lineterminator="\n")
+                writer.writerow(("iteration", "type", "load_case", "value", "bound", "scale", "normalized_residual"))
+                for row in csv.DictReader(source):
+                    for constraint in case["constraints"]:
+                        kind = constraint["type"]
+                        value = float(row["displacement" if kind == "displacement_magnitude" else
+                                          "ks_" + {"ks_maximum_von_mises_stress": "von_mises",
+                                                   "ks_maximum_principal_stress": "maximum_principal",
+                                                   "ks_minimum_principal_stress": "minimum_principal"}[kind] + "_stress"])
+                        lower = kind == "ks_minimum_principal_stress"
+                        bound = constraint["lower_bound" if lower else "upper_bound"]
+                        writer.writerow((row["iteration"], kind, constraint["load_case"], value, bound,
+                                         constraint["scale"], (-1 if lower else 1)*(value-bound)/constraint["scale"]))
+            result["response_constraints_csv"] = str(response_path)
+            result["objective_case"] = case["load"]["objective_case"]
         if write_density:
             density_path = Path(str(prefix) + ".density.csv")
             shutil.copyfile(str(native) + ".density.csv", density_path)

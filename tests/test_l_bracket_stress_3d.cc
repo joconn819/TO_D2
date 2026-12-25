@@ -16,6 +16,46 @@ int main(int argc, char **argv)
   Kokkos::ScopeGuard kokkos(argc, argv);
   try
     {
+      if (argc > 1 && std::string(argv[1]) == "--scoped")
+        {
+          constexpr unsigned int count = 512;
+          constexpr double h = 1e-6;
+          std::vector<double> x(count), plus(count), minus(count), direction(count);
+          for (unsigned int i = 0; i < count; ++i)
+            {
+              x[i] = .4+.04*std::sin(i*.73);
+              direction[i] = std::cos(i*.37);
+              plus[i] = x[i]+h*direction[i];
+              minus[i] = x[i]-h*direction[i];
+            }
+          topd2::LBracketDisplacement3D spec;
+          topd2::LBracketStress3DEvaluator direct(20, 2, false), portable(20, 2, true);
+          const auto measure = topd2::LBracketStressMeasure::von_mises;
+          const auto base = direct.evaluate(x, 2., measure, &spec);
+          const auto p = direct.evaluate(plus, 2., measure, &spec);
+          const auto m = direct.evaluate(minus, 2., measure, &spec);
+          const auto gpu = portable.evaluate(x, 2., measure, &spec);
+          spec.resultant[0] = .5;
+          const auto scaled = direct.evaluate(x, 2., measure, &spec);
+          double derivative = 0., gradient_gap = 0.;
+          for (unsigned int i = 0; i < count; ++i)
+            {
+              derivative += base.displacement_density_gradient[i]*direction[i];
+              gradient_gap = std::max(gradient_gap, std::abs(base.displacement_density_gradient[i]-
+                                                            gpu.displacement_density_gradient[i]));
+            }
+          const double fd = (p.displacement-m.displacement)/(2*h);
+          if (std::abs(derivative-fd) > 2e-5*std::abs(fd) ||
+              std::abs(base.displacement-gpu.displacement) > 1e-6*base.displacement ||
+              gradient_gap > 1e-5*std::max(1., std::abs(derivative)) ||
+              std::abs(base.ks_stress-scaled.ks_stress) > 1e-9 ||
+              std::abs(scaled.displacement-.5*base.displacement) > 1e-8*base.displacement)
+            throw std::runtime_error("3D scoped load or displacement adjoint mismatch");
+          std::cout << std::setprecision(12) << "displacement " << base.displacement
+                    << " derivative " << derivative << " finite difference " << fd
+                    << " gradient gap " << gradient_gap << '\n';
+          return 0;
+        }
       if (argc == 4 && std::string(argv[1]) == "--evaluate-maximum-field")
         {
           std::ifstream input(argv[2]);

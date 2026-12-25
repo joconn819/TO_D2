@@ -1,0 +1,23 @@
+{
+  "dofs": 2673,
+  "final_compliance": 4538.009022311757,
+  "final_displacement": 195.5152042543795,
+  "final_ks_minus_sampled_signed": 0.4716260955085829,
+  "final_ks_von_mises_stress": 178.19426219808477,
+  "final_sampled_von_mises_stress": 177.7226361025762,
+  "initial_compliance": 8335.098798545467,
+  "initial_displacement": 175.30501788612554,
+  "initial_ks_von_mises_stress": 149.29613643688165,
+  "iterations": 10,
+  "maximum_design_change": 0.0050000000000000044,
+  "normalized_displacement_residual": -0.02242397872810244,
+  "normalized_stress_residual": -0.0009765121874944581,
+  "objective_case": "downward",
+  "relative_residual": 9.778427048391487e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "conservative_maximum",
+  "stress_scale": 145.1995745762679,
+  "stress_upper_bound": 178.3360513522775,
+  "volume_fraction": 0.3997078448563882
+}

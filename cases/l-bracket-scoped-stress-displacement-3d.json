@@ -1,0 +1,82 @@
+{
+  "name": "l-bracket-scoped-stress-displacement-3d",
+  "physics": "elasticity",
+  "benchmark": "l_bracket_stress_3d_pilot",
+  "dimension": 3,
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 20,
+    "ny": 20,
+    "nz": 2,
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 0.2
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.25
+  },
+  "load": {
+    "aggregation": "single",
+    "objective_case": "downward",
+    "cases": [
+      {
+        "name": "downward",
+        "resultant": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      {
+        "name": "transverse",
+        "resultant": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 10,
+    "filter_radius": 0.075,
+    "move_limit": 0.02
+  },
+  "constraints": [
+    {
+      "type": "ks_maximum_von_mises_stress",
+      "upper_bound": 178.3360513522775,
+      "scale": 145.1995745762679,
+      "ks_parameter": 2.0,
+      "aggregation": "conservative_maximum",
+      "load_case": "downward"
+    },
+    {
+      "type": "displacement_magnitude",
+      "point": {
+        "x": 0.8,
+        "y": 0.2,
+        "z": 0.1
+      },
+      "upper_bound": 2300.0,
+      "scale": 2300.0,
+      "load_case": "transverse"
+    }
+  ],
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}

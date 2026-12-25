@@ -38,6 +38,12 @@ namespace topd2
           std::isfinite(options.stationarity_tolerance) && options.stationarity_tolerance >= 0 &&
           options.stationarity_tolerance < 1))
       throw std::invalid_argument("invalid 3D L-bracket optimization options");
+    if (options.secondary_displacement &&
+        (options.stress_objective || !std::isfinite(options.secondary_displacement->upper_bound) ||
+         options.secondary_displacement->upper_bound <= 0. ||
+         !std::isfinite(options.secondary_displacement->scale) || options.secondary_displacement->scale <= 0.))
+      throw std::invalid_argument("invalid 3D bracket displacement constraint");
+    const auto *displacement_spec = options.secondary_displacement ? &*options.secondary_displacement : nullptr;
     const std::size_t count = static_cast<std::size_t>(options.subdivisions) *
       options.subdivisions * options.depth_subdivisions * 16 / 25;
     LBracketStress3DOptimizationResult result;
@@ -54,7 +60,7 @@ namespace topd2
     LBracketStress3DEvaluator evaluator(options.subdivisions, options.depth_subdivisions,
                                         options.portable_matrix_free, options.solver_tolerance,
                                         options.solver_max_iterations);
-    result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure);
+    result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure, displacement_spec);
     const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
       if (options.volume_normalized_log_mean_exp)
         evaluation.ks_stress -=
@@ -78,10 +84,11 @@ namespace topd2
          physical("l_bracket_3d_physical_gradient", count),
          objective("l_bracket_3d_objective_gradient", count),
          temporary("l_bracket_3d_temporary", count),
+         displacement_gradient("l_bracket_3d_displacement_gradient", count),
          volume("l_bracket_3d_volume_gradient", count),
          updated("l_bracket_3d_updated", count);
     typename MMA::ConstraintGradientView gradients(
-      "l_bracket_3d_constraints", options.stress_objective ? 1 : 2, count);
+      "l_bracket_3d_constraints", options.stress_objective ? 1 : (displacement_spec ? 3 : 2), count);
     for (std::size_t i = 0; i < count; ++i)
       {
         design(i) = result.design[i];
@@ -93,11 +100,12 @@ namespace topd2
         for (std::size_t i = 0; i < count; ++i) design(i) = result.design[i];
         filter.apply_density(design, density, .001, 1.);
         for (std::size_t i = 0; i < count; ++i) result.density[i] = density(i);
-        result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure);
+        result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure, displacement_spec);
         normalize_stress_response(result.final);
       }
     if (result.final.volume_fraction > options.volume_fraction + 1e-9 ||
-        (!options.stress_objective && stress_residual(result.final) > 1e-6 * options.stress_scale))
+        (!options.stress_objective && stress_residual(result.final) > 1e-6 * options.stress_scale) ||
+        (displacement_spec && result.final.displacement > displacement_spec->upper_bound + 1e-6*displacement_spec->scale))
       throw std::invalid_argument("3D L-bracket initial design violates volume or stress bound");
     if (options.projected_stationarity_stop && options.stationarity_tolerance == 0.)
       throw std::invalid_argument("projected KKT stopping requires a stationarity tolerance");
@@ -117,7 +125,7 @@ namespace topd2
     auto record = [&](unsigned int iteration, double change) {
       result.history.push_back({iteration, result.final.compliance,
         result.final.volume_fraction, result.final.ks_stress,
-        result.final.relative_residual, change});
+        result.final.relative_residual, change, result.final.displacement});
       if (options.progress)
         options.progress(result.history.back());
     };
@@ -135,6 +143,12 @@ namespace topd2
             physical(i) = bound_sign * result.final.stress_density_gradient[i] / options.stress_scale;
           filter.apply_transpose(physical, temporary);
         }
+      if (displacement_spec)
+        {
+          for (std::size_t i = 0; i < count; ++i)
+            physical(i) = result.final.displacement_density_gradient[i]/displacement_spec->scale;
+          filter.apply_transpose(physical, displacement_gradient);
+        }
       for (std::size_t i = 0; i < count; ++i)
         {
           objective_gradient[i] = objective(i);
@@ -146,6 +160,13 @@ namespace topd2
       if (!options.stress_objective)
         constraints.push_back({stress_residual(result.final)/options.stress_scale,
                                std::move(stress_gradient)});
+      if (displacement_spec)
+        {
+          std::vector<double> gradient(count);
+          for (std::size_t i = 0; i < count; ++i) gradient[i] = displacement_gradient(i);
+          constraints.push_back({(result.final.displacement-displacement_spec->upper_bound)/
+                                  displacement_spec->scale, std::move(gradient)});
+        }
       result.kkt = estimate_original_inequality_kkt(objective_gradient, constraints,
         result.design, .001, 1., 1e-8, options.stationarity_tolerance);
       if (projected_diagnostic || options.projected_stationarity_stop)
@@ -153,6 +174,7 @@ namespace topd2
                                                   result.design, .001, 1.);
       if (options.projected_stationarity_stop)
         return result.final.volume_fraction <= options.volume_fraction + 1e-9 &&
+          (!displacement_spec || result.final.displacement <= displacement_spec->upper_bound + 1e-6*displacement_spec->scale) &&
           (options.stress_objective || stress_residual(result.final) <= 1e-6 * options.stress_scale) &&
           result.projected_kkt->stationarity <= options.stationarity_tolerance &&
           result.projected_kkt->complementarity <= options.stationarity_tolerance;
@@ -178,16 +200,25 @@ namespace topd2
               physical(i) = bound_sign * result.final.stress_density_gradient[i] / options.stress_scale;
             filter.apply_transpose(physical, temporary);
           }
+        if (displacement_spec)
+          {
+            for (std::size_t i = 0; i < count; ++i)
+              physical(i) = result.final.displacement_density_gradient[i]/displacement_spec->scale;
+            filter.apply_transpose(physical, displacement_gradient);
+          }
         for (std::size_t i = 0; i < count; ++i)
           {
             gradients(0,i) = volume(i);
             if (!options.stress_objective) gradients(1,i) = temporary(i);
+            if (displacement_spec) gradients(2,i) = displacement_gradient(i);
           }
         try
           {
             std::vector<double> constraints{result.final.volume_fraction - options.volume_fraction};
             if (!options.stress_objective)
               constraints.push_back(stress_residual(result.final) / options.stress_scale);
+            if (displacement_spec)
+              constraints.push_back((result.final.displacement-displacement_spec->upper_bound)/displacement_spec->scale);
             mma.update(design, objective, gradients, constraints,
               updated, options.move_limit, .001, 1.);
           }
@@ -229,14 +260,15 @@ namespace topd2
             for (std::size_t i = 0; i < count; ++i)
               candidate_density[i] = density(i);
             candidate = evaluator.evaluate(candidate_density, options.ks_parameter,
-                                           options.stress_measure);
+                                           options.stress_measure, displacement_spec);
             normalize_stress_response(candidate);
             const bool stress_acceptable = options.stress_objective ?
               bound_sign * (candidate.ks_stress-result.final.ks_stress) <=
                 1e-10 * objective_scale :
               stress_residual(candidate) <= 1e-6 * options.stress_scale;
             const bool candidate_accepted =
-              candidate.volume_fraction <= options.volume_fraction + 1e-9 && stress_acceptable;
+              candidate.volume_fraction <= options.volume_fraction + 1e-9 && stress_acceptable &&
+              (!displacement_spec || candidate.displacement <= displacement_spec->upper_bound + 1e-6*displacement_spec->scale);
             if (line_search_trace.is_open())
               line_search_trace << iteration+1 << ',' << backtrack << ',' << step << ','
                 << change << ',' << candidate.compliance << ',' << candidate.volume_fraction << ','
