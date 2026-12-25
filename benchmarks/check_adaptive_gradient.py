@@ -34,6 +34,11 @@ def check(executable, results, directory):
         x = np.asarray(result["design"])
         g = np.asarray(fixed["gradient"])/result["initial_compliance"]
         residual = float(np.max(np.abs(x-project(x-g, fixed["volume_gradient"], .4))))
+        uniform_gradient = np.asarray(uniform["gradient"])/result["initial_compliance"]
+        uniform_residual = float(np.max(np.abs(
+            x-project(x-uniform_gradient, uniform["volume_gradient"], .4))))
+        gradient_gap = float(np.max(np.abs(g-uniform_gradient)) /
+                             max(1e-30, np.max(np.abs(uniform_gradient))))
         rho = np.asarray(uniform["physical_density"]).reshape(shape)
         coefficient = .001+.999*rho**3
         for axis in range(dim):
@@ -52,6 +57,8 @@ def check(executable, results, directory):
             raise ValueError(f"{name} objective increased")
         audit[name] = dict(frozen_compliance=fixed["compliance"], volume=fixed["volume"],
                            projected_residual=residual, uniform_compliance=compliance,
+                           uniform_projected_residual=uniform_residual,
+                           relative_uniform_gradient_error=gradient_gap,
                            uniform_relative_gap=gap, stop_reason=result["stop_reason"])
     return audit
 

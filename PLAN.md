@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.5 uniform stationarity audit.** The
+[saved-design audit](benchmarks/adaptive-frozen-selection.md#uniform-stationarity-audit)
+finds uniform projected residuals of 0.00133 for 2D heat and 0.01348
+for 3D elasticity, despite passing the frozen 1e−4 gate. The uniform
+and frozen stationarity criteria must be assessed separately.
+
 **December 25 checkpoint — 2.D.3 published Q2 context.** The
 [nine-node literature crosswalk](benchmarks/mbb-q2-independent-reference.md#published-nine-node-comparison)
 identifies a published half-MBB refinement sequence and its differing

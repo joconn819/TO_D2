@@ -132,3 +132,14 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/adaptive_gradient_gate.py \
   --executable build/repo-serial/projection-bin/topd2 --output /tmp/gradient-gate.json
 ```
+
+## Uniform stationarity audit
+
+The [uniform audit](../docs/assets/data/adaptive-descent-20261224/gradient-uniform-audit.json)
+also evaluates the projected residual using the uniform-reference gradient.
+For heat 2D it rises from 7.44e−5 on the frozen mesh to 0.00133 on the
+uniform mesh. For elasticity 3D it rises from 7.64e−5 to 0.01348.
+Neither frozen-stationary field passes the 1e−4 uniform gate. The
+corresponding relative infinity-norm gradient differences are 7.58% and
+27.74%. The 2D elasticity and 3D heat uniform residuals are 0.00111 and
+0.00882. These checks concern the finite uniform reference.

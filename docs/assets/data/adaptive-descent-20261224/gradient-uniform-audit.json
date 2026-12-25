@@ -1,0 +1,42 @@
+{
+  "heat-2d": {
+    "frozen_compliance": 2.4164326093061046,
+    "volume": 0.3999999999999999,
+    "projected_residual": 7.440969364236327e-05,
+    "uniform_compliance": 2.4873196736004286,
+    "uniform_projected_residual": 0.0013299597966914267,
+    "relative_uniform_gradient_error": 0.0757597930240846,
+    "uniform_relative_gap": 1.1962264993821608e-14,
+    "stop_reason": "frozen_stationary"
+  },
+  "elasticity-2d": {
+    "frozen_compliance": 263.2691500135832,
+    "volume": 0.39999999999999986,
+    "projected_residual": 0.0002774445848434115,
+    "uniform_compliance": 267.4873989997674,
+    "uniform_projected_residual": 0.0011092961403406237,
+    "relative_uniform_gradient_error": 0.06689844288368814,
+    "uniform_relative_gap": 3.9654136976508564e-13,
+    "stop_reason": "evaluation_limit"
+  },
+  "heat-3d": {
+    "frozen_compliance": 2.383254869412005,
+    "volume": 0.39999999999999974,
+    "projected_residual": 0.003966263493227928,
+    "uniform_compliance": 2.6270647475161315,
+    "uniform_projected_residual": 0.008817108950010033,
+    "relative_uniform_gradient_error": 0.30451164673744013,
+    "uniform_relative_gap": 0.0,
+    "stop_reason": "evaluation_limit"
+  },
+  "elasticity-3d": {
+    "frozen_compliance": 185.59946076704986,
+    "volume": 0.4,
+    "projected_residual": 7.63562469527912e-05,
+    "uniform_compliance": 234.00321245821848,
+    "uniform_projected_residual": 0.013478132501890672,
+    "relative_uniform_gradient_error": 0.27742926290451003,
+    "uniform_relative_gap": 6.862412553864185e-14,
+    "stop_reason": "frozen_stationary"
+  }
+}
