@@ -32,6 +32,7 @@ def run_case(executable, backend, dimension, stress_factor, displacement_factor)
             rows = list(csv.DictReader(stream))
         families = {"displacement_magnitude": "transverse",
                     "ks_maximum_von_mises_stress": "compression"}
+        assert all(row["load_case"] == families[row["type"]] for row in rows)
         return {families[row["type"]]: float(row["value"]) for row in rows
                 if int(row["iteration"]) == 0}
 

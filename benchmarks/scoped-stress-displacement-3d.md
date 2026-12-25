@@ -87,3 +87,8 @@ Serial/CUDA test configurations pass.
 python3 tools/cmake_build.py build/repo-serial --parallel 1
 ctest --test-dir build/repo-serial -R '^scoped_load_isolation$' --output-on-failure --parallel 1
 ```
+
+The 2D scoped response CSV now also records `load_case` for each row,
+including mixed stress and displacement constraints. Aggregate scopes use
+`weighted_sum` or `worst_case`. The 3D CSV already includes the name.
+The isolation regression checks these labels as well as the values.

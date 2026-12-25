@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**Native load isolation.** A new 2D/3D regression changes each load amplitude independently and verifies the other scoped response remains unchanged. Both serialized builds and Serial/CUDA tests pass. See the [3D report](benchmarks/scoped-stress-displacement-3d.md#load-isolation-regression).
+**Native load isolation.** A new 2D/3D regression changes each load amplitude independently and verifies the other scoped response remains unchanged. Both serialized builds and Serial/CUDA tests pass. Mixed 2D response histories now include the load-case name on every row. See the [3D report](benchmarks/scoped-stress-displacement-3d.md#load-isolation-regression).
 
 **Separate-load bracket examples.** The [2D and 3D reference screens](benchmarks/scoped-l-bracket-reference.md) solve downward stress and horizontal displacement states independently. Both reach their iteration caps. Optional restoration produces negative KS residuals within 100 evaluations. The 3D example uses scaled limits. The [stationarity checks](benchmarks/scoped-l-bracket-reference.md#stationarity-checks) estimate residuals of 0.5024 and 0.6216. Native bracket optimization and stationarity remain open.
 

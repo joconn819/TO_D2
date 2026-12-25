@@ -5610,9 +5610,12 @@ int main(int argc, char **argv)
               (result.has_displacement_constraint || result.has_ks_maximum_von_mises_constraint))
             {
               std::ofstream history(output_prefix.string() + ".response-constraints.csv");
-              history << "iteration,type,value,upper_bound,scale,normalized_residual"
-                      << (second_ks_stress_constraint ? ",load_case" : "") << '\n'
+              history << "iteration,type,value,upper_bound,scale,normalized_residual,load_case\n"
                       << std::setprecision(17);
+              const auto scope_label = [](const topd2::ElasticityLoadScope &scope) {
+                return !scope.load_case.empty() ? scope.load_case :
+                  (scope.worst_case ? std::string("worst_case") : std::string("weighted_sum"));
+              };
               for (const auto &row : result.history)
                 {
                   if (result.has_displacement_constraint)
@@ -5620,22 +5623,21 @@ int main(int argc, char **argv)
                       "displacement_magnitude" : "displacement_projection") << ','
                       << row.displacement_projection << ',' << result.displacement_constraint_upper_bound
                       << ',' << result.displacement_constraint_scale << ','
-                      << row.displacement_constraint_residual << '\n';
+                      << row.displacement_constraint_residual << ','
+                      << scope_label(displacement_constraint->scope) << '\n';
                   if (result.has_ks_maximum_von_mises_constraint)
                     history << row.iteration << ",ks_maximum_von_mises_stress,"
                       << row.ks_maximum_von_mises_stress << ','
                       << result.ks_maximum_von_mises_constraint_upper_bound << ','
                       << result.ks_maximum_von_mises_constraint_scale << ','
-                      << row.ks_maximum_von_mises_constraint_residual;
-                  if (result.has_ks_maximum_von_mises_constraint)
-                    history << (second_ks_stress_constraint ?
-                      "," + ks_stress_constraint->scope.load_case : "") << '\n';
+                      << row.ks_maximum_von_mises_constraint_residual << ','
+                      << scope_label(ks_stress_constraint->scope) << '\n';
                   if (second_ks_stress_constraint)
                     history << row.iteration << ",ks_maximum_von_mises_stress,"
                       << row.second_ks_stress << ',' << second_ks_stress_constraint->upper_bound
                       << ',' << second_ks_stress_constraint->scale << ','
                       << row.second_ks_stress_residual << ','
-                      << second_ks_stress_constraint->scope.load_case << '\n';
+                      << scope_label(second_ks_stress_constraint->scope) << '\n';
                 }
               history.close();
               if (!history)
