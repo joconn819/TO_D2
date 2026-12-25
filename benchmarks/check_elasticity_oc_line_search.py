@@ -18,6 +18,7 @@ CASE = ROOT/"cases/elasticity-projected-ramp-oc-line-search-32x16.json"
 
 def check(directory, case_path=CASE):
     case = json.loads(case_path.read_text())
+    nx, ny = case["mesh"]["nx"], case["mesh"]["ny"]
     prefix = directory/case["name"]
     summary = json.loads(prefix.with_suffix(".optimization.json").read_text())
     with prefix.with_suffix(".design.csv").open() as stream:
@@ -26,7 +27,7 @@ def check(directory, case_path=CASE):
         history = list(csv.DictReader(stream))
     with prefix.with_suffix(".linear-solves.csv").open() as stream:
         solves = list(csv.DictReader(stream))
-    if len(history) != summary["iterations"]+1 or x.size != 512:
+    if len(history) != summary["iterations"]+1 or x.size != nx*ny:
         raise ValueError("invalid design or history")
     line_search = case["optimization"].get("oc_line_search", False)
     candidates = sum(r["phase"] == "oc_line_search_candidate" for r in solves)
@@ -39,7 +40,7 @@ def check(directory, case_path=CASE):
     z = filt @ x
     rho, derivative = heaviside(z, .6)
     fraction = rho/(1+2.4*(1-rho))
-    effective = np.cbrt(fraction).reshape(16, 32)
+    effective = np.cbrt(fraction).reshape(ny, nx)
     reference_case = dict(case, optimization=dict(case["optimization"], penalty=3.))
     state = solve_load_case(reference_case, case["load"], effective, return_gradient=True)
     objective = state["compliance"]

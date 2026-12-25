@@ -5,6 +5,8 @@
 Serial and CUDA independent reanalysis on a 32×16 single-load cantilever.
 It reaches the 0.01 projected-stationarity gate in 44 updates. Fixed OC
 remains move-bound at its 120-update cap. The canonical 2.C.3 gates remain open.
+A bounded 80×40 screen reaches its 120-update cap with stationarity 0.35946
+on both backends. The stopped screen was not extended.
 
 **December 24 checkpoint — native projected heat OC.** The
 [opt-in line search](benchmarks/native-oc-line-search.md) passes Serial and

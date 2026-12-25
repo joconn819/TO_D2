@@ -40,3 +40,15 @@ python3 tools/topd2.py run cases/elasticity-projected-ramp-oc-line-search-32x16.
 build/reference-venv/bin/python benchmarks/check_elasticity_oc_line_search.py \
   /tmp/native-elastic-oc --output /tmp/native-elastic-audit.json
 ```
+
+## Bounded 80×40 screen
+
+A separate 80×40 case uses the same fixed parameters and a 120-update
+budget. Both backends reach the iteration limit with compliance 3.5932333,
+zero objective increases and maximum change 0.1. The independent projected
+stationarity residual is 0.35946. Reanalysis agrees within 5e−12 relative.
+The search accepts the full proposal in all 120 updates. This screen does
+not qualify convergence at the larger resolution. The stopped run was
+not extended.
+
+[Serial and CUDA traces](../docs/assets/data/native-elastic-medium-20261224/)
