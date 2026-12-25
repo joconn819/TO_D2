@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 quasi-Newton search.** The
+[bounded quasi-Newton screens](benchmarks/spectral-volume-search.md) pass
+independent stationarity checks for both two-field physics and robust
+projected elasticity on serial and CUDA. Projected heat remains limited at
+120 updates. Two-field objectives are worse than the spectral baseline.
+The canonical elasticity run is in progress under its 3,600-second stop.
+
+
 **December 25 checkpoint — 2.C.3 spectral search.** The
 [fixed two-field spectral search](benchmarks/spectral-volume-search.md)
 passes the 80×40 elasticity and 80×80 heat screens on both backends.

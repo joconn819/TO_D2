@@ -80,3 +80,28 @@ was screened under the existing 120-update budget.
 Independent reassembly passes, but the variant fails the combined gates
 on three of four screens. No canonical large run was launched for it.
 [Screen evidence](../docs/assets/data/spectral-density-metric-20261225/).
+
+## Limited-memory quasi-Newton screen
+
+The optional `spectral_quasi_newton` uses five reduced-gradient BFGS
+correction pairs, a box and linearized-volume projection, and the existing
+Armijo search. Curvature pairs with insufficient positive curvature are
+discarded. A non-descent proposal falls back to the spectral step. Fixed
+robust projections use the nonlinear volume correction and re-evaluate the
+accepted state. Continuations, regularization, response constraints and
+multiple loads remain outside this experimental search contract.
+
+| Fixed case | Serial updates / residual | CUDA updates / residual |
+| --- | --- | --- |
+| Two-field elasticity 80×40 | 60 / 0.00514 | 60 / 0.00514 |
+| Two-field heat 80×80 | 75 / 0.00571 | 75 / 0.00571 |
+| Robust projected RAMP elasticity 32×16 | 86 / 0.00981 | 86 / 0.00981 |
+| Robust projected RAMP heat 16×16 | 120 / 0.01511 | 120 / 0.01842 |
+
+Independent reassembly confirms objective and projected volume on all eight
+screens. Projected heat remains iteration-limited. The two-field objectives
+are 3.55861 and 2.12795, worse than the earlier spectral screens at
+3.50100 and 2.11637. Stationarity does not establish a better optimum.
+The [archived screens](../docs/assets/data/quasi-newton-volume-20261225/)
+include design and solve histories. The projected audit is reproducible with
+`build/reference-venv/bin/python benchmarks/check_projected_quasi_newton.py DIRECTORY --case CASE --output AUDIT`.

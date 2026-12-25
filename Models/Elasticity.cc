@@ -11,6 +11,7 @@
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Optimizers/ProjectedKKT.hpp"
 #include "../Optimizers/SpectralVolumeStep.hpp"
+#include "../Optimizers/QuasiNewtonVolumeStep.hpp"
 #include "../Optimizers/RestartCheckpoint.hpp"
 #include "../Solvers/LinearSolver.hpp"
 #include "../Solvers/ElasticityMatrixFreeQ1.hpp"
@@ -1918,13 +1919,15 @@ namespace topd2
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    second_ks_stress_constraint,
                                  const bool oc_line_search = false, const bool spectral_gradient = false,
-                                 const bool spectral_density_metric = false)
+                                 const bool spectral_density_metric = false,
+                                 const bool spectral_quasi_newton = false)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
-      if ((spectral_density_metric && !spectral_gradient) ||
-          (spectral_gradient && (!oc_line_search || projection.enabled)))
-        throw std::invalid_argument("spectral gradient requires unprojected OC line search");
+      if ((spectral_quasi_newton && (!spectral_gradient || spectral_density_metric)) ||
+          (spectral_density_metric && !spectral_gradient) ||
+          (spectral_gradient && !oc_line_search))
+        throw std::invalid_argument("spectral gradient requires OC line search");
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
            sensitivity_filter || displacement_constraint ||
@@ -2781,6 +2784,7 @@ namespace topd2
       unsigned int beso_stable_updates = 0;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       SpectralVolumeStep spectral_step;
+      QuasiNewtonVolumeStep quasi_newton_step;
       for (unsigned int iteration = completed_iterations;
            iteration < iterations && (!is_eso || eso_cells > beso_target_cells); ++iteration)
         {
@@ -3257,8 +3261,12 @@ namespace topd2
               std::vector<double> xv(n_design), gv(n_design), vv(n_design);
               for (unsigned int i = 0; i < n_design; ++i)
                 { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
-              const auto proposal_values = spectral_step.propose(
-                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * volume_constraint_area, minimum_density, move_limit, spectral_density_metric);
+              const double slack = (projection.enabled ? volume_fraction * volume_constraint_area : optimizer_target_volume) -
+                                   current_volume_fraction() * volume_constraint_area;
+              const auto proposal_values = spectral_quasi_newton ?
+                quasi_newton_step.propose(xv, gv, vv, slack, minimum_density, move_limit) :
+                spectral_step.propose(xv, gv, vv, slack, minimum_density, move_limit,
+                                      spectral_density_metric);
               auto proposal_host = Kokkos::create_mirror_view(updated_design);
               for (unsigned int i = 0; i < n_design; ++i) proposal_host(i) = proposal_values[i];
               Kokkos::deep_copy(updated_design, proposal_host);
@@ -3277,7 +3285,7 @@ namespace topd2
                   Kokkos::parallel_for(
                     "elasticity_oc_line_search_trial", Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
                     KOKKOS_LAMBDA(const unsigned int i) {
-                      trial(i) = original(i) + step * (proposal(i) - original(i));
+                      trial(i) = fmin(1., fmax(minimum_density, original(i) + step * (proposal(i) - original(i))));
                     });
                   if (projection.enabled)
                     correct_volume(design, updated_design, move_limit);
@@ -3300,7 +3308,7 @@ namespace topd2
                     std::chrono::steady_clock::now() - start).count();
                   if (evaluated.compliance <= current_evaluation.compliance + 1e-4 * slope)
                     {
-                      if (spectral_gradient) spectral_accepted = std::move(evaluated);
+                      if (spectral_gradient && !projection.enabled) spectral_accepted = std::move(evaluated);
                       accepted = true;
                       break;
                     }
@@ -5475,7 +5483,7 @@ namespace topd2
                                  const bool worst_case_loads,
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   second_ks_stress_constraint, const bool oc_line_search, const bool spectral_gradient, const bool spectral_density_metric)
+                                   second_ks_stress_constraint, const bool oc_line_search, const bool spectral_gradient, const bool spectral_density_metric, const bool spectral_quasi_newton)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5699,7 +5707,7 @@ namespace topd2
                                                           report_maximum_von_mises_stress,
                                                           ks_stress_constraint,
                                                           worst_case_loads, objective_case,
-                                                          second_ks_stress_constraint, oc_line_search, spectral_gradient, spectral_density_metric);
+                                                          second_ks_stress_constraint, oc_line_search, spectral_gradient, spectral_density_metric, spectral_quasi_newton);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5738,7 +5746,7 @@ namespace topd2
                                                         report_maximum_von_mises_stress,
                                                         ks_stress_constraint,
                                                         worst_case_loads, objective_case,
-                                                        second_ks_stress_constraint, oc_line_search, spectral_gradient, spectral_density_metric);
+                                                        second_ks_stress_constraint, oc_line_search, spectral_gradient, spectral_density_metric, spectral_quasi_newton);
   }
 
   void

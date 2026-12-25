@@ -1,4 +1,5 @@
 #include "../Optimizers/SpectralVolumeStep.hpp"
+#include "../Optimizers/QuasiNewtonVolumeStep.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -30,6 +31,11 @@ int main()
   const auto density_second = density_step.propose(
     density_first, next_gradient, v, 0., .001, .1, true);
   if (!check(x, density_first, 0., .1) || !check(density_first, density_second, 0., .1))
+    return 1;
+  topd2::QuasiNewtonVolumeStep quasi;
+  const auto quasi_first = quasi.propose(x, g, v, 0., .001, .1);
+  const auto quasi_second = quasi.propose(quasi_first, next_gradient, v, 0., .001, .1);
+  if (!check(x, quasi_first, 0., .1) || !check(quasi_first, quasi_second, 0., .1))
     return 1;
   if (!passed) std::cerr << "spectral projection violated a bound\n";
   return passed ? 0 : 1;

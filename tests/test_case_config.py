@@ -93,7 +93,20 @@ class CaseConfigTests(unittest.TestCase):
             case = json.loads(path.read_text())
             self.assertTrue(load_case(path)["optimization"]["spectral_gradient"])
             for field, value in (("spectral_gradient", "true"), ("oc_line_search", False),
-                                 ("design_filter", "three_field_projected")):
+                                 ("design_filter", "one_field_sensitivity")):
+                with self.subTest(physics=physics, field=field):
+                    changed = json.loads(json.dumps(case))
+                    changed["optimization"][field] = value
+                    with self.assertRaisesRegex(CaseConfigError, "spectral"):
+                        load_case(self.write_case(changed))
+
+    def test_quasi_newton_search_contract(self):
+        for physics, size in (("elasticity", "80x40"), ("heat", "80x80")):
+            path = ROOT / f"cases/{physics}-two-field-simp-quasi-newton-search-{size}.json"
+            case = json.loads(path.read_text())
+            self.assertTrue(load_case(path)["optimization"]["spectral_quasi_newton"])
+            for field, value in (("spectral_quasi_newton", "true"),
+                                 ("spectral_gradient", False), ("spectral_density_metric", True)):
                 with self.subTest(physics=physics, field=field):
                     changed = json.loads(json.dumps(case))
                     changed["optimization"][field] = value

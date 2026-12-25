@@ -8,6 +8,7 @@
 #include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include "../Optimizers/ProjectedKKT.hpp"
 #include "../Optimizers/SpectralVolumeStep.hpp"
+#include "../Optimizers/QuasiNewtonVolumeStep.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -990,13 +991,15 @@ namespace topd2
       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
       const std::vector<double> &initial_design = {},
       const bool oc_line_search = false, const bool spectral_gradient = false,
-                                 const bool spectral_density_metric = false)
+                                 const bool spectral_density_metric = false,
+                                 const bool spectral_quasi_newton = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if ((spectral_density_metric && !spectral_gradient) ||
-          (spectral_gradient && (!oc_line_search || projection.enabled)))
-        throw std::invalid_argument("spectral gradient requires unprojected OC line search");
+      if ((spectral_quasi_newton && (!spectral_gradient || spectral_density_metric)) ||
+          (spectral_density_metric && !spectral_gradient) ||
+          (spectral_gradient && !oc_line_search))
+        throw std::invalid_argument("spectral gradient requires OC line search");
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
            sensitivity_filter || !constraints.empty() ||
@@ -1408,6 +1411,7 @@ namespace topd2
       result.stop_reason = iterations == 0 ? "fixed_density_reference" :
                                              "iteration_limit";
       SpectralVolumeStep spectral_step;
+      QuasiNewtonVolumeStep quasi_newton_step;
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -1526,8 +1530,12 @@ namespace topd2
               std::vector<double> xv(n_design), gv(n_design), vv(n_design);
               for (unsigned int i = 0; i < n_design; ++i)
                 { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
-              const auto proposal_values = spectral_step.propose(
-                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * domain_area, minimum_density, move_limit, spectral_density_metric);
+              const double slack = (projection.enabled ? volume_fraction * design_area : optimizer_target_volume) -
+                                   current_volume_fraction() * domain_area;
+              const auto proposal_values = spectral_quasi_newton ?
+                quasi_newton_step.propose(xv, gv, vv, slack, minimum_density, move_limit) :
+                spectral_step.propose(xv, gv, vv, slack, minimum_density, move_limit,
+                                      spectral_density_metric);
               auto proposal_host = Kokkos::create_mirror_view(updated_design);
               for (unsigned int i = 0; i < n_design; ++i) proposal_host(i) = proposal_values[i];
               Kokkos::deep_copy(updated_design, proposal_host);
@@ -1546,7 +1554,7 @@ namespace topd2
                   Kokkos::parallel_for(
                     "heat_oc_line_search_trial", Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
                     KOKKOS_LAMBDA(const unsigned int i) {
-                      trial(i) = original(i) + step * (proposal(i) - original(i));
+                      trial(i) = fmin(1., fmax(minimum_density, original(i) + step * (proposal(i) - original(i))));
                     });
                   if (projection.enabled)
                     time_projection_correction(
@@ -1573,7 +1581,7 @@ namespace topd2
                   auto evaluated = evaluate_full_design(expand_active_design(candidate));
                   if (evaluated.objective <= current.objective + 1e-4 * slope)
                     {
-                      if (spectral_gradient) spectral_accepted = std::move(evaluated);
+                      if (spectral_gradient && !projection.enabled) spectral_accepted = std::move(evaluated);
                       accepted = true;
                       break;
                     }
@@ -3195,7 +3203,7 @@ namespace topd2
     const std::vector<std::pair<unsigned int, unsigned int>> &
       gmsh_boundary_id_remapping,
     const HeatBoundaryFluxes2D &gmsh_boundary_fluxes,
-    const std::vector<double> &initial_design, const bool oc_line_search, const bool spectral_gradient, const bool spectral_density_metric)
+    const std::vector<double> &initial_design, const bool oc_line_search, const bool spectral_gradient, const bool spectral_density_metric, const bool spectral_quasi_newton)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -3265,7 +3273,7 @@ namespace topd2
                                                    gmsh_mesh_file,
                                                    gmsh_boundary_id_remapping,
                                                    gmsh_boundary_fluxes,
-                                                   initial_design, oc_line_search, spectral_gradient, spectral_density_metric);
+                                                   initial_design, oc_line_search, spectral_gradient, spectral_density_metric, spectral_quasi_newton);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -3308,7 +3316,7 @@ namespace topd2
                                                  gmsh_mesh_file,
                                                  gmsh_boundary_id_remapping,
                                                  gmsh_boundary_fluxes,
-                                                 initial_design, oc_line_search, spectral_gradient, spectral_density_metric);
+                                                 initial_design, oc_line_search, spectral_gradient, spectral_density_metric, spectral_quasi_newton);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

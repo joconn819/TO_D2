@@ -126,6 +126,7 @@ DEFAULTS = {
         "oc_line_search": False,
         "spectral_gradient": False,
         "spectral_density_metric": False,
+        "spectral_quasi_newton": False,
         "stationarity_tolerance": None,
         "stationarity_metric": None,
         "beso_rate_decay_iterations": 0,
@@ -4369,14 +4370,19 @@ def load_case(path):
                     )
 
     optimization = resolved["optimization"]
+    if type(optimization["spectral_quasi_newton"]) is not bool or (
+            optimization["spectral_quasi_newton"] and
+            (not optimization["spectral_gradient"] or optimization["spectral_density_metric"])):
+        raise CaseConfigError("spectral quasi-Newton requires spectral gradient without density metric")
     if type(optimization["spectral_density_metric"]) is not bool or (
             optimization["spectral_density_metric"] and not optimization["spectral_gradient"]):
         raise CaseConfigError("spectral density metric requires spectral gradient")
     if type(optimization["spectral_gradient"]) is not bool:
         raise CaseConfigError("optimization.spectral_gradient must be boolean")
     if optimization["spectral_gradient"] and not (
-            optimization["oc_line_search"] and optimization["design_filter"] == "two_field_density"):
-        raise CaseConfigError("spectral gradient requires unprojected OC line search")
+            optimization["oc_line_search"] and optimization["design_filter"] in
+            ("two_field_density", "three_field_projected")):
+        raise CaseConfigError("spectral gradient requires density-filtered OC line search")
     if type(optimization["oc_line_search"]) is not bool:
         raise CaseConfigError("optimization.oc_line_search must be boolean")
     if optimization["oc_line_search"] and not (

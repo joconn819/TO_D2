@@ -1,0 +1,228 @@
+{
+  "backend": "serial",
+  "benchmark": "cantilever",
+  "constraints": [],
+  "dimension": 2,
+  "discretization": {
+    "kinematics": "plane_strain",
+    "polynomial_degree": 1
+  },
+  "domain_regions": [],
+  "formulation": "NAND",
+  "implicit_elasticity_reference": {
+    "chebyshev_degree": 4,
+    "dirichlet_box_boundary_tags": [],
+    "displacement_gradient": [
+      [
+        0.03,
+        0.02
+      ],
+      [
+        -0.01,
+        -0.025
+      ]
+    ],
+    "displacement_offset": [
+      0.04,
+      -0.02
+    ],
+    "ghost_penalty": 0.0,
+    "nitsche_penalty": 40.0,
+    "poisson_ratio": 0.3,
+    "reference_point": [
+      0.08,
+      -0.06
+    ],
+    "ssor_omega": 1.2,
+    "young_modulus": 1.0
+  },
+  "implicit_heat_nested_optimization": {
+    "initial_design_file": null,
+    "maximum_active_cells": 512,
+    "stable_updates": 5
+  },
+  "implicit_heat_reference": {
+    "chebyshev_degree": 3,
+    "density": 0.65,
+    "dirichlet_box_boundary_samples_files": {},
+    "dirichlet_box_boundary_tags": [],
+    "dirichlet_box_boundary_values": {},
+    "ghost_penalty": 0.5,
+    "minimum_conductivity_ratio": 0.02,
+    "minimum_density": 0.05,
+    "nitsche_penalty": 10.0,
+    "preconditioner": "ssor",
+    "simp_exponent": 3.0,
+    "source": 4.0,
+    "source_samples_file": "",
+    "ssor_omega": 1.4
+  },
+  "linear_solver": "CGJacobi",
+  "load": {
+    "aggregation": "weighted_sum",
+    "boundary_fluxes": {},
+    "cases": [],
+    "design_dependent_source": false,
+    "heat_source": 1.0,
+    "objective_case": null,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    },
+    "point_force": -1.0,
+    "sampled_body_force": null,
+    "sampled_source": null,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 1.0
+    },
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "sinks": [],
+    "source_regions": [],
+    "vertical_resultant": null,
+    "vertical_traction": -1.0
+  },
+  "material": {
+    "poisson_ratio": 0.3,
+    "thermal_conductivity": 1.0,
+    "young_modulus": 1.0
+  },
+  "material_table": {},
+  "mesh": {
+    "bounds": [],
+    "clamp_group": "",
+    "depth": 1.0,
+    "effective_subdivisions": [
+      32,
+      16
+    ],
+    "file": "",
+    "height": 1.0,
+    "load_group": "",
+    "nx": 32,
+    "ny": 16,
+    "nz": 1,
+    "origin": [
+      0.0,
+      0.0
+    ],
+    "physical_boundary_fluxes": {},
+    "physical_boundary_ids": {},
+    "refinement_level": 0,
+    "samples_file": "",
+    "type": "generated_rectangle",
+    "width": 2.0
+  },
+  "name": "elasticity-projected-ramp-quasi-newton-search-32x16",
+  "operator": "symmetric",
+  "operator_representation": "assembled",
+  "optimization": {
+    "beso_candidate_reanalysis_cg_iterations": 40,
+    "beso_candidate_reanalysis_count": 0,
+    "beso_candidate_reanalysis_state_count": 1,
+    "beso_candidate_reanalysis_state_interval": 10,
+    "beso_final_evolutionary_rate": 0.005,
+    "beso_initial_seed": 0,
+    "beso_initialization": "full",
+    "beso_local_volume_dual_step": 1.0,
+    "beso_local_volume_ks_tolerance": 0.02,
+    "beso_local_volume_max_fraction": 0.5,
+    "beso_local_volume_multiplier_cap": 100.0,
+    "beso_local_volume_radius_cells": 0,
+    "beso_maximum_addition_ratio": 0.02,
+    "beso_maximum_member_width_cells": 0,
+    "beso_maximum_member_width_penalty": 0.0,
+    "beso_rate_decay_iterations": 0,
+    "beso_stability_window": 0,
+    "beso_swap_budget_ratio": 0.0,
+    "beso_swap_tabu_updates": 0,
+    "beso_volume_evolution_rate": 0.0,
+    "change_tolerance": 0.01,
+    "design_filter": "three_field_projected",
+    "filter_radius": 0.075,
+    "filter_storage": "on_the_fly",
+    "initial_design_file": null,
+    "iterations": 120,
+    "material_interpolation": "RAMP",
+    "minimum_conductivity_ratio": 0.001,
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "move_limit": 0.1,
+    "oc_line_search": true,
+    "penalty": 3.0,
+    "penalty_continuation_iterations": 0,
+    "penalty_final": 3.0,
+    "projection_beta": 8.0,
+    "projection_beta_continuation_iterations": 0,
+    "projection_beta_final": 8.0,
+    "projection_mode": "robust_three_field",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.1,
+    "ramp_parameter": 2.4,
+    "ramp_parameter_continuation_iterations": 0,
+    "ramp_parameter_final": 2.4,
+    "regularization_continuation_iterations": 0,
+    "regularization_length_scale": 1.0,
+    "regularization_type": "none",
+    "regularization_weight": 0.0,
+    "regularization_weight_final": 0.0,
+    "spectral_density_metric": false,
+    "spectral_gradient": true,
+    "spectral_quasi_newton": true,
+    "stationarity_metric": null,
+    "stationarity_tolerance": null,
+    "volume_fraction": 0.4
+  },
+  "optimizer": "OC",
+  "outputs": {
+    "density_field": "final",
+    "directory": "/tmp/projected-quasi-fixed-serial",
+    "projection_field": "intermediate",
+    "report_maximum_von_mises_stress": false
+  },
+  "physics": "elasticity",
+  "preconditioner": "automatic",
+  "realization": {
+    "attachments": [],
+    "enabled": false,
+    "extrusion_thickness": 0.05,
+    "solid_polynomial_degree": 1,
+    "solid_refinement_level": 0,
+    "threshold": 0.5,
+    "units": "m"
+  },
+  "response": {
+    "magnitude": null,
+    "projection": null,
+    "region": {
+      "name": "",
+      "x_max": 1.0,
+      "x_min": 0.0,
+      "y_max": 1.0,
+      "y_min": 0.0,
+      "z_max": 1.0,
+      "z_min": 0.0
+    },
+    "type": "compliance"
+  },
+  "run_mode": "optimization",
+  "schema_version": 1,
+  "solver_options": {
+    "maximum_iterations": 3000,
+    "relative_tolerance": 5e-09
+  }
+}
