@@ -4926,15 +4926,18 @@ int main(int argc, char **argv)
       const auto regularization = selected_regularization(options);
       const bool oc_line_search = options.count("--oc-line-search") != 0;
       if (oc_line_search &&
-          (required(options, "--oc-line-search") != "true" || physics != "heat" ||
+          (required(options, "--oc-line-search") != "true" ||
            dimension != 2 || formulation != topd2::OptimizationFormulation::nand ||
            optimizer != topd2::OptimizerType::optimality_criteria ||
-           (benchmark != "volume_to_sink" && benchmark != "uniform_square_center_sink") ||
-           required(options, "--response-type") != "thermal_compliance" ||
+           !((physics == "heat" &&
+              (benchmark == "volume_to_sink" || benchmark == "uniform_square_center_sink") &&
+              required(options, "--response-type") == "thermal_compliance") ||
+             (physics == "elasticity" && benchmark == "cantilever" &&
+              required(options, "--response-type") == "compliance")) ||
            !projection.enabled || options.count("--checkpoint-file") ||
            options.count("--resume-from") || options.count("--fixed-density-reference")))
         throw std::invalid_argument(
-          "--oc-line-search true requires projected 2D heat OC optimization without checkpointing");
+          "--oc-line-search true requires projected 2D compliance OC optimization without checkpointing");
       if (formulation == topd2::OptimizationFormulation::sand)
         {
           const auto design_filter = options.find("--design-filter");
@@ -5482,7 +5485,7 @@ int main(int argc, char **argv)
               beso_options, design_regions, displacement_constraint,
               report_maximum_von_mises_stress,
               ks_stress_constraint, worst_case_elasticity, objective_case,
-              second_ks_stress_constraint);
+              second_ks_stress_constraint, oc_line_search);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =

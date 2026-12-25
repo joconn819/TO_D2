@@ -9,6 +9,7 @@
 #include "../Optimizers/BesoInitialDesign.hpp"
 #include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
+#include "../Optimizers/ProjectedKKT.hpp"
 #include "../Optimizers/RestartCheckpoint.hpp"
 #include "../Solvers/LinearSolver.hpp"
 #include "../Solvers/ElasticityMatrixFreeQ1.hpp"
@@ -1912,10 +1913,22 @@ namespace topd2
                                 const bool worst_case_loads,
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   second_ks_stress_constraint)
+                                   second_ks_stress_constraint,
+                                 const bool oc_line_search = false)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
+      if (oc_line_search &&
+          (optimizer_type != OptimizerType::optimality_criteria ||
+           !projection.enabled || sensitivity_filter || displacement_constraint ||
+           ks_stress_constraint || second_ks_stress_constraint ||
+           !domain_regions.empty() || load_cases.size() != 1 ||
+           regularization.type != DensityRegularizationType::none ||
+           penalty_continuation_iterations != 0 ||
+           ramp_parameter_continuation_iterations != 0 ||
+           projection.continuation_iterations != 0 || checkpoint_enabled))
+        throw std::invalid_argument(
+          "OC line search requires fixed projected single-load elasticity compliance without regions, constraints or checkpointing");
       if (checkpoint_enabled &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
            material_interpolation != MaterialInterpolation::ramp ||
@@ -3228,6 +3241,54 @@ namespace topd2
             connected_bidirectional_evolution.local_volume_max_fraction();
           if (projection.enabled)
             correct_volume(design, updated_design, move_limit);
+          if (oc_line_search)
+            {
+              Kokkos::View<double *, MemorySpace> proposal("elasticity_oc_proposal", n_design);
+              Kokkos::deep_copy(proposal, updated_design);
+              bool accepted = false;
+              for (unsigned int backtrack = 0; backtrack < 20; ++backtrack)
+                {
+                  const double step = std::ldexp(1.0, -static_cast<int>(backtrack));
+                  const auto original = design;
+                  const auto trial = updated_design;
+                  Kokkos::parallel_for(
+                    "elasticity_oc_line_search_trial", Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
+                    KOKKOS_LAMBDA(const unsigned int i) {
+                      trial(i) = original(i) + step * (proposal(i) - original(i));
+                    });
+                  correct_volume(design, updated_design, move_limit);
+                  const auto host_trial = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), updated_design);
+                  const auto host_original = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), design);
+                  const auto host_gradient = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), design_sensitivity);
+                  double slope = 0.0;
+                  for (unsigned int i = 0; i < n_design; ++i)
+                    slope += host_gradient(i) * (host_trial(i) - host_original(i));
+                  if (slope >= 0.0)
+                    continue;
+                  linear_solve_optimization_iteration = iteration + 1;
+                  linear_solve_phase = "oc_line_search_candidate";
+                  const auto start = std::chrono::steady_clock::now();
+                  const auto evaluated = evaluate_current_design(updated_design);
+                  gradient_evaluation_seconds += std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - start).count();
+                  if (evaluated.compliance <= current_evaluation.compliance + 1e-4 * slope)
+                    {
+                      accepted = true;
+                      break;
+                    }
+                }
+              if (!accepted)
+                {
+                  linear_solve_optimization_iteration = iteration;
+                  linear_solve_phase = "line_search_restore";
+                  current_evaluation = evaluate_timed_design();
+                  stop_reason = "line_search_limit";
+                  break;
+                }
+            }
           double max_design_change = 0.0;
           if (is_binary_design_optimizer(optimizer_type))
             {
@@ -3358,7 +3419,44 @@ namespace topd2
               stop_reason = "beso_cycle";
               break;
             }
-          if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
+          bool stationarity_passed = true;
+          if (oc_line_search && change_tolerance > 0.0 &&
+              max_design_change <= change_tolerance)
+            {
+              update_volume_gradient();
+              const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+              const auto v = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_volume_gradient);
+              auto physical_gradient = Kokkos::create_mirror_view(physical_sensitivity);
+              for (unsigned int i = 0; i < n_design; ++i)
+                physical_gradient(i) = current_evaluation.sensitivities[i];
+              Kokkos::deep_copy(physical_sensitivity, physical_gradient);
+              apply_smooth_heaviside_derivative<ExecutionSpace>(
+                unprojected, physical_sensitivity, current_projection_beta, thresholds.eroded);
+              filter.apply_transpose(physical_sensitivity, design_sensitivity);
+              const auto g = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_sensitivity);
+              std::vector<double> values(n_design), gradient(n_design), volume_gradient(n_design);
+              double scale = 0.0;
+              for (unsigned int i = 0; i < n_design; ++i)
+                {
+                  values[i] = x(i);
+                  gradient[i] = g(i);
+                  scale = std::max(scale, std::abs(gradient[i]));
+                  volume_gradient[i] = v(i) / volume_constraint_area;
+                }
+              if (scale > 0.0)
+                for (double &entry : gradient)
+                  entry /= scale;
+              const auto kkt = fit_projected_kkt(gradient,
+                {{current_volume_fraction() - volume_fraction, volume_gradient}},
+                values, minimum_density, 1.0);
+              stationarity_passed = kkt.stationarity <= change_tolerance &&
+                kkt.complementarity <= change_tolerance &&
+                current_volume_fraction() <= volume_fraction + 1e-8;
+            }
+          if (change_tolerance > 0.0 && max_design_change <= change_tolerance &&
+              stationarity_passed)
             {
               stop_reason = "change_tolerance";
               break;
@@ -3453,7 +3551,8 @@ namespace topd2
       record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
-      if (displacement_constraint || !checkpoint.initial_design.empty())
+      if ((optimizer_type == OptimizerType::optimality_criteria && projection.enabled) ||
+          displacement_constraint || !checkpoint.initial_design.empty())
         {
           const auto raw = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
           result.final_design.resize(n_design);
@@ -5341,7 +5440,7 @@ namespace topd2
                                  const bool worst_case_loads,
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   second_ks_stress_constraint)
+                                   second_ks_stress_constraint, const bool oc_line_search)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5565,7 +5664,7 @@ namespace topd2
                                                           report_maximum_von_mises_stress,
                                                           ks_stress_constraint,
                                                           worst_case_loads, objective_case,
-                                                          second_ks_stress_constraint);
+                                                          second_ks_stress_constraint, oc_line_search);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5604,7 +5703,7 @@ namespace topd2
                                                         report_maximum_von_mises_stress,
                                                         ks_stress_constraint,
                                                         worst_case_loads, objective_case,
-                                                        second_ks_stress_constraint);
+                                                        second_ks_stress_constraint, oc_line_search);
   }
 
   void

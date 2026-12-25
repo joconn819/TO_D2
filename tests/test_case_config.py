@@ -14,6 +14,14 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_elasticity_oc_line_search_contract(self):
+        path = ROOT / "cases/elasticity-projected-ramp-oc-line-search-32x16.json"
+        case = json.loads(path.read_text())
+        self.assertTrue(load_case(path)["optimization"]["oc_line_search"])
+        case["optimization"]["penalty_continuation_iterations"] = 1
+        with self.assertRaisesRegex(CaseConfigError, "OC line search"):
+            load_case(self.write_case(case))
+
     def test_heat_oc_line_search_contract(self):
         path = ROOT / "cases/heat-projected-ramp-oc-line-search-16.json"
         case = json.loads(path.read_text())

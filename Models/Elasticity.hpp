@@ -708,7 +708,8 @@ namespace topd2
                                  bool worst_case_loads = false,
                                  const std::string &objective_case = {},
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   second_ks_stress_constraint = {});
+                                   second_ks_stress_constraint = {},
+                                 bool oc_line_search = false);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
