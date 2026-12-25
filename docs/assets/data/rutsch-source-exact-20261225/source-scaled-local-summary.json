@@ -1,0 +1,42 @@
+{
+  "grid": [
+    200,
+    200
+  ],
+  "stiffness_floor": 0.0,
+  "padding": "active",
+  "method": "scaled_local_augmented_lagrangian",
+  "objective_scale": 8.783499378203549e-05,
+  "evaluation_cap": 100,
+  "evaluations": 100,
+  "stop_reason": "evaluation_limit",
+  "seed": "docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json",
+  "history": [
+    {
+      "evaluation": 2,
+      "beta": 5.0,
+      "volume": 0.2926639213270354,
+      "stress_utilization": 0.9423848784926083,
+      "displacement_utilization": 0.942189361827285,
+      "maximum_violation": 0.0
+    }
+  ],
+  "stages": [
+    {
+      "penalty": 100.0,
+      "evaluation": 45,
+      "maximum_violation": 0.31253850193473376
+    },
+    {
+      "penalty": 1000.0,
+      "evaluation": 73,
+      "maximum_violation": 0.045246269906265235
+    }
+  ],
+  "least_violation": 0.0,
+  "volume": 0.2926639213270354,
+  "stress_utilization": 0.9423848784926083,
+  "displacement_utilization": 0.942189361827285,
+  "maximum_violation": 0.0,
+  "retained_design_file": "source-restored-200.json"
+}

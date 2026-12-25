@@ -64,7 +64,7 @@ def solve_dual(gradient, jac, target, lo, hi):
 
 
 def run(seed, stress_only=False, correction=False, padding="zero_exterior",
-        stress_limit=70., displacement_limit=.003):
+        stress_limit=70., displacement_limit=.003, trust_region=False):
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("requires an exact-stiffness source seed")
@@ -108,17 +108,19 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                 low = alpha
         restoration_fraction = high
     history.append(dict(beta=5., evaluation=evaluations, **metrics))
+    trust, inverse_curvature = .1, 1.
     for iteration in range(60):
         if evaluations >= 99:
             break
         obj, jac, selected, metrics = linearize(pilot, x, .01, stress_only)
         evaluations += 1
         objective_scale = max(np.max(abs(obj)), 1e-30)
-        obj /= objective_scale
+        obj *= (inverse_curvature if trust_region else 1.) / objective_scale
         scales = np.maximum(np.max(abs(jac), axis=1), 1e-30) if len(jac) else np.empty(0)
         jac = jac/scales[:, None]
         accepted = False
-        for move in (.02, .005, .001, .0002, .00005):
+        moves = (trust, trust/4, trust/16, trust/64) if trust_region else (.02, .005, .001, .0002, .00005)
+        for move in moves:
             lo, hi = np.maximum(1e-9-x, -move), np.minimum(1.-x, move)
             target = (-max(1e-8, .1*move**2)-selected)/scales
             if len(jac):
@@ -158,6 +160,10 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                 if np.max(trial_g) <= 0. and actual_slope < 0. and trial_metrics["volume"] <= metrics["volume"]+1e-4*actual_slope*objective_scale:
                     x, g, metrics = trial, trial_g, trial_metrics
                     history.append(dict(beta=5., evaluation=evaluations, step=step, **metrics))
+                    if trust_region:
+                        trust = min(.2, 1.25*move) if power == 0 else max(.0001, move*.8)
+                        inverse_curvature = (min(1000., inverse_curvature*1.5) if power == 0
+                                             else max(.25, inverse_curvature*.5))
                     accepted = True
                     break
             if not accepted:
@@ -170,7 +176,8 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
     return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
                 stress_limit=stress_limit, displacement_limit=displacement_limit,
                 restoration_fraction=restoration_fraction,
-                method="local_linearized_feasible_descent", second_order_correction=correction,
+                method=("local_trust_region_quadratic_descent" if trust_region else
+                        "local_linearized_feasible_descent"), second_order_correction=correction,
                 constrained_families=(
                     ["stress"] if stress_only else ["stress", "displacement"]),
                 evaluation_cap=100, evaluations=evaluations, stop_reason=reason,
@@ -182,10 +189,12 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=Path)
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--correction", action="store_true")
+    parser.add_argument("--trust-region", action="store_true")
     parser.add_argument("--padding", choices=("active", "zero_exterior", "boundary_solid"), default="zero_exterior")
     parser.add_argument("--stress-limit", type=float, default=70.)
     parser.add_argument("--displacement-limit", type=float, default=.003)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding,
-                                           args.stress_limit, args.displacement_limit), indent=2, allow_nan=False)+"\n")
+                                           args.stress_limit, args.displacement_limit,
+                                           args.trust_region), indent=2, allow_nan=False)+"\n")

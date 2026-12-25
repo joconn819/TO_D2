@@ -15,6 +15,13 @@ and the 60-update change remains 0.1. The small pilot estimates 0.00675.
 Both serialized builds and scoped constraint regressions pass. Preserve
 the large run cap; 2.C.3 remains open.
 
+**December 25 checkpoint — 8.A.2 additional local screens.** The
+[trust-region and scaled local AL screens](benchmarks/rutsch-l-bracket-source-crosswalk.md#trust-region-and-scaled-local-al-screens)
+remain within 100 evaluations. Trust descent reaches volume 0.27865 with
+stationarity 0.8710. Scaled local AL retains its feasible seed at 0.29266.
+Independent checks pass for the retained fields. The earlier local screen
+remains better, and source qualification remains open.
+
 **December 25 handoff — remaining qualification.** Tasks 2.D.3 and 2.D.5
 have completed their bounded ladder and policy work. The remaining active
 tasks are 2.C.3 and 8.A.2.

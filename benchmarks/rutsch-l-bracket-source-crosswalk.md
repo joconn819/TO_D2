@@ -714,3 +714,38 @@ This does not establish the source's padding rule.
 [Design](../docs/assets/data/rutsch-source-exact-20261225/source-boundary-local.json)
 · [State](../docs/assets/data/rutsch-source-exact-20261225/source-boundary-audit.json)
 · [KKT](../docs/assets/data/rutsch-source-exact-20261225/source-boundary-kkt.json)
+
+## Trust-region and scaled local AL screens
+
+A trust-region quadratic variant adapts the move bound and inverse curvature
+using accepted steps. It retains the full feasibility checks and the
+100-evaluation limit. Starting from the restored active-normalization field,
+it reaches volume 0.27865, stress utilization 1.00000 and displacement
+utilization 0.99483. The independent state gap is 5.21e−12. Its projected
+stationarity estimate is 0.8710, and the earlier local screen remains better
+at volume 0.27137 and stationarity 0.7896.
+
+A scaled local augmented-Lagrangian screen uses every local inequality and
+separate multipliers. Within 100 evaluations its best feasible field is
+the original seed, at volume 0.29266. The first two completed subproblems
+have maximum violations 0.3125 and 0.04525. The independent audit confirms
+the retained seed and its stationarity estimate 0.8041. This screen provides
+no source optimum or continuation qualification.
+
+[Trust design](../docs/assets/data/rutsch-source-exact-20261225/source-trust-active.json)
+· [Trust audit](../docs/assets/data/rutsch-source-exact-20261225/source-trust-active-audit.json)
+· [Trust KKT](../docs/assets/data/rutsch-source-exact-20261225/source-trust-active-kkt.json)
+· [Scaled AL summary](../docs/assets/data/rutsch-source-exact-20261225/source-scaled-local-summary.json)
+· [Scaled AL audit](../docs/assets/data/rutsch-source-exact-20261225/source-scaled-local-audit.json)
+· [Scaled AL KKT](../docs/assets/data/rutsch-source-exact-20261225/source-scaled-local-kkt.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+SEED=docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json
+$PY benchmarks/rutsch_source_local_descent.py "$SEED" --padding active --correction --trust-region --output /tmp/trust.json
+$PY benchmarks/rutsch_source_scaled_local_al.py "$SEED" --output /tmp/scaled-local.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/trust.json
+$PY benchmarks/check_rutsch_local_kkt.py /tmp/trust.json --output /tmp/trust-kkt.json
+```
