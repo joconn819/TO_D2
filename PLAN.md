@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — cut-elasticity near-cap comparison.** The
+[173×153 fixed-density screen](benchmarks/implicit-elasticity-cut-chebyshev.md)
+completes 45 solves. Tuned SSOR remains faster than Chebyshev 6 and 8.
+The 192×192 state comparison remains above the existing DoF guard.
+
 **December 24 checkpoint — nested error bounds.** The patch reference now
 checks overlap-based lower bounds and coefficient-based two-sided bounds
 on the nested discrete error. The upper bound is 2.01–103.28 times the

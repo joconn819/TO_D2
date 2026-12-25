@@ -23,3 +23,28 @@ python3 tools/topd2.py run docs/assets/data/implicit-elasticity-cut-precondition
   --executable build/repo-serial/topd2 --backend serial \
   --output-dir /tmp/topd2-elasticity-chebyshev-p1
 ```
+
+## 173×153 near-cap confirmation
+
+The three archived 173×153 placements were compared with tuned SSOR and
+Chebyshev degrees 6 and 8, five process runs per setting. The
+[raw results](../docs/assets/data/cut-elasticity-near-cap-20261224/results.json)
+contain solve, setup and process times, iterations and residuals.
+
+| Placement | SSOR iterations / solve ms | Chebyshev 6 | Chebyshev 8 |
+|---|---:|---:|---:|
+| p0 | 57 / 25.48 | 95 / 119.72 | 80 / 133.20 |
+| p1 | 57 / 25.78 | 95 / 117.95 | 80 / 132.40 |
+| p2 | 58 / 26.13 | 95 / 117.56 | 79 / 129.60 |
+
+All 45 fixed-density solves pass the residual and cut-quadrature checks.
+SSOR remains the faster choice on these placements. The larger 192×192
+elasticity comparison is blocked by the [existing DoF guard](cut-elasticity-192-preflight.md).
+No optimization was run.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+build/reference-venv/bin/python benchmarks/cut_elasticity_preconditioner_near_cap.py \
+  --executable BUILD/topd2 --output /tmp/cut173.json
+```

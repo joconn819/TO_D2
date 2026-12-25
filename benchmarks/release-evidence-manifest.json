@@ -128,6 +128,10 @@
       "bytes": 1839,
       "sha256": "13c1cdeb7550febd6901831404f12848edefe95e88d514f5de5267344e896c2b"
     },
+    "benchmarks/implicit-elasticity-cut-chebyshev.md": {
+      "bytes": 3502,
+      "sha256": "4e7e0a53c444949a5d2996e0f2d139750faa7f6cc760128f40174bab009aaa96"
+    },
     "benchmarks/implicit-elasticity-discrete-shape.md": {
       "bytes": 6926,
       "sha256": "725fe2fef03af6d85a1205e995f5cdcdd658365b07ce2e2239c2eff2a2d448b7"
@@ -5571,6 +5575,10 @@
     "docs/assets/data/cut-elasticity-192-preflight-20261224/preflight.json": {
       "bytes": 442,
       "sha256": "8169e31a93bd91f0e609522de0160011ca16c6249af3f1283108de2d0d59594b"
+    },
+    "docs/assets/data/cut-elasticity-near-cap-20261224/results.json": {
+      "bytes": 17613,
+      "sha256": "29af19c710cc17511775022459bc53aaeff66103e7ee9d99eb29a680f6f7d8f1"
     },
     "docs/assets/data/cut-heat-ghost-adjoint-20261224/cuda-ctest.log": {
       "bytes": 240,
@@ -12410,5 +12418,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "02cb036b49e1aa090cca156b90ead94c5706ab80d46f726cf3857ead2b63febe"
+  "spec_sha256": "909898f34cd6689cc1dd94be2c4aec978780e28a8d66cc9880bb63ded16d2ea9"
 }

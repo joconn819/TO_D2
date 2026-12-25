@@ -1578,6 +1578,16 @@
       "reproduce": "See cut-elasticity-192-preflight.md",
       "limits": "12000 displacement DoFs",
       "source_revision": "Preflight script in this revision"
+    },
+    {
+      "run_id": "cut-elasticity-near-cap-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-elasticity-cut-chebyshev.md",
+      "artifacts": "docs/assets/data/cut-elasticity-near-cap-20261224",
+      "classification": "measured-screen",
+      "reproduce": "See implicit-elasticity-cut-chebyshev.md",
+      "limits": "45 fixed-density solves; 12000 DoFs; 4 GiB; one thread",
+      "source_revision": "Script in this revision"
     }
   ]
 }
