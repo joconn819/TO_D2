@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 independent canonical audit.** The
+[normal-output repeat](benchmarks/spectral-volume-search.md#limited-memory-quasi-newton-screen)
+matches the 541-update elasticity stop. Independent sparse Q1 assembly
+confirms the objective to 2.02e−10 relative and projected stationarity
+0.0088643 against the 0.01 gate. The remaining high-cost and solver
+qualification blockers still apply.
+
 **December 25 checkpoint — 8.A.2 source-grid descent.** The
 [bounded constrained descent](benchmarks/rutsch-l-bracket-source-crosswalk.md#source-grid-constrained-descent)
 reduces the restored 200² source-grid volume to 0.28592 with both sampled
@@ -77,7 +84,8 @@ independent stationarity checks for both two-field physics and robust
 projected elasticity on serial and CUDA. Projected heat remains limited at
 120 updates. Two-field objectives are worse than the spectral baseline.
 The canonical 512×256 elasticity run meets the native combined gate at
-update 541 in 2,418 seconds. It lacks an independent final-field audit.
+update 541 in 2,418 seconds. A normal-output repeat now has an independent
+final-field audit, recorded above.
 
 **Remaining qualification blockers, December 25.** Preserve the existing
 run stops and resource caps.

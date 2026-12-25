@@ -111,6 +111,18 @@ and projected KKT gate at update 541, with objective 2.953931, volume 0.4,
 and maximum change 0.000972. It used 2,417.67 seconds and 263,964 KiB
 peak RSS under the 3,600-second stop. The objective is higher than the
 earlier spectral run at 750 updates (2.933916), which did not pass its
-KKT gate. Optimization-only output omits the final design, so independent
-large-field reassembly remains unavailable.
+KKT gate.
 [Scale evidence](../docs/assets/data/quasi-newton-volume-20261225/large-elasticity/scale-manifest.json).
+
+A normal-output repeat reached the same 541-update stop in 2,479 seconds
+at 284,172 KiB peak RSS. Independent sparse Q1 assembly with a geometric
+multigrid-preconditioned CG solve gives objective 2.953930968, relative
+gap 2.02e−10, volume 0.4000000000004, and recomputed free residual
+5.21e−11. The independently fitted projected stationarity is 0.0088643
+against the 0.01 gate. A centered directional derivative check gives
+relative gap 1.33e−4. The checker also verifies the accepted objective
+history and recorded solve residuals. This qualifies the fixed case's
+combined stopping test, with no claim of global optimality.
+
+[Final design and audit evidence](../docs/assets/data/canonical-quasi-audit-20261225/).
+Reproduce with `build/reference-venv/bin/python benchmarks/check_large_spectral_elasticity.py docs/assets/data/canonical-quasi-audit-20261225 --case cases/c3-spectral/c3-quasi-newton-elasticity-2d-default.json --check-derivative --output /tmp/canonical-audit.json`.
