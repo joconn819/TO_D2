@@ -1024,17 +1024,21 @@ namespace topd2
       const std::string &objective_case = {},
       const StressConstraint3D *stress_constraint = nullptr,
       const bool spectral_gradient = false,
-      const bool spectral_quasi_newton = false)
+      const bool spectral_quasi_newton = false,
+      const bool mma_line_search = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if ((spectral_quasi_newton && !spectral_gradient) ||
+      if ((mma_line_search && (optimizer_type != OptimizerType::moving_asymptotes ||
+           spectral_gradient || sensitivity_filter || !domain_regions.empty() ||
+           !load_cases.empty() || objective || stress_constraint)) ||
+          (spectral_quasi_newton && !spectral_gradient) ||
           (spectral_gradient &&
            (optimizer_type != OptimizerType::optimality_criteria || sensitivity_filter ||
             projection.enabled || regularization.type != DensityRegularizationType::none ||
             penalty_continuation_iterations || ramp_parameter_continuation_iterations ||
             !domain_regions.empty() || !load_cases.empty() || objective || stress_constraint)))
-        throw std::invalid_argument("3D spectral search requires fixed two-field unconstrained OC compliance");
+        throw std::invalid_argument("unsupported 3D spectral or MMA line search configuration");
       if (optimizer_type == OptimizerType::gcmma)
         throw std::invalid_argument(
           "GCMMA currently supports 2D elasticity cantilever compliance only");
@@ -1707,7 +1711,7 @@ namespace topd2
               volume_fraction * total_volume, move_limit, minimum_density,
               1.0, current_projection_beta, thresholds.dilated);
           std::optional<decltype(current)> accepted;
-          if (spectral_gradient)
+          if (spectral_gradient || mma_line_search)
             {
               Kokkos::View<double *, MemorySpace> original("elasticity_3d_search_original", n_design);
               Kokkos::View<double *, MemorySpace> proposal("elasticity_3d_search_proposal", n_design);
@@ -1726,11 +1730,19 @@ namespace topd2
                   for (std::size_t i = 0; i < n_design; ++i)
                     {
                       trial(i) = std::clamp(x(i) + step*(p(i)-x(i)), minimum_density, 1.);
-                      slope += original_gradient[i]*(trial(i)-x(i));
                     }
-                  if (slope >= 0.) continue;
                   Kokkos::deep_copy(updated, trial);
-                  Kokkos::deep_copy(design, trial);
+                  if (mma_line_search && projection.enabled)
+                    time_projection_correction(
+                      filter, original, updated, unprojected, physical, cell_volumes,
+                      volume_fraction * total_volume, move_limit, minimum_density,
+                      1.0, current_projection_beta, thresholds.dilated);
+                  const auto corrected = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), updated);
+                  for (std::size_t i = 0; i < n_design; ++i)
+                    slope += original_gradient[i]*(corrected(i)-x(i));
+                  if (slope >= 0.) continue;
+                  Kokkos::deep_copy(design, updated);
                   linear_solve_optimization_iteration = iteration + 1;
                   linear_solve_phase = "oc_line_search_candidate";
                   auto evaluated = evaluate_timed_design();
@@ -1757,6 +1769,9 @@ namespace topd2
             Kokkos::Max<double>(maximum_change));
           ExecutionSpace().fence();
           Kokkos::deep_copy(design, updated);
+          const double previous_penalty = current_penalty;
+          const double previous_ramp = current_ramp_parameter;
+          const double previous_regularization_weight = current_regularization.weight;
           current_penalty = simp_continuation_penalty(
             penalty, penalty_final, penalty_continuation_iterations,
             iteration + 1);
@@ -1764,6 +1779,10 @@ namespace topd2
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
           current_regularization = regularization_at_iteration(regularization, iteration + 1);
+          if (mma_line_search && (current_penalty != previous_penalty ||
+              current_ramp_parameter != previous_ramp ||
+              current_regularization.weight != previous_regularization_weight))
+            accepted.reset();
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
           current = accepted ? std::move(*accepted) : evaluate_timed_design();
@@ -1789,8 +1808,9 @@ namespace topd2
             }
           completed_iterations = iteration + 1;
           bool stationarity_passed = true;
-          if (spectral_gradient && change_tolerance > 0. && maximum_change <= change_tolerance)
+          if ((spectral_gradient || mma_line_search) && change_tolerance > 0. && maximum_change <= change_tolerance)
             {
+              if (mma_line_search) update_volume_gradient();
               const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
               const auto v = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_volume_gradient);
               std::vector<double> xv(n_design), gv = current.design_sensitivities, vv(n_design);
@@ -1808,6 +1828,10 @@ namespace topd2
               stationarity_passed = kkt.stationarity <= change_tolerance &&
                 kkt.complementarity <= change_tolerance &&
                 physical_volume_fraction(current.volume_density) <= volume_fraction+1e-8;
+              if (mma_line_search && iteration + 1 < std::max({
+                    penalty_continuation_iterations, ramp_parameter_continuation_iterations,
+                    projection.continuation_iterations, regularization.continuation_iterations}))
+                stationarity_passed = false;
             }
           if (change_tolerance > 0.0 && maximum_change <= change_tolerance && stationarity_passed)
             {
@@ -2395,7 +2419,8 @@ namespace topd2
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
     const DomainRegions3D &domain_regions,
     const std::vector<double> &initial_design, const DomainGeometry3D &domain,
-    const bool spectral_gradient, const bool spectral_quasi_newton)
+    const bool spectral_gradient, const bool spectral_quasi_newton,
+    const bool mma_line_search)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -2438,7 +2463,7 @@ namespace topd2
                                                   on_the_fly_filter,
                                                   domain_regions,
                                                   initial_design, nullptr, domain, {}, nullptr,
-                                                  spectral_gradient, spectral_quasi_newton);
+                                                  spectral_gradient, spectral_quasi_newton, mma_line_search);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -2476,7 +2501,7 @@ namespace topd2
                                                 on_the_fly_filter,
                                                 domain_regions,
                                                 initial_design, nullptr, domain, {}, nullptr,
-                                                spectral_gradient, spectral_quasi_newton);
+                                                spectral_gradient, spectral_quasi_newton, mma_line_search);
   }
 
   ElasticityComplianceResult

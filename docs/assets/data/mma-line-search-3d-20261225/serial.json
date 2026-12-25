@@ -1,0 +1,22 @@
+{
+  "baseline": {
+    "iterations": 56,
+    "stop_reason": "change_tolerance",
+    "final_objective": 0.27237145215983805,
+    "final_change": 0.006409583286860032,
+    "max_volume_error": 1.9872992140790302e-14,
+    "max_linear_residual": 9.931528016011531e-09,
+    "max_fixed_parameter_increase": -6.929250621068306e-07,
+    "state_solves": 57
+  },
+  "search": {
+    "iterations": 60,
+    "stop_reason": "iteration_limit",
+    "final_objective": 0.27236718730859727,
+    "final_change": 0.03775072030691584,
+    "max_volume_error": 1.9872992140790302e-14,
+    "max_linear_residual": 9.973860630225931e-09,
+    "max_fixed_parameter_increase": -6.040544203722575e-08,
+    "state_solves": 79
+  }
+}

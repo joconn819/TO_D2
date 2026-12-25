@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.C.3 MMA line search.** The
+[bounded 3D pilot](benchmarks/mma-line-search-3d.md) passes volume and
+linear residual checks and decreases the fixed-parameter objective.
+Both backends reach 60 updates without meeting the combined gate.
+The high-cost run remains stopped.
+
 **December 25 checkpoint — 8.A.2 frozen padding transfer.** The
 40² feasible field fails both constraints after transfer to 80² and 160²
 under active and zero-exterior filtering. The [transfer study](benchmarks/rutsch-l-bracket-source-crosswalk.md#frozen-design-padding-transfer)

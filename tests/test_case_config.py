@@ -87,6 +87,18 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(CaseConfigError, "OC line search"):
                     load_case(self.write_case(case))
 
+    def test_3d_mma_line_search_contract(self):
+        path = ROOT / "cases/c3-mma-line-search-3d-pilot.json"
+        case = json.loads(path.read_text())
+        self.assertTrue(load_case(path)["optimization"]["mma_line_search"])
+        for field, value in (("mma_line_search", "true"),
+                             ("spectral_gradient", True),
+                             ("design_filter", "one_field_sensitivity")):
+            changed = json.loads(json.dumps(case))
+            changed["optimization"][field] = value
+            with self.subTest(field=field), self.assertRaises(CaseConfigError):
+                load_case(self.write_case(changed))
+
     def test_spectral_gradient_contract(self):
         for physics, size in (("elasticity", "80x40"), ("heat", "80x80")):
             path = ROOT / f"cases/{physics}-two-field-simp-spectral-search-{size}.json"
