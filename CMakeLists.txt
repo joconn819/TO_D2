@@ -1350,6 +1350,8 @@ if(BUILD_TESTING)
   add_test(NAME checkpoint_realization
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tests/check_checkpoint_realization.py" "$<TARGET_FILE:topd2>")
+  add_test(NAME source_bracket_design_checkpoint
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_rutsch_source_checkpoint.py")
   set_tests_properties(checkpoint_realization PROPERTIES
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")

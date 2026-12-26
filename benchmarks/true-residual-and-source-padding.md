@@ -30,12 +30,15 @@ remains unqualified.
 
 [Field](../docs/assets/data/true-residual-20261225/source-load-pad.json)
 · [Independent state audit](../docs/assets/data/true-residual-20261225/source-load-pad-audit.json)
+· [Refined KKT audit](../docs/assets/data/true-residual-20261225/source-load-pad-refined-kkt.json)
 
 To reproduce the state audit, use the reference Python environment and run
 
 ```sh
 build/reference-venv/bin/python benchmarks/check_rutsch_volume_pilot.py \
   docs/assets/data/true-residual-20261225/source-load-pad.json
+build/reference-venv/bin/python benchmarks/check_rutsch_local_kkt.py \
+  docs/assets/data/true-residual-20261225/source-load-pad.json --output /tmp/kkt.json
 ```
 
 ## Barrier experiment

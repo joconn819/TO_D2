@@ -72,7 +72,7 @@ def solve_dual(gradient, jac, target, lo, hi):
 
 def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         stress_limit=70., displacement_limit=.003, trust_region=False,
-        max_evaluations=None, load_pad_exclusion=False):
+        max_evaluations=None, load_pad_exclusion=False, checkpoint_file=None):
     if max_evaluations is not None and max_evaluations < 16:
         raise ValueError("max_evaluations must be at least 16")
     data = json.loads(seed.read_text())
@@ -95,6 +95,23 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
     history = []
     attempts = []
     reason = "no_feasible_descent"
+
+    def record(stop_reason):
+        return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                    stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
+                    stress_limit=stress_limit, displacement_limit=displacement_limit,
+                    restoration_fraction=restoration_fraction,
+                    method=("local_trust_region_quadratic_descent" if trust_region else
+                            "local_linearized_feasible_descent"), second_order_correction=correction,
+                    constrained_families=(["stress"] if stress_only else ["stress", "displacement"]),
+                    evaluation_cap=max_evaluations, evaluations=evaluations, stop_reason=stop_reason,
+                    seed=str(seed), history=history, attempts=attempts, design=x.tolist(), **metrics)
+
+    def save_checkpoint():
+        if checkpoint_file is not None:
+            temporary = checkpoint_file.with_name(checkpoint_file.name + ".tmp")
+            temporary.write_text(json.dumps(record("checkpoint"), allow_nan=False) + "\n")
+            temporary.replace(checkpoint_file)
 
     def exhausted():
         return max_evaluations is not None and evaluations >= max_evaluations
@@ -128,6 +145,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                 low = alpha
         restoration_fraction = high
     history.append(dict(beta=5., evaluation=evaluations, **metrics))
+    save_checkpoint()
     trust, inverse_curvature = .1, 1.
     iteration = 0
     while True:
@@ -184,6 +202,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                 if np.max(trial_g) <= 0. and actual_slope < 0. and trial_metrics["volume"] <= metrics["volume"]+1e-4*actual_slope*objective_scale:
                     x, g, metrics = trial, trial_g, trial_metrics
                     history.append(dict(beta=5., evaluation=evaluations, step=step, **metrics))
+                    save_checkpoint()
                     if trust_region:
                         trust = min(.2, 1.25*move) if power == 0 else max(.0001, move*.8)
                         inverse_curvature = (min(1000., inverse_curvature*1.5) if power == 0
@@ -198,16 +217,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
             reason = "evaluation_limit" if exhausted() else "no_feasible_descent"
             break
         iteration += 1
-    return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
-                stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
-                stress_limit=stress_limit, displacement_limit=displacement_limit,
-                restoration_fraction=restoration_fraction,
-                method=("local_trust_region_quadratic_descent" if trust_region else
-                        "local_linearized_feasible_descent"), second_order_correction=correction,
-                constrained_families=(
-                    ["stress"] if stress_only else ["stress", "displacement"]),
-                evaluation_cap=max_evaluations, evaluations=evaluations, stop_reason=reason,
-                seed=str(seed), history=history, attempts=attempts, design=x.tolist(), **metrics)
+    return record(reason)
 
 
 if __name__ == "__main__":
@@ -220,6 +230,8 @@ if __name__ == "__main__":
                         help="Exclude the 0.2 by 0.2 load neighborhood from stress limits")
     parser.add_argument("--max-evaluations", type=int, default=None,
                         help="Optional evaluation cap; default runs until descent stops")
+    parser.add_argument("--checkpoint-file", type=Path,
+                        help="Save each accepted design for a later run using it as the seed")
     parser.add_argument("--padding", choices=("active", "zero_exterior", "boundary_solid"), default="zero_exterior")
     parser.add_argument("--stress-limit", type=float, default=70.)
     parser.add_argument("--displacement-limit", type=float, default=.003)
@@ -228,4 +240,5 @@ if __name__ == "__main__":
     args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding,
                                            args.stress_limit, args.displacement_limit,
                                            args.trust_region, args.max_evaluations,
-                                           args.load_pad_exclusion), indent=2, allow_nan=False)+"\n")
+                                           args.load_pad_exclusion, args.checkpoint_file), indent=2,
+                                     allow_nan=False)+"\n")

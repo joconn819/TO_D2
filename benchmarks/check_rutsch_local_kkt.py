@@ -6,11 +6,10 @@ from pathlib import Path
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.sparse import coo_matrix
-from scipy.sparse.linalg import splu
 
 from l_bracket_stress_reference import von_mises
 from rutsch_volume_al_pilot import Pilot
+from rutsch_refined_state import factor_state, refine
 
 
 def run(path, active_tolerance=1e-3):
@@ -20,6 +19,12 @@ def run(path, active_tolerance=1e-3):
         raise ValueError("requires an exact-stiffness 200-grid beta-5 field")
     pilot = Pilot(200, 0., data["padding"], data.get("stress_limit", 70.),
                   data.get("displacement_limit", .003))
+    source_inverse = data.get("projection") == "source_inverse"
+    lower = 1e-9
+    if source_inverse:
+        from rutsch_source_projection_sdm import SourceProjectionPilot, design_minimum
+        pilot = SourceProjectionPilot(200)
+        lower = design_minimum(5.)
     exclusion = data.get("stress_exclusion", "edge_band")
     if exclusion == "load_square_0.2":
         centers = (pilot.model.origins+.5)/200
@@ -28,26 +33,17 @@ def run(path, active_tolerance=1e-3):
         pilot.nstress = int(pilot.stress_cells.sum())
     elif exclusion != "edge_band":
         raise ValueError("unsupported stress exclusion")
-    source_inverse = data.get("projection") == "source_inverse"
-    lower = 1e-9
-    if source_inverse:
-        from rutsch_source_projection_sdm import SourceProjectionPilot, design_minimum
-        pilot = SourceProjectionPilot(200)
-        lower = design_minimum(5.)
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid design")
     m = pilot.model
     t = np.tanh(5*(pilot.filter @ x+pilot.filter_offset-.5))
-    factor = 1. if source_inverse else 1.-1e-9
-    rho = (1.-factor)+factor*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
-    dr = factor*5*(1-t*t)/(2*np.tanh(2.5))
-    stiffness = pilot.young*rho**3
-    matrix = coo_matrix(((stiffness[:, None, None]*pilot.unit).ravel(),
-                         (m.rows, m.cols)), shape=(m.size,)*2).tocsc()
-    factor = splu(matrix[m.free][:, m.free])
-    u = np.zeros(m.size)
-    u[m.free] = factor.solve(m.force[m.free])
+    factor_min = 1. if source_inverse else 1.-1e-9
+    rho = (1.-factor_min)+factor_min*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
+    dr = factor_min*5*(1-t*t)/(2*np.tanh(2.5))
+    matrix, factor = factor_state(pilot, rho)
+    u = np.zeros(m.size, dtype=np.longdouble)
+    u[m.free] = refine(matrix, factor, m.force[m.free])
     stress = np.einsum("ab,bi,ci->ca", pilot.constitutive, pilot.center, u[m.dofs])
     vm, dvm = von_mises(stress)
     den = .2+.8*rho
@@ -67,9 +63,9 @@ def run(path, active_tolerance=1e-3):
         np.add.at(rhs[:, j], m.dofs[cell], local)
     for j, node in enumerate(di, len(si)):
         rhs[node, j] = -1./pilot.displacement_limit
-    adj = np.zeros_like(rhs)
+    adj = np.zeros(rhs.shape, dtype=np.longdouble)
     if count:
-        adj[m.free] = factor.solve(rhs[m.free], trans="T")
+        adj[m.free] = refine(matrix, factor, rhs[m.free], transpose=True)
     physical = np.empty((pilot.ns, count))
     for j in range(count):
         contraction = np.einsum("ci,ij,cj->c", adj[m.dofs, j], pilot.unit, u[m.dofs])
@@ -77,7 +73,7 @@ def run(path, active_tolerance=1e-3):
         if j < len(si):
             cell = si[j]
             physical[cell, j] += .2/den[cell]**2*vm[cell]/pilot.stress_limit
-    jac = np.asarray(pilot.filter.T @ (dr[:, None]*physical))
+    jac = np.asarray(pilot.filter.T @ (dr[:, None]*physical), dtype=float)
     objective = np.asarray(pilot.filter.T @ (dr/pilot.ns))
     scale = max(float(np.max(abs(objective))), 1e-30)
     objective /= scale
@@ -104,11 +100,20 @@ def run(path, active_tolerance=1e-3):
     r = residual(z)
     # Verify selected local derivatives against independent centered differences.
     direction = np.sin(.4*np.arange(pilot.ns)) * ((x > 1e-4) & (x < 1.-1e-4))
-    penalties = np.ones(pilot.nstress+pilot.nd)
-    multipliers = np.zeros_like(penalties)
+    def refined_constraints(y):
+        filtered = pilot.filter @ y + pilot.filter_offset
+        t = np.tanh(5*(filtered-.5))
+        r = (1.-factor_min)+(factor_min)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
+        mat, lu = factor_state(pilot, r)
+        state = np.zeros(m.size, dtype=np.longdouble)
+        state[m.free] = refine(mat, lu, m.force[m.free])
+        stress = np.einsum("ab,bi,ci->ca", pilot.constitutive, pilot.center, state[m.dofs])
+        vm, _ = von_mises(stress)
+        return np.r_[(r/(.2+.8*r)*vm/pilot.stress_limit-1.)[pilot.stress_cells],
+                     -state[pilot.nodes]/pilot.displacement_limit-1.]
     h = 1e-5
-    gp = pilot.evaluate(x+h*direction, 5., multipliers, penalties, False)[1]
-    gm = pilot.evaluate(x-h*direction, 5., multipliers, penalties, False)[1]
+    gp = refined_constraints(x+h*direction)
+    gm = refined_constraints(x-h*direction)
     selected = np.r_[np.searchsorted(stress_ids, si),
                      pilot.nstress+np.searchsorted(pilot.nodes, di)].astype(int)
     fd = (gp[selected]-gm[selected])/(2*h)
@@ -120,8 +125,8 @@ def run(path, active_tolerance=1e-3):
         # removes the leading centered-difference truncation error.
         direction = np.sin(.4*np.arange(pilot.ns))*((x > .3) & (x < .9))
         def centered(step):
-            plus = pilot.evaluate(x+step*direction, 5., multipliers, penalties, False)[1]
-            minus = pilot.evaluate(x-step*direction, 5., multipliers, penalties, False)[1]
+            plus = refined_constraints(x+step*direction)
+            minus = refined_constraints(x-step*direction)
             return (plus[selected]-minus[selected])/(2*step)
         fd = (4*centered(.025)-centered(.05))/3
         error = float(np.max(abs(fd-jac.T @ direction)/np.maximum(1., abs(fd))))
@@ -137,8 +142,8 @@ def run(path, active_tolerance=1e-3):
                 projected_stationarity=float(np.max(abs(r[:pilot.ns]))),
                 complementarity=float(np.max(abs(r[pilot.ns:]))) if count else 0.,
                 maximum_violation=violation, directional_relative_error=error,
-                difference_method=difference_method,
-                fitted_multipliers=lam.tolist())
+                difference_method=difference_method, state_precision="extended_residual_refinement",
+                fitted_multipliers=lam.astype(float).tolist())
 
 
 if __name__ == "__main__":
