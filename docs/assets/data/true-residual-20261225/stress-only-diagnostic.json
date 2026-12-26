@@ -1,0 +1,10 @@
+{
+  "status": "interrupted_after_independent_audit_failure",
+  "snapshot_volume": 0.2552814274250089,
+  "reported_stress_utilization": 0.9999999926764064,
+  "reported_displacement_utilization": 12301.64900601904,
+  "independently_reassembled_displacement_utilization": 1.1313059846566398,
+  "independently_reassembled_stress_utilization": 0.9999999926787995,
+  "relative_state_residual": 2.0716671539856827e-11,
+  "accepted_as_qualified": false
+}

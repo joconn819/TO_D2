@@ -14,6 +14,15 @@ history, solve trace, density and summary with the uninterrupted run.
 The original unprojected realization regression remains separate. Serialized
 Serial and CUDA builds and all 368 Serial and 606 CUDA tests pass.
 
+The matched 512 × 256 workload completed 20 updates and 23 solves.
+The maximum solve count was 32,193 and the maximum true residual was
+4.9843208e−9 against the requested 5e−9. Final compliance was
+3.0202030 at volume 0.4. The optimization stopped at the comparison's
+20-update limit.
+
+[CG solve trace](../docs/assets/data/true-residual-20261225/cg-linear-solves.csv)
+· [Optimization summary](../docs/assets/data/true-residual-20261225/cg-optimization.json)
+
 ## Source-bracket hypothesis
 
 The source figure shows 0.2 m dimensions near the loaded corner. We tested
@@ -46,8 +55,15 @@ build/reference-venv/bin/python benchmarks/check_rutsch_local_kkt.py \
 The experimental log-barrier continuation uses individual stress and
 displacement inequalities and checks candidate fields against zero-floor
 stiffness. Its small-grid directional derivative check gives 1.42e−11.
-The source-grid continuation and matched strict-CG workload are still running
-at this checkpoint.
+The source-grid continuation is still running at this checkpoint.
+
+A stress-only descent control produced a snapshot whose displacement
+utilization was 12,301.65 in the optimizer and 1.13 in independent
+reassembly. The control was interrupted after this discrepancy. Its apparent
+volume improvement is unqualified and the displacement constraint was
+deliberately absent from this control.
+
+[Stress-only diagnostic](../docs/assets/data/true-residual-20261225/stress-only-diagnostic.json)
 
 ```sh
 build/reference-venv/bin/python benchmarks/rutsch_source_barrier.py --check-gradient
