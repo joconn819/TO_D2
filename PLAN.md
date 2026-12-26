@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 26 checkpoint — 2.C.3 evidence reconciliation.** The
+[current audit](benchmarks/c3-current-qualification.md) verifies the 2D
+default cases, transferred 3D spectral case and strict plain-CG comparison.
+The distinct 2D stress-stack convergence gates remain open.
+
 **December 26 checkpoint — separate bracket compression and transverse loads.**
 The [2D and 3D cases](benchmarks/bracket-compression-transverse.md) now
 apply compression and transverse resultants in independent solves, with

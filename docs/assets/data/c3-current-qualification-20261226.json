@@ -1,0 +1,41 @@
+{
+  "checks": {
+    "elasticity_2d": {
+      "evidence": "canonical-quasi-audit-20261225/independent-audit.json",
+      "passed": true,
+      "stationarity": 0.00886430503332283,
+      "updates": 541
+    },
+    "elasticity_3d_spectral": {
+      "evidence": "unbudgeted-qualification-20261225/spectral-audit.json",
+      "initialization": "transferred design",
+      "passed": true,
+      "stationarity": 0.00990407689818884,
+      "updates": 39
+    },
+    "heat_2d": {
+      "evidence": "canonical-heat-audit-20261225/independent-audit.json",
+      "passed": true,
+      "stationarity": 0.002597469391093618,
+      "updates": 77
+    },
+    "plain_cg_2d_matched": {
+      "evidence": "true-residual-20261225/cg-linear-solves.csv",
+      "maximum_iterations": 32193,
+      "maximum_true_residual": 4.984320800596056e-09,
+      "passed": true,
+      "scope": "20-update comparison"
+    }
+  },
+  "open_stress_cases": {
+    "c3-convergence-extended-elasticity-2d-stress-fresh": {
+      "last_change": 0.09999999999999998,
+      "stop_reason": "iteration_limit"
+    },
+    "c3-convergence-extended-heat-2d-stress-fresh": {
+      "last_change": 0.10000000000000003,
+      "stop_reason": "iteration_limit"
+    }
+  },
+  "qualification_complete": false
+}
