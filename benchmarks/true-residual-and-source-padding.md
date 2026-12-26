@@ -163,3 +163,7 @@ D=docs/assets/data/true-residual-20261225
 $PY benchmarks/rutsch_source_barrier.py "$D/source-search-seed.json" --load-pad-exclusion --refined --design-minimum .001 --output /tmp/bounded.json
 $PY benchmarks/rutsch_source_barrier.py /tmp/bounded.json --load-pad-exclusion --refined --design-minimum .0001 --output /tmp/finer.json
 ```
+
+[0.0001-bound field](../docs/assets/data/true-residual-20261225/source-bounded-finer.json)
+· [State audit](../docs/assets/data/true-residual-20261225/source-finer-audit.json)
+· [KKT audit](../docs/assets/data/true-residual-20261225/source-finer-kkt.json)
