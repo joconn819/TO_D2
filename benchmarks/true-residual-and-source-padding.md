@@ -69,7 +69,10 @@ still open. A subsequent refined continuation improves the feasible volume to
 0.25423379. Stress and displacement utilizations are 0.88133308 and
 0.99995182. Independent reassembly agrees to 8.88e−16. The KKT audit gives
 stationarity 0.52104 and complementarity 0.18545. Its last penalty stage
-ended abnormally without a step. Refined local descent is being checked.
+ended abnormally without a step. A guarded local descent improves feasible volume to 0.25390478 and
+projected stationarity to 0.42277. Independent reassembly agrees to
+4.08e−14. It stopped without a feasible accepted step. A subsequent
+line search extends backtracking to objective precision and is running.
 
 [Unpenalized diagnostic](../docs/assets/data/true-residual-20261225/unpenalized-barrier-diagnostic.json)
 
@@ -121,3 +124,23 @@ The local descent method can use refined state and adjoint residuals with
 `--refined`. It checks all inequalities on trial designs and uses up to
 64 selected derivatives in each refined subproblem. The small-grid
 Jacobian and barrier gradient checks pass.
+
+## Guarded local descent
+
+An initial refined descent produced a field that failed independent
+reassembly despite a small state residual. The guarded method independently
+reassembles each prospective accepted field and rejects mismatches. Its
+15 accepted updates pass the state audit. Stationarity and complementarity
+remain 0.42277 and 0.13297.
+
+[Guarded field](../docs/assets/data/true-residual-20261225/source-guarded.json)
+· [State audit](../docs/assets/data/true-residual-20261225/source-guarded-audit.json)
+· [KKT audit](../docs/assets/data/true-residual-20261225/source-guarded-kkt.json)
+
+```sh
+PY=build/reference-venv/bin/python
+D=docs/assets/data/true-residual-20261225
+$PY benchmarks/rutsch_source_local_descent.py "$D/source-refined.json" --padding active --correction --trust-region --load-pad-exclusion --refined --checkpoint-file /tmp/guarded-checkpoint.json --output /tmp/guarded.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/guarded.json
+$PY benchmarks/check_rutsch_local_kkt.py /tmp/guarded.json --output /tmp/guarded-kkt.json
+```

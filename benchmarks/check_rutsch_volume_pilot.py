@@ -15,7 +15,10 @@ from rutsch_refined_state import refine
 
 
 def check(path):
-    result = json.loads(path.read_text())
+    return check_data(json.loads(path.read_text()))
+
+
+def check_data(result):
     n = result["grid"][0] if isinstance(result["grid"], list) else result["grid"]
     if n not in (20, 40, 80, 160, 200):
         raise ValueError("audit limited to pilot grids")

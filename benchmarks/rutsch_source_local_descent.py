@@ -10,6 +10,7 @@ from scipy.optimize import brentq, minimize
 from rutsch_local_linearization import linearize
 from rutsch_volume_al_pilot import Pilot
 from rutsch_refined_state import RefinedPilot
+from check_rutsch_volume_pilot import check_data
 
 
 def polish_dual(gradient, jac, target, lo, hi, initial):
@@ -115,6 +116,12 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
             temporary.write_text(json.dumps(record("checkpoint"), allow_nan=False) + "\n")
             temporary.replace(checkpoint_file)
 
+    def verify_reassembly(design, measures):
+        check_data(dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                        stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
+                        stress_limit=stress_limit, displacement_limit=displacement_limit,
+                        history=[dict(beta=5.)], design=design, **measures))
+
     def exhausted():
         return max_evaluations is not None and evaluations >= max_evaluations
 
@@ -147,6 +154,8 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                 low = alpha
         restoration_fraction = high
     history.append(dict(beta=5., evaluation=evaluations, **metrics))
+    if refined:
+        verify_reassembly(x, metrics)
     save_checkpoint()
     trust, inverse_curvature = .1, 1.
     iteration = 0
@@ -179,11 +188,17 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
             if slope >= -1e-12:
                 attempts.append(dict(iteration=iteration, move=move, slope=slope, reason="no_descent"))
                 continue
-            for power in range(8):
+            # Backtrack to the resolution of the objective. A fixed eight
+            # trials can miss feasible steps near active constraints.
+            for power in range(np.finfo(float).nmant + 1):
                 if exhausted():
                     break
                 step = .5**power
+                if -step*slope*objective_scale <= np.finfo(float).eps*abs(metrics["volume"]):
+                    break
                 trial = x+step*direction
+                if np.array_equal(trial, x):
+                    break
                 trial_g, trial_metrics = evaluate(trial)
                 if correction:
                     for _ in range(2):
@@ -201,7 +216,16 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                         trial = np.clip(trial+np.clip(-lam @ cj, clo, chi), 1e-9, 1.)
                         trial_g, trial_metrics = evaluate(trial)
                 actual_slope = float(obj @ (trial-x))
-                if np.max(trial_g) <= 0. and actual_slope < 0. and trial_metrics["volume"] <= metrics["volume"]+1e-4*actual_slope*objective_scale:
+                if (np.max(trial_g) <= 0. and actual_slope < 0. and
+                        trial_metrics["volume"] < metrics["volume"] and
+                        trial_metrics["volume"] <= metrics["volume"]+1e-4*actual_slope*objective_scale):
+                    if refined:
+                        try:
+                            verify_reassembly(trial, trial_metrics)
+                        except (ValueError, RuntimeError) as error:
+                            attempts.append(dict(iteration=iteration, move=move, step=step,
+                                                 reason="independent_reassembly_failed", detail=str(error)))
+                            continue
                     x, g, metrics = trial, trial_g, trial_metrics
                     history.append(dict(beta=5., evaluation=evaluations, step=step, **metrics))
                     save_checkpoint()

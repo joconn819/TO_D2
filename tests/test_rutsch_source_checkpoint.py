@@ -63,6 +63,16 @@ def main():
             assert saved["design"] == result["design"] and saved["volume"] < .85
             resumed = descent.run(checkpoint, padding="active", max_evaluations=16)
             assert resumed["volume"] < saved["volume"]
+        def reject_changed_design(record):
+            if record["design"][0] < .8:
+                raise ValueError("independent mismatch")
+
+        with patch.object(descent, "RefinedPilot", SmallPilot), \
+             patch.object(descent, "linearize", linearize), \
+             patch.object(descent, "check_data", reject_changed_design):
+            guarded = descent.run(seed, padding="active", refined=True, max_evaluations=16)
+            assert guarded["design"] == [.8, .9]
+            assert any(a["reason"] == "independent_reassembly_failed" for a in guarded["attempts"])
         def evaluate(pilot, x, beta, multipliers, penalties, gradient=True, details=False):
             metrics = pilot_metrics = dict(volume=float(x.mean()), stress_utilization=0.,
                                            displacement_utilization=0., maximum_violation=0.)
