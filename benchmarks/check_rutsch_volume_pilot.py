@@ -72,6 +72,11 @@ def check(path):
         t = np.clip(np.sum((center-a)*edge, axis=1)/np.dot(edge, edge), 0., 1.)
         distances.append(np.sqrt(np.sum((center-a-t[:, None]*edge)**2, axis=1)))
     selected = np.min(distances, axis=0) >= .015
+    exclusion = result.get("stress_exclusion", "edge_band")
+    if exclusion == "load_square_0.2":
+        selected &= ~((center[:, 0] >= .8) & (center[:, 1] >= .2) & (center[:, 1] <= .4))
+    elif exclusion != "edge_band":
+        raise ValueError("unsupported stress exclusion")
     base = np.einsum("ab,bi,ci->ca", 1e5*d, b.mean(axis=0), u[model.dofs])
     vm, _ = von_mises(base)
     stress = (rho/(.2+.8*rho)*vm)[selected].max()/result.get("stress_limit", 70.)
@@ -79,7 +84,7 @@ def check(path):
     displacement = (-u[nodes]).max()/result.get("displacement_limit", .003)
     metrics = dict(volume=float(rho.mean()), stress_utilization=float(stress),
                    displacement_utilization=float(displacement))
-    gap = max(abs(v-result["history"][-1][k])/max(1., abs(v)) for k, v in metrics.items())
+    gap = max(abs(v-result[k])/max(1., abs(v)) for k, v in metrics.items())
     residual = np.linalg.norm((matrix @ u-model.force)[model.free])/np.linalg.norm(model.force[model.free])
     if gap > 1e-7 or residual > 1e-8:
         raise ValueError(f"reassembly mismatch {gap}, residual {residual}")

@@ -23,6 +23,37 @@ namespace
 
 int main()
 {
+  // A poorly scaled SPD system exercises the explicit residual check in
+  // both solver adapters, including the shared iteration limit.
+  {
+    constexpr unsigned int n = 64;
+    dealii::DynamicSparsityPattern diagonal_pattern(n, n);
+    for (unsigned int i = 0; i < n; ++i) diagonal_pattern.add(i, i);
+    dealii::SparsityPattern pattern;
+    pattern.copy_from(diagonal_pattern);
+    dealii::SparseMatrix<double> diagonal(pattern);
+    dealii::Vector<double> rhs(n), assembled(n), matrix_free(n);
+    for (unsigned int i = 0; i < n; ++i)
+      {
+        diagonal.set(i, i, std::pow(10., i / 16.));
+        rhs[i] = 1. + std::sin(double(i));
+      }
+    topd2::LinearSolverOptions options{1e-11, 4000};
+    const auto a = topd2::solve_linear_system(
+      diagonal, rhs, assembled, topd2::LinearSolverType::cg, options);
+    topd2::IdentityPreconditioner<dealii::Vector<double>> identity;
+    topd2::MatrixFreeCGSolver<decltype(diagonal), dealii::Vector<double>,
+                             decltype(identity)> solver(diagonal, identity, options);
+    const auto b = solver.solve(rhs, matrix_free);
+    if (!(a.relative_residual <= options.relative_tolerance &&
+          b.relative_residual <= options.relative_tolerance &&
+          a.iterations <= options.maximum_iterations &&
+          b.iterations <= options.maximum_iterations))
+      {
+        std::cerr << "CG explicit residual qualification failed\n";
+        return EXIT_FAILURE;
+      }
+  }
   dealii::DynamicSparsityPattern dynamic_pattern(2, 2);
   dynamic_pattern.add(0, 0);
   dynamic_pattern.add(0, 1);

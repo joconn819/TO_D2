@@ -1942,13 +1942,12 @@ namespace topd2
       if (checkpoint_enabled &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
            material_interpolation != MaterialInterpolation::ramp ||
-           projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
            load_cases.size() != 1 || checkpoint.identity.empty() ||
            checkpoint.every_updates == 0 ||
            (checkpoint.resume_file.empty() && checkpoint.checkpoint_file.empty())))
         throw std::invalid_argument(
-          "checkpoints currently require 2D single-load MMA/RAMP without projection or regularization");
+          "checkpoints require 2D single-load MMA/RAMP without regularization");
       if (optimizer_type ==
             OptimizerType::gcmma &&
           (projection.enabled ||
@@ -2277,6 +2276,10 @@ namespace topd2
         throw std::invalid_argument(
           "smooth projection requires density filtering, not sensitivity filtering");
       double current_projection_beta = projection.beta;
+      if (restart_state && projection.enabled)
+        current_projection_beta = projection_continuation_beta(
+          projection.beta, projection.beta_final, projection.continuation_iterations,
+          restart_state->completed_updates);
       const auto thresholds = projection_thresholds(projection);
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)

@@ -1687,14 +1687,13 @@ def main():
             resolved_case["dimension"] == 2 and
             resolved_case["optimizer"] == "MMA" and
             opt["material_interpolation"] == "RAMP" and
-            opt["projection_beta_continuation_iterations"] == 0 and
             opt["regularization_type"] == "none" and
             len(resolved_case["load"]["cases"]) <= 1
         )
         if not supported:
             parser.error(
                 "checkpoints currently support 2D single-load elasticity "
-                "cantilever MMA/RAMP cases without projection or regularization"
+                "cantilever MMA/RAMP cases without regularization"
             )
         if args.checkpoint_every < 1:
             parser.error("--checkpoint-every must be a positive integer")

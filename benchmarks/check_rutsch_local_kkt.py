@@ -20,6 +20,14 @@ def run(path, active_tolerance=1e-3):
         raise ValueError("requires an exact-stiffness 200-grid beta-5 field")
     pilot = Pilot(200, 0., data["padding"], data.get("stress_limit", 70.),
                   data.get("displacement_limit", .003))
+    exclusion = data.get("stress_exclusion", "edge_band")
+    if exclusion == "load_square_0.2":
+        centers = (pilot.model.origins+.5)/200
+        pilot.stress_cells &= ~((centers[:, 0] >= .8) & (centers[:, 1] >= .2) &
+                               (centers[:, 1] <= .4))
+        pilot.nstress = int(pilot.stress_cells.sum())
+    elif exclusion != "edge_band":
+        raise ValueError("unsupported stress exclusion")
     source_inverse = data.get("projection") == "source_inverse"
     lower = 1e-9
     if source_inverse:

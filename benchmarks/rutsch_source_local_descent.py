@@ -15,10 +15,17 @@ def polish_dual(gradient, jac, target, lo, hi, initial):
     """Coordinate minimization of the bounded quadratic subproblem dual."""
     lam = np.maximum(0., initial.copy())
     lag = gradient+lam @ jac
-    for _ in range(12):
+    previous_error = float("inf")
+    stalled = 0
+    for _ in range(200):
         residual = jac @ np.clip(-lag, lo, hi)-target
         error = np.where(lam > 1e-12, abs(residual), np.maximum(residual, 0.))
         if np.max(error) <= 1e-8:
+            break
+        current_error = float(np.max(error))
+        stalled = stalled+1 if current_error >= previous_error*(1.-1e-8) else 0
+        previous_error = current_error
+        if stalled >= 10:
             break
         # Correct the most violated dual coordinates first.
         for i in np.argsort(error)[::-1]:
@@ -65,13 +72,20 @@ def solve_dual(gradient, jac, target, lo, hi):
 
 def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         stress_limit=70., displacement_limit=.003, trust_region=False,
-        max_evaluations=None):
+        max_evaluations=None, load_pad_exclusion=False):
     if max_evaluations is not None and max_evaluations < 16:
         raise ValueError("max_evaluations must be at least 16")
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("requires an exact-stiffness source seed")
     pilot = Pilot(200, 0., padding, stress_limit, displacement_limit)
+    load_pad_exclusion = load_pad_exclusion or data.get("stress_exclusion") == "load_square_0.2"
+    if load_pad_exclusion:
+        centers = (pilot.model.origins+.5)/200
+        in_pad = ((centers[:, 0] >= .8) & (centers[:, 1] >= .2) &
+                  (centers[:, 1] <= .4))
+        pilot.stress_cells &= ~in_pad
+        pilot.nstress = int(pilot.stress_cells.sum())
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid seed")
@@ -185,6 +199,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
             break
         iteration += 1
     return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
                 stress_limit=stress_limit, displacement_limit=displacement_limit,
                 restoration_fraction=restoration_fraction,
                 method=("local_trust_region_quadratic_descent" if trust_region else
@@ -201,6 +216,8 @@ if __name__ == "__main__":
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--correction", action="store_true")
     parser.add_argument("--trust-region", action="store_true")
+    parser.add_argument("--load-pad-exclusion", action="store_true",
+                        help="Exclude the 0.2 by 0.2 load neighborhood from stress limits")
     parser.add_argument("--max-evaluations", type=int, default=None,
                         help="Optional evaluation cap; default runs until descent stops")
     parser.add_argument("--padding", choices=("active", "zero_exterior", "boundary_solid"), default="zero_exterior")
@@ -210,4 +227,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding,
                                            args.stress_limit, args.displacement_limit,
-                                           args.trust_region, args.max_evaluations), indent=2, allow_nan=False)+"\n")
+                                           args.trust_region, args.max_evaluations,
+                                           args.load_pad_exclusion), indent=2, allow_nan=False)+"\n")

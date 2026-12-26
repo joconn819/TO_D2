@@ -179,6 +179,52 @@ namespace topd2
     }
   };
 
+  // CG's recursively updated residual can drift from b-Ax on long solves.
+  // Restart from the current solution when the explicitly computed residual
+  // misses the requested tolerance. Count all iterations against one limit.
+  template <typename Operator, typename VectorType, typename Preconditioner>
+  unsigned int solve_cg_with_true_residual(
+    const Operator &op, const VectorType &rhs, VectorType &solution,
+    const Preconditioner &preconditioner, const LinearSolverOptions &options)
+  {
+    const double rhs_norm = std::max(rhs.l2_norm(), 1e-30);
+    const double tolerance = options.relative_tolerance * rhs_norm;
+    unsigned int iterations = 0;
+    bool restarted = false;
+    while (iterations < options.maximum_iterations)
+      {
+        dealii::SolverControl control(options.maximum_iterations - iterations,
+                                      restarted ? .5 * tolerance : tolerance);
+        dealii::SolverCG<VectorType> cg(control);
+        try
+          {
+            cg.solve(op, solution, rhs, preconditioner);
+          }
+        catch (const dealii::SolverControl::NoConvergence &)
+          {
+            iterations += control.last_step();
+            if (options.allow_incomplete_solution)
+              return iterations;
+            throw_linear_solve_failure(op, rhs, solution, iterations,
+                                       options.relative_tolerance);
+          }
+        iterations += control.last_step();
+        VectorType residual(rhs);
+        op.vmult(residual, solution);
+        residual -= rhs;
+        const double norm = residual.l2_norm();
+        if (std::isfinite(norm) && norm <= tolerance)
+          return iterations;
+        if (!std::isfinite(norm) || control.last_step() == 0)
+          break;
+        restarted = true;
+      }
+    if (!options.allow_incomplete_solution)
+      throw_linear_solve_failure(op, rhs, solution, iterations,
+                                 options.relative_tolerance);
+    return iterations;
+  }
+
   // Iterative solve adapter for operators that expose vmult() without storing
   // a global matrix. The operator and preconditioner stay caller-owned so
   // callers can reuse expensive setup across right-hand sides.
@@ -210,25 +256,10 @@ namespace topd2
       if (!options_.use_initial_guess)
         solution = 0.0;
       const double rhs_norm = right_hand_side.l2_norm();
-      dealii::SolverControl control(
-        options_.maximum_iterations,
-        options_.relative_tolerance * std::max(rhs_norm, 1e-30));
-      dealii::SolverCG<VectorType> conjugate_gradient(control);
       TimedPreconditioner<PreconditionerType, VectorType> timed_preconditioner(
         preconditioner_);
-      try
-        {
-          conjugate_gradient.solve(operator_action_,
-                                   solution,
-                                   right_hand_side,
-                                   timed_preconditioner);
-        }
-      catch (const dealii::SolverControl::NoConvergence &)
-        {
-          if (!options_.allow_incomplete_solution)
-            throw_linear_solve_failure(operator_action_, right_hand_side, solution,
-                                       control.last_step(), options_.relative_tolerance);
-        }
+      const auto iterations = solve_cg_with_true_residual(
+        operator_action_, right_hand_side, solution, timed_preconditioner, options_);
 
       VectorType residual(right_hand_side);
       operator_action_.vmult(residual, solution);
@@ -236,7 +267,7 @@ namespace topd2
       const double setup_seconds = preconditioner_setup_reported_ ? 0.0 :
         preconditioner_.setup_seconds();
       preconditioner_setup_reported_ = true;
-      return {control.last_step(),
+      return {iterations,
               residual.l2_norm() / std::max(rhs_norm, 1e-30),
               setup_seconds,
               timed_preconditioner.apply_seconds()};
@@ -361,28 +392,11 @@ namespace topd2
              VectorType &solution,
              const PreconditionerType &preconditioner) const
     {
-      const double rhs_norm = right_hand_side.l2_norm();
-      const double absolute_tolerance = options_.relative_tolerance *
-        std::max(rhs_norm, 1e-30);
-      dealii::SolverControl control(options_.maximum_iterations,
-                                    absolute_tolerance);
-      dealii::SolverCG<VectorType> conjugate_gradient(control);
       TimedPreconditioner<PreconditionerType, VectorType> timed_preconditioner(
         preconditioner);
-      try
-        {
-          conjugate_gradient.solve(matrix_,
-                                   solution,
-                                   right_hand_side,
-                                   timed_preconditioner);
-        }
-      catch (const dealii::SolverControl::NoConvergence &)
-        {
-          if (!options_.allow_incomplete_solution)
-            throw_linear_solve_failure(matrix_, right_hand_side, solution,
-                                       control.last_step(), options_.relative_tolerance);
-        }
-      return {control.last_step(), timed_preconditioner.apply_seconds()};
+      const auto iterations = solve_cg_with_true_residual(
+        matrix_, right_hand_side, solution, timed_preconditioner, options_);
+      return {iterations, timed_preconditioner.apply_seconds()};
     }
 
     const MatrixType &matrix_;

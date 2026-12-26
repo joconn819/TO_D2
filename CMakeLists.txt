@@ -1368,6 +1368,15 @@ if(BUILD_TESTING)
   set_tests_properties(optimization_restart_checkpoint PROPERTIES
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  add_test(NAME projected_optimization_restart_checkpoint
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_restart_checkpoint.py"
+      "${CMAKE_SOURCE_DIR}/cases/restart-checkpoint-projected-cantilever-2d.json"
+      "$<TARGET_FILE:topd2>"
+      "${CMAKE_BINARY_DIR}/projected-restart-checkpoint-test")
+  set_tests_properties(projected_optimization_restart_checkpoint PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   if(Kokkos_ENABLE_CUDA)
     add_test(NAME optimization_restart_checkpoint_cuda
       COMMAND "${Python3_EXECUTABLE}"
@@ -1376,6 +1385,15 @@ if(BUILD_TESTING)
         "$<TARGET_FILE:topd2>"
         "${CMAKE_BINARY_DIR}/restart-checkpoint-cuda-test" cuda)
     set_tests_properties(optimization_restart_checkpoint_cuda PROPERTIES
+      RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+    add_test(NAME projected_optimization_restart_checkpoint_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/test_restart_checkpoint.py"
+        "${CMAKE_SOURCE_DIR}/cases/restart-checkpoint-projected-cantilever-2d.json"
+        "$<TARGET_FILE:topd2>"
+        "${CMAKE_BINARY_DIR}/projected-restart-checkpoint-cuda-test" cuda)
+    set_tests_properties(projected_optimization_restart_checkpoint_cuda PROPERTIES
       RUN_SERIAL TRUE
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   endif()
