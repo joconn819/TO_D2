@@ -58,7 +58,14 @@ the displacement limit at zero-floor stiffness by 16.6% and 15.5%.
 The run was interrupted. A revised continuation adds an increasing penalty
 and safety margin, checks candidates against zero-floor stiffness, and saves
 stage checkpoints. Its small-grid directional derivative check gives 1.42e−11.
-The revised source-grid continuation is still running.
+The penalized continuation completed. Its final field needed a solid-fraction
+restoration of 0.001 to satisfy both constraints. The restored volume is
+0.25461321, stress utilization is 0.88076119 and displacement utilization
+is 0.99985403. Independent extended-precision reassembly agrees to 3.33e−16
+and has a relative state residual of 3.94e−15. The refined KKT audit passes
+its derivative check at 8.23e−8 but gives projected stationarity 0.59157
+and complementarity 0.32481. This is a feasible improvement, with stationarity
+still open. A continuation using refined state and adjoint solves is running.
 
 [Unpenalized diagnostic](../docs/assets/data/true-residual-20261225/unpenalized-barrier-diagnostic.json)
 
@@ -83,4 +90,21 @@ PY=build/reference-venv/bin/python
 SEED=docs/assets/data/true-residual-20261225/source-load-pad.json
 $PY benchmarks/rutsch_source_barrier.py "$SEED" --load-pad-exclusion --output /tmp/barrier.json
 $PY benchmarks/rutsch_source_barrier.py "$SEED" --load-pad-exclusion --output /tmp/barrier.json --resume-from /tmp/barrier.json.progress.json
+```
+
+## Restored field and refined continuation
+
+[Continuation checkpoint](../docs/assets/data/true-residual-20261225/penalized-barrier-progress.json)
+· [Restored field](../docs/assets/data/true-residual-20261225/source-restored.json)
+· [State audit](../docs/assets/data/true-residual-20261225/source-restored-audit.json)
+· [KKT audit](../docs/assets/data/true-residual-20261225/source-restored-kkt.json)
+
+```sh
+PY=build/reference-venv/bin/python
+D=docs/assets/data/true-residual-20261225
+$PY benchmarks/rutsch_restore_barrier.py "$D/penalized-barrier-progress.json" --solid-fraction .001 --output /tmp/restored.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/restored.json
+$PY benchmarks/check_rutsch_local_kkt.py /tmp/restored.json --output /tmp/kkt.json
+$PY benchmarks/rutsch_source_barrier.py --check-gradient --refined
+$PY benchmarks/rutsch_source_barrier.py "$D/source-restored.json" --load-pad-exclusion --refined --output /tmp/refined.json
 ```

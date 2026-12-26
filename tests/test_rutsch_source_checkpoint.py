@@ -31,6 +31,7 @@ def linearize(pilot, x, *args):
 
 
 def main():
+    assert barrier.check_gradient(refined=True) < 2e-5
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         seed, checkpoint = root / "seed.json", root / "checkpoint.json"

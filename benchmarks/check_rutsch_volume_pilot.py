@@ -7,10 +7,11 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import convolve
 from scipy.sparse import coo_matrix
-from scipy.sparse.linalg import spsolve
+from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 
 from l_bracket_stress_reference import LBracket, element_operators, von_mises
+from rutsch_refined_state import refine
 
 
 def check(path):
@@ -58,11 +59,13 @@ def check(path):
         rho = 1e-9+(1.-1e-9)*rho
     _, _, b, d, stiffness = element_operators((1/n, 1/n), .3)
     floor = result.get("stiffness_floor", 0.)
-    modulus = 1e5*(floor+(1.-floor)*rho**3)
-    matrix = coo_matrix(((modulus[:, None, None]*stiffness).ravel(),
+    modulus = np.longdouble(1e5)*(floor+(1.-floor)*rho.astype(np.longdouble)**3)
+    matrix = coo_matrix(((modulus[:, None, None]*stiffness.astype(np.longdouble)).ravel(),
                          (model.rows, model.cols)), shape=(model.size,)*2).tocsr()
-    u = np.zeros(model.size)
-    u[model.free] = spsolve(matrix[model.free][:, model.free], model.force[model.free])
+    free_matrix = matrix[model.free][:, model.free].tocsc()
+    factor = splu(free_matrix.astype(float))
+    u = np.zeros(model.size, dtype=np.longdouble)
+    u[model.free] = refine(free_matrix, factor, model.force[model.free])
     center = (model.origins+.5)/n
     # Explicit segment distances also handle the re-entrant corner.
     polygon = np.array([(0., 0.), (1., 0.), (1., .4), (.4, .4), (.4, 1.), (0., 1.)])

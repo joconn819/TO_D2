@@ -8,6 +8,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from rutsch_volume_al_pilot import Pilot
+from rutsch_refined_state import RefinedPilot
 
 
 def barrier_terms(g, mu, join, penalty=0., margin=0.):
@@ -19,8 +20,8 @@ def barrier_terms(g, mu, join, penalty=0., margin=0.):
     return value+.5*penalty*float(violation @ violation), mu*(1.-delta)/safe+penalty*violation
 
 
-def check_gradient():
-    pilot = Pilot(20, 1e-5, "active")
+def check_gradient(refined=False):
+    pilot = (RefinedPilot if refined else Pilot)(20, 1e-5, "active")
     x = .65+.04*np.sin(.31*np.arange(pilot.ns))
     direction = np.cos(.37*np.arange(pilot.ns))
     zeros = np.zeros(pilot.nstress+pilot.nd)
@@ -40,12 +41,13 @@ def check_gradient():
     return float(error)
 
 
-def run(seed, output, load_pad_exclusion=False, resume_from=None):
+def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False):
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0.:
         raise ValueError("requires the exact-stiffness source grid")
-    pilot = Pilot(200, 0., data["padding"], data.get("stress_limit", 70.),
-                  data.get("displacement_limit", .003))
+    pilot = (RefinedPilot if refined else Pilot)(
+        200, 0., data["padding"], data.get("stress_limit", 70.),
+        data.get("displacement_limit", .003))
     load_pad_exclusion = load_pad_exclusion or data.get("stress_exclusion") == "load_square_0.2"
     if load_pad_exclusion:
         centers = (pilot.model.origins+.5)/200
@@ -68,11 +70,17 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None):
                 (1e-9, 1e-8, 1e-3, 1e3, 1e-4),
                 (0., 1e-9, 3e-4, 1e4, 5e-5),
                 (0., 1e-9, 3e-4, 1e6, 2e-5))
+    if refined:
+        schedule = ((0., 1e-9, 3e-4, 1e3, 5e-4),
+                    (0., 1e-9, 3e-4, 1e4, 2e-4),
+                    (0., 1e-9, 3e-4, 1e5, 5e-5),
+                    (0., 1e-9, 3e-4, 1e6, 2e-5))
     progress_file = output.with_name(output.name + ".progress.json")
     if resume_from:
         progress = json.loads(resume_from.read_text())
         if (progress["seed_identity"] != identity or
-                progress["load_pad_exclusion"] != load_pad_exclusion):
+                progress["load_pad_exclusion"] != load_pad_exclusion or
+                progress.get("refined", False) != refined):
             raise ValueError("continuation checkpoint identity mismatch")
         x = np.asarray(progress["design"], dtype=float)
         first_stage = progress["next_stage"]
@@ -131,7 +139,7 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None):
                             barrier=mu, join=join, iterations=int(fit.nit),
                             evaluations=evaluations, solver_message=str(fit.message), **metrics))
         print(json.dumps(history[-1]), flush=True)
-        progress = dict(seed_identity=identity, load_pad_exclusion=load_pad_exclusion,
+        progress = dict(seed_identity=identity, load_pad_exclusion=load_pad_exclusion, refined=refined,
                         next_stage=stage+1, design=x.tolist(), history=history,
                         evaluations=evaluations,
                         best=None if best is None else dict(design=best[0].tolist(), metrics=best[1]))
@@ -145,6 +153,7 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None):
                   stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
                   stress_limit=pilot.stress_limit, displacement_limit=pilot.displacement_limit,
                   method="local_penalized_barrier_continuation", seed=str(seed),
+                  state_precision="extended_residual_refinement" if refined else "double",
                   evaluations=evaluations, stop_reason="continuation_finished",
                   history=history, design=design.tolist(), **measures)
     output.write_text(json.dumps(record, allow_nan=False)+"\n")
@@ -156,12 +165,13 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=Path, nargs="?")
     parser.add_argument("--load-pad-exclusion", action="store_true")
     parser.add_argument("--check-gradient", action="store_true")
+    parser.add_argument("--refined", action="store_true", help="Refine state and adjoint residuals")
     parser.add_argument("--resume-from", type=Path, help="Resume a completed continuation stage")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.check_gradient:
-        print(json.dumps({"directional_error": check_gradient()}))
+        print(json.dumps({"directional_error": check_gradient(args.refined)}))
     elif args.seed and args.output:
-        run(args.seed, args.output, args.load_pad_exclusion, args.resume_from)
+        run(args.seed, args.output, args.load_pad_exclusion, args.resume_from, args.refined)
     else:
         parser.error("seed and --output are required for optimization")
