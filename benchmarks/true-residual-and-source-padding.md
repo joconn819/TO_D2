@@ -52,10 +52,15 @@ build/reference-venv/bin/python benchmarks/check_rutsch_local_kkt.py \
 
 ## Barrier experiment
 
-The experimental log-barrier continuation uses individual stress and
-displacement inequalities and checks candidate fields against zero-floor
-stiffness. Its small-grid directional derivative check gives 1.42e−11.
-The source-grid continuation is still running at this checkpoint.
+The initial log-barrier continuation used individual stress and displacement
+inequalities. Its first two completed stages reduced volume but violated
+the displacement limit at zero-floor stiffness by 16.6% and 15.5%.
+The run was interrupted. A revised continuation adds an increasing penalty
+and safety margin, checks candidates against zero-floor stiffness, and saves
+stage checkpoints. Its small-grid directional derivative check gives 1.42e−11.
+The revised source-grid continuation is still running.
+
+[Unpenalized diagnostic](../docs/assets/data/true-residual-20261225/unpenalized-barrier-diagnostic.json)
 
 A stress-only descent control produced a snapshot whose displacement
 utilization was 12,301.65 in the optimizer and 1.13 in independent
@@ -67,4 +72,15 @@ deliberately absent from this control.
 
 ```sh
 build/reference-venv/bin/python benchmarks/rutsch_source_barrier.py --check-gradient
+```
+
+To run or resume the revised continuation, use the same seed file for both
+commands. The checkpoint resumes at the next completed stage and repeats
+any interrupted stage.
+
+```sh
+PY=build/reference-venv/bin/python
+SEED=docs/assets/data/true-residual-20261225/source-load-pad.json
+$PY benchmarks/rutsch_source_barrier.py "$SEED" --load-pad-exclusion --output /tmp/barrier.json
+$PY benchmarks/rutsch_source_barrier.py "$SEED" --load-pad-exclusion --output /tmp/barrier.json --resume-from /tmp/barrier.json.progress.json
 ```

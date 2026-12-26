@@ -1,0 +1,26 @@
+{
+  "status": "interrupted_after_infeasible_stages",
+  "completed_stages": [
+    {
+      "stiffness_floor": 1e-05,
+      "iterations": 2541,
+      "exact": {
+        "volume": 0.23364779653952591,
+        "stress_utilization": 0.9867111998273609,
+        "displacement_utilization": 1.1658140372133143,
+        "maximum_violation": 0.16581403721331434
+      }
+    },
+    {
+      "stiffness_floor": 1e-07,
+      "iterations": 532,
+      "exact": {
+        "volume": 0.2318820136868421,
+        "stress_utilization": 0.9642135020156876,
+        "displacement_utilization": 1.1552485719359928,
+        "maximum_violation": 0.15524857193599284
+      }
+    }
+  ],
+  "best_feasible_volume": 0.27084800863767666
+}
