@@ -1,0 +1,21 @@
+{
+  "audits": [
+    {
+      "relative_errors": {
+        "final_compliance": 1.1226227627925687e-13,
+        "final_ks_von_mises_stress": 4.433540286424882e-12,
+        "final_displacement": 1.1816886389816908e-11
+      },
+      "secondary_free_residual": 9.293852318048882e-13
+    },
+    {
+      "relative_errors": {
+        "final_compliance": 1.1121728168623202e-13,
+        "final_ks_von_mises_stress": 5.133515656892156e-12,
+        "final_displacement": 8.894541159501012e-12
+      },
+      "secondary_free_residual": 1.0793667795319966e-12
+    }
+  ],
+  "maximum_density_difference": 3.6759484345338933e-13
+}

@@ -56,6 +56,26 @@ def main():
         changed = run(["--vertical-resultant", "-.5"])
         assert abs(changed["initial_displacement"]-initial["initial_displacement"]) < 1e-8
         assert changed["initial_ks_von_mises_stress"] < initial["initial_ks_von_mises_stress"]
+        horizontal = base.copy()
+        horizontal[horizontal.index("--vertical-resultant")+1] = "0"
+        horizontal += ["--gmsh-primary-resultant-x", "-1"]
+        compressed = json.loads(subprocess.check_output(horizontal, text=True))
+        assert abs(compressed["initial_displacement"]-initial["initial_displacement"]) < 1e-8
+        assert abs(compressed["initial_ks_von_mises_stress"]-
+                   initial["initial_ks_von_mises_stress"]) > 1e-3
+        def compression_perturbation(sign):
+            path = directory/"compression.csv"
+            with path.open("w", newline="") as stream:
+                writer = csv.writer(stream, lineterminator="\n")
+                writer.writerow(("active_design_index", "design_value"))
+                writer.writerows((i, .4+sign*1e-5*d) for i, d in enumerate(direction))
+            return json.loads(subprocess.check_output(
+                horizontal+["--initial-design-csv", str(path)], text=True))
+        plus, minus = compression_perturbation(1), compression_perturbation(-1)
+        fd = (plus["initial_ks_von_mises_stress"]-minus["initial_ks_von_mises_stress"])/2e-5
+        adj = sum(a*b for a, b in zip(compressed["initial_design_stress_gradient"],
+                                       direction, strict=True))
+        assert abs(fd-adj) <= 2e-5*max(abs(fd), abs(adj), 1e-8), (fd, adj)
         projection_command = base.copy()
         projection_command[projection_command.index("--gmsh-displacement-mode")+1] = "projection"
         projection_command += ["--gmsh-displacement-direction-x", "0",

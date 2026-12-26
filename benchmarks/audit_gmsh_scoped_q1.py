@@ -12,6 +12,11 @@ from l_bracket_stress_reference import element_operators, von_mises
 def audit(label, backend):
     centers = rows(f"{label}-{backend}.cell-centers.csv")
     rho = np.array([float(r["density"]) for r in rows(f"{label}-{backend}.density.csv")])
+    expected = json.loads((DATA / f"{label}-{backend}.json").read_text())
+    return audit_field(centers, rho, expected, (0., -1.), (1., 0.), (16, 4))
+
+
+def audit_field(centers, rho, expected, primary, secondary, point):
     ij = np.rint(np.array([[float(r["x_center"]), float(r["y_center"])]
                            for r in centers])*20-.5).astype(int)
     corners, quadrature, b, d, ke = element_operators((.05, .05), .25)
@@ -29,8 +34,8 @@ def audit(label, backend):
     forces = np.zeros((matrix.shape[0], 2))
     for x in (19, 20):
         node = lookup[(x, 8)]
-        forces[2*node+1, 0] = -.5
-        forces[2*node, 1] = .5
+        forces[2*node:2*node+2, 0] = np.asarray(primary)/2
+        forces[2*node:2*node+2, 1] = np.asarray(secondary)/2
     states = np.zeros_like(forces)
     states[free] = factor.solve(forces[free])
     residual = np.linalg.norm((matrix @ states-forces)[free], axis=0)/np.linalg.norm(forces[free], axis=0)
@@ -41,13 +46,12 @@ def audit(label, backend):
     x, y = points[:, :, 0], points[:, :, 1]
     mask = (y < .9) & (np.hypot(x-.4, y-.4) >= .1) & (np.hypot(x-.975, y-.4) >= .1)
     ks = logsumexp(2*vm[mask])/2
-    tip = lookup[(16, 4)]
+    tip = lookup[tuple(point)]
     displacement = np.linalg.norm(states[2*tip:2*tip+2, 1])
-    expected = json.loads((DATA / f"{label}-{backend}.json").read_text())
     actual = {"final_compliance": forces[:, 0] @ states[:, 0],
               "final_ks_von_mises_stress": ks, "final_displacement": displacement}
     errors = {k: float(abs(v-expected[k])/max(1., abs(expected[k]))) for k, v in actual.items()}
-    assert max(errors.values()) < 2e-9, (label, backend, errors)
+    assert max(errors.values()) < 2e-9, errors
     assert max(residual) < 1e-9, residual
     return {"relative_response_errors": errors, "maximum_free_residual": float(max(residual))}
 

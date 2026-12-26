@@ -3871,6 +3871,10 @@ namespace
         options.projected_stationarity_stop = value == "true";
       }
     options.initial_design = read_initial_design(arguments);
+    if (arguments.count("--primary-resultant-x"))
+      for (unsigned int d = 0; d < 3; ++d)
+        options.primary_resultant[d] = finite_number(
+          arguments, "--primary-resultant-" + std::string(1, "xyz"[d]));
     if (arguments.count("--secondary-displacement-bound"))
       {
         topd2::LBracketDisplacement3D spec;
@@ -4347,6 +4351,8 @@ int main(int argc, char **argv)
             options, "--vertical-resultant", problem.vertical_resultant);
           if (options.count("--gmsh-secondary-resultant-x"))
             {
+              problem.horizontal_resultant = optional_finite_number(
+                options, "--gmsh-primary-resultant-x", 0.);
               problem.secondary_resultant = {{finite_number(options, "--gmsh-secondary-resultant-x"),
                                                finite_number(options, "--gmsh-secondary-resultant-y")}};
               topd2::ElasticityDisplacementProjectionConstraint2D displacement;

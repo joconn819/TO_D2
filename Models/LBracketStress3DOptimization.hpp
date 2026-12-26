@@ -37,6 +37,7 @@ namespace topd2
     LBracketStressMeasure stress_measure = LBracketStressMeasure::von_mises;
     // Minimize maximum stress, or maximize minimum principal stress.
     bool stress_objective = false;
+    std::array<double, 3> primary_resultant{{0., -1., 0.}};
     std::optional<LBracketDisplacement3D> secondary_displacement;
     std::function<void(const LBracketStress3DIteration &)> progress;
   };

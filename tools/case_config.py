@@ -1421,7 +1421,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             opt["material_interpolation"] != "SIMP" or opt["penalty"] != 3. or
             opt["minimum_density"] != .001 or opt["minimum_stiffness_ratio"] != .001):
         raise CaseConfigError("3D L-bracket pilot requires unit modulus, nu=0.25, "
-                              "unit downward resultant, Q1 and fixed SIMP")
+                              "Q1 and fixed SIMP, with a unit downward resultant for unnamed loads")
     solid = resolved["realization"]
     level = solid["solid_refinement_level"]
     if (type(solid["enabled"]) is not bool or not _finite_number(solid["threshold"])
@@ -1468,9 +1468,8 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             raise CaseConfigError("3D scoped bracket requires two named resultant vectors and a single objective")
         names = [load["name"] for load in loads]
         primary = resolved["load"]["objective_case"]
-        if (len(set(names)) != 2 or primary not in names or
-                loads[names.index(primary)]["resultant"] != [0., -1., 0.]):
-            raise CaseConfigError("3D scoped bracket requires a unique downward unit objective load")
+        if len(set(names)) != 2 or primary not in names:
+            raise CaseConfigError("3D scoped bracket requires a unique named objective load")
         if stress_objective or solid["enabled"] or len(limits) != 2:
             raise CaseConfigError("3D scoped bracket requires compliance, stress and displacement bounds without realization")
         stress = next((c for c in limits if isinstance(c, dict) and c.get("type") in stress_types), None)
@@ -4121,8 +4120,6 @@ def load_case(path):
                 raise CaseConfigError("Gmsh stress and displacement must select distinct named loads; "
                                       "compliance selects the stress load")
             first = loads[names.index(primary)]["resultant"]
-            if first[0] != 0. or first[1] >= 0.:
-                raise CaseConfigError("Gmsh primary stress load must be a downward resultant")
             resolved["load"]["vertical_resultant"] = first[1]
         if aggregation in ("worst_case", "single") and not (
                 (resolved["dimension"] == 2 or
@@ -4151,7 +4148,8 @@ def load_case(path):
                 raise CaseConfigError("load.point_force must be finite and negative")
         elif resolved["benchmark"] == "l_bracket":
             if (not _finite_number(resolved["load"]["vertical_resultant"]) or
-                    resolved["load"]["vertical_resultant"] >= 0.0):
+                    (not resolved["load"]["cases"] and
+                     resolved["load"]["vertical_resultant"] >= 0.0)):
                 raise CaseConfigError(
                     "load.vertical_resultant must be finite and negative for l_bracket"
                 )

@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 26 checkpoint — separate bracket compression and transverse loads.**
+The [2D and 3D cases](benchmarks/bracket-compression-transverse.md) now
+apply compression and transverse resultants in independent solves, with
+stress and displacement constraints scoped to their respective states.
+Both backends pass independent Q1 response checks and load-isolation
+regressions. The final displacement bounds are inactive. These bounded
+examples do not qualify stationarity or mesh convergence.
+
 **Current checkpoint.** True-residual CG restarts and projected MMA/RAMP checkpoint restoration are implemented. The projected continuation regression passes on Serial and CUDA. All 368 Serial and 606 CUDA tests pass. The matched 512×256 strict-CG run completed 20 updates with maximum true residual 4.9843e−9. A penalized source continuation plus solid-fraction restoration gives independently verified feasible volume 0.25461321. A refined continuation improves feasible volume to 0.25423379 and stationarity to 0.52104. Guarded refined local descent improves feasible volume to 0.25390478 and stationarity to 0.42277. Precision-based backtracking was interrupted after minimal progress. A temporary 0.001 design bound gives independently verified feasible volume 0.25348571 and original-bound stationarity 0.04242, complementarity 0.03278. The 0.0001-bound search improves feasible volume to 0.25336756 and original-bound stationarity to 0.04290. The original-bound continuation and refined augmented-Lagrangian search
 completed without improving the retained field. A maximum-norm multiplier
 audit confirms stationarity 0.04290 and complementarity 0.03320. Source

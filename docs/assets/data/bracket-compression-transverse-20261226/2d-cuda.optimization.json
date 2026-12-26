@@ -1,0 +1,23 @@
+{
+  "active_cell_centers_csv": "l-bracket-compression-transverse-2d.cell-centers.csv",
+  "active_cells": 256,
+  "active_domain_measure": 0.6399999999999986,
+  "applied_vertical_resultant": 0,
+  "density_csv": "l-bracket-compression-transverse-2d.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 594,
+  "filter_neighbor_count": 2070,
+  "final_active_volume_fraction": 0.3999545510892623,
+  "final_compliance": 47.70701278922809,
+  "final_displacement": 1125.9248118489193,
+  "final_ks_von_mises_stress": 32.95445072465208,
+  "history_csv": "l-bracket-compression-transverse-2d.history.csv",
+  "initial_compliance": 406.5279261294488,
+  "initial_displacement": 1431.1804036485605,
+  "initial_ks_von_mises_stress": 17.422531169551977,
+  "iterations": 20,
+  "objective_case": "compression",
+  "relative_solve_residual": 1.050812791459312e-12,
+  "requested_vertical_resultant": 0,
+  "stop_reason": "iteration_limit"
+}

@@ -94,7 +94,8 @@ namespace topd2
           !(std::isfinite(problem.poisson_ratio) &&
             problem.poisson_ratio > -1.0 && problem.poisson_ratio < 0.5) ||
           !(std::isfinite(problem.vertical_resultant) &&
-            problem.vertical_resultant != 0.0) ||
+            std::isfinite(problem.horizontal_resultant) &&
+            std::hypot(problem.vertical_resultant, problem.horizontal_resultant) > 0.) ||
           !(std::isfinite(problem.volume_fraction) &&
             problem.volume_fraction > 0.0 &&
             problem.volume_fraction <= 1.0) ||
@@ -380,8 +381,7 @@ namespace topd2
       if (!has_clamp || !has_load || !(load_boundary_measure > 0.0))
         throw std::invalid_argument(
           "Gmsh mesh must contain nonempty selected clamp and load boundaries");
-      const double traction =
-        problem.vertical_resultant / load_boundary_measure;
+      const double traction = problem.vertical_resultant / load_boundary_measure;
       double applied_vertical_resultant = 0.0;
       for (const auto &cell : dof_handler.active_cell_iterators())
         for (const auto &face : cell->face_iterators())
@@ -391,10 +391,10 @@ namespace topd2
               face_values.reinit(cell, face);
               for (unsigned int i = 0; i < dofs_per_cell; ++i)
                 for (unsigned int q = 0; q < face_quadrature.size(); ++q)
-                  cells[cell->active_cell_index()].load[i] +=
-                    traction *
-                    face_values[displacement].value(i, q)[1] *
-                    face_values.JxW(q);
+                  for (unsigned int d = 0; d < 2; ++d)
+                    cells[cell->active_cell_index()].load[i] +=
+                      (d == 0 ? problem.horizontal_resultant / load_boundary_measure : traction) *
+                      face_values[displacement].value(i, q)[d] * face_values.JxW(q);
               for (unsigned int q = 0; q < face_quadrature.size(); ++q)
                 applied_vertical_resultant += traction * face_values.JxW(q);
             }

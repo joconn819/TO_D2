@@ -475,6 +475,10 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
         ]
         displacement = next((c for c in case["constraints"] if c["type"] == "displacement_magnitude"), None)
         if displacement:
+            primary = next(load["resultant"] for load in case["load"]["cases"]
+                           if load["name"] == case["load"]["objective_case"])
+            for axis, force in zip("xyz", primary):
+                command.extend(["--primary-resultant-" + axis, str(force)])
             resultant = next(load["resultant"] for load in case["load"]["cases"]
                              if load["name"] == displacement["load_case"])
             command.extend(["--secondary-displacement-bound", str(displacement["upper_bound"]),
@@ -553,6 +557,7 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
                                          constraint["scale"], (-1 if lower else 1)*(value-bound)/constraint["scale"]))
             result["response_constraints_csv"] = str(response_path)
             result["objective_case"] = case["load"]["objective_case"]
+            result["load_resultants"] = {c["name"]: c["resultant"] for c in case["load"]["cases"]}
         if write_density:
             density_path = Path(str(prefix) + ".density.csv")
             shutil.copyfile(str(native) + ".density.csv", density_path)
@@ -653,6 +658,9 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     command.extend(["--operator-representation", case["operator_representation"]])
     scoped_loads = case["load"]["cases"]
     if scoped_loads:
+        primary = next(c["resultant"] for c in scoped_loads
+                       if c["name"] == case["load"]["objective_case"])
+        command.extend(["--gmsh-primary-resultant-x", str(primary[0])])
         displacement = next(c for c in case["constraints"] if c["type"].startswith("displacement_"))
         secondary = next(c["resultant"] for c in scoped_loads if c["name"] == displacement["load_case"])
         point = displacement["point"]
@@ -789,6 +797,7 @@ def _run_gmsh_l_bracket_case(case, args, parser):
                                      limit["upper_bound"], limit["scale"],
                                      (value-limit["upper_bound"])/limit["scale"]))
         payload["objective_case"] = case["load"]["objective_case"]
+        payload["load_resultants"] = {c["name"]: c["resultant"] for c in scoped_loads}
     payload["density_order"] = "deal.II active_cell_index" if write_density else None
     fraction = payload["final_active_volume_fraction"]
     volumes = (_regional_volumes(role_map, fraction, optimization["minimum_density"],

@@ -51,6 +51,20 @@ int main(int argc, char **argv)
               std::abs(base.ks_stress-scaled.ks_stress) > 1e-9 ||
               std::abs(scaled.displacement-.5*base.displacement) > 1e-8*base.displacement)
             throw std::runtime_error("3D scoped load or displacement adjoint mismatch");
+          const std::array<double, 3> compression{{-1., 0., 0.}};
+          const auto compressed = direct.evaluate(x, 2., measure, &spec, compression);
+          const auto compressed_plus = direct.evaluate(plus, 2., measure, &spec, compression);
+          const auto compressed_minus = direct.evaluate(minus, 2., measure, &spec, compression);
+          const auto compressed_portable = portable.evaluate(x, 2., measure, &spec, compression);
+          double stress_derivative = 0.;
+          for (unsigned int i = 0; i < count; ++i)
+            stress_derivative += compressed.stress_density_gradient[i]*direction[i];
+          const double stress_fd = (compressed_plus.ks_stress-compressed_minus.ks_stress)/(2*h);
+          if (std::abs(stress_derivative-stress_fd) > 2e-5*std::abs(stress_fd) ||
+              std::abs(compressed.ks_stress-compressed_portable.ks_stress) > 1e-6 ||
+              std::abs(compressed.displacement-scaled.displacement) > 1e-8*base.displacement ||
+              std::abs(compressed.ks_stress-base.ks_stress) < 1e-3)
+            throw std::runtime_error("3D compression stress or load isolation mismatch");
           std::cout << std::setprecision(12) << "displacement " << base.displacement
                     << " derivative " << derivative << " finite difference " << fd
                     << " gradient gap " << gradient_gap << '\n';

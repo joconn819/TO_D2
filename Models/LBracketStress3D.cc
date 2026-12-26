@@ -118,8 +118,18 @@ namespace topd2
 
   LBracketStress3DResult LBracketStress3DEvaluator::evaluate(
     const std::vector<double> &density, const double ks_parameter,
-    const LBracketStressMeasure measure, const LBracketDisplacement3D *displacement_spec)
+    const LBracketStressMeasure measure, const LBracketDisplacement3D *displacement_spec,
+    const std::array<double, 3> &primary_resultant)
   {
+    double primary_norm = 0.;
+    for (const double component : primary_resultant)
+      {
+        if (!std::isfinite(component))
+          throw std::invalid_argument("invalid primary bracket resultant");
+        primary_norm += component * component;
+      }
+    if (!(primary_norm > 0.) || !std::isfinite(primary_norm))
+      throw std::invalid_argument("invalid primary bracket resultant");
     using namespace dealii;
     auto &dofs = impl->dofs;
     const auto &element = impl->element;
@@ -206,8 +216,9 @@ namespace topd2
                 {
                   load_area += face_fe.JxW(q);
                   for (unsigned int i = 0; i < nd; ++i)
-                    load(i) -= 100 * face_fe[displacement].value(i,q)[1] *
-                               face_fe.JxW(q);
+                    for (unsigned int d = 0; d < 3; ++d)
+                      load(i) += 100 * primary_resultant[d] *
+                                 face_fe[displacement].value(i,q)[d] * face_fe.JxW(q);
                 }
             }
         cell->get_dof_indices(indices);
@@ -218,7 +229,9 @@ namespace topd2
       }
     if (std::abs(load_area - .01) > 1e-12)
       throw std::runtime_error("3D L-bracket load area mismatch");
-    result.load_resultant = -100 * load_area;
+    // Preserve the signed vertical value for the original downward pilot.
+    result.load_resultant = primary_resultant[0] == 0. && primary_resultant[2] == 0. ?
+      primary_resultant[1] * 100 * load_area : std::sqrt(primary_norm) * 100 * load_area;
     const bool device_stress = static_cast<bool>(portable);
     const int stress_mode = measure == LBracketStressMeasure::von_mises ? 0 :
       (measure == LBracketStressMeasure::maximum_principal ? 1 : 2);

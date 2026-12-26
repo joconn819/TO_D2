@@ -60,7 +60,8 @@ namespace topd2
     LBracketStress3DEvaluator evaluator(options.subdivisions, options.depth_subdivisions,
                                         options.portable_matrix_free, options.solver_tolerance,
                                         options.solver_max_iterations);
-    result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure, displacement_spec);
+    result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure,
+                                      displacement_spec, options.primary_resultant);
     const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
       if (options.volume_normalized_log_mean_exp)
         evaluation.ks_stress -=
@@ -100,7 +101,8 @@ namespace topd2
         for (std::size_t i = 0; i < count; ++i) design(i) = result.design[i];
         filter.apply_density(design, density, .001, 1.);
         for (std::size_t i = 0; i < count; ++i) result.density[i] = density(i);
-        result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure, displacement_spec);
+        result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure,
+                                          displacement_spec, options.primary_resultant);
         normalize_stress_response(result.final);
       }
     if (result.final.volume_fraction > options.volume_fraction + 1e-9 ||
@@ -260,7 +262,7 @@ namespace topd2
             for (std::size_t i = 0; i < count; ++i)
               candidate_density[i] = density(i);
             candidate = evaluator.evaluate(candidate_density, options.ks_parameter,
-                                           options.stress_measure, displacement_spec);
+                                           options.stress_measure, displacement_spec, options.primary_resultant);
             normalize_stress_response(candidate);
             const bool stress_acceptable = options.stress_objective ?
               bound_sign * (candidate.ks_stress-result.final.ks_stress) <=

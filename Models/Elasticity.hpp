@@ -229,6 +229,7 @@ namespace topd2
     double young_modulus = 70e9;
     double poisson_ratio = 0.25;
     double vertical_resultant = -200e3;
+    double horizontal_resultant = 0.;
     bool plane_stress = true;
     struct Material
     {
@@ -241,7 +242,7 @@ namespace topd2
     // Optional fixed-region stress aggregation for the true-notch bracket.
     std::optional<ElasticityKsMaximumStressConstraint2D> stress_constraint;
     // Optional independent load on the same tagged boundary. The primary
-    // vertical load drives compliance and stress. The secondary load drives
+    // load drives compliance and stress. The secondary load drives
     // only the displacement inequality.
     std::array<double, 2> secondary_resultant{{0., 0.}};
     std::optional<ElasticityDisplacementProjectionConstraint2D> secondary_displacement;

@@ -24,6 +24,17 @@ class LBracketStress3DCaseTests(unittest.TestCase):
     def test_valid_pilot(self):
         self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [20, 20, 2])
 
+    def test_scoped_compression_load(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-compression-transverse-3d.json").read_text())
+        resolved = self.load()
+        self.assertEqual(resolved["load"]["cases"][0]["resultant"], [-1., 0., 0.])
+        self.assertEqual([c["load_case"] for c in resolved["constraints"]],
+                         ["compression", "transverse"])
+        self.case["constraints"][1]["load_case"] = "compression"
+        with self.assertRaises(CaseConfigError):
+            self.load()
+
     def test_stationarity_tolerance(self):
         self.case["optimization"]["stationarity_tolerance"] = 1e-4
         self.assertEqual(self.load()["optimization"]["stationarity_tolerance"], 1e-4)

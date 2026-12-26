@@ -21,6 +21,11 @@ def audit(prefix, case):
     centers = np.array([[float(r[k]) for k in "xyz"] for r in rows])
     spacing = np.array([.05, .05, .1])
     assert np.max(abs(centers-(model.origins+.5)*spacing)) < 1e-12
+    patch_force = -model.force[1::3].copy()
+    primary = next(c["resultant"] for c in case["load"]["cases"]
+                   if c["name"] == case["load"]["objective_case"])
+    for d in range(3):
+        model.force[d::3] = primary[d]*patch_force
     reference, _, _ = model.evaluate(rho)
     _, _, _, _, ke = element_operators(spacing, .25)
     stiffness = .001+.999*rho**3
@@ -31,7 +36,7 @@ def audit(prefix, case):
                      if c["name"] != case["load"]["objective_case"])
     force = np.zeros(model.size)
     for d in range(3):
-        force[d::3] = -secondary[d]*model.force[1::3]
+        force[d::3] = secondary[d]*patch_force
     state = np.zeros(model.size)
     state[model.free] = factor.solve(force[model.free])
     corners, _, _, _, _ = element_operators(spacing, .25)

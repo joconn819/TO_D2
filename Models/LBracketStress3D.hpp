@@ -44,7 +44,8 @@ namespace topd2
     ~LBracketStress3DEvaluator();
     LBracketStress3DResult evaluate(const std::vector<double> &density,
                                     double ks_parameter, LBracketStressMeasure measure,
-                                    const LBracketDisplacement3D *displacement = nullptr);
+                                    const LBracketDisplacement3D *displacement = nullptr,
+                                    const std::array<double, 3> &primary_resultant = {{0., -1., 0.}});
   private:
     struct Impl;
     std::unique_ptr<Impl> impl;
