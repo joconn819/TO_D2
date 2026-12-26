@@ -5,14 +5,41 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import least_squares, linprog
 
 from l_bracket_stress_reference import von_mises
 from rutsch_volume_al_pilot import Pilot
 from rutsch_refined_state import factor_state, refine
 
 
-def run(path, active_tolerance=1e-3):
+def fit_maximum(x, lower, objective, scaled_jac, scaled_g, initial):
+    """Minimize the maximum projected stationarity/complementarity residual."""
+    def error(z):
+        lag = objective+scaled_jac @ z
+        return max(float(np.max(abs(np.clip(lag, x-1., x-lower)))),
+                   float(np.max(abs(z*scaled_g))))
+
+    low, high, z = 0., error(initial), initial.copy()
+    for _ in range(24):
+        t = (low+high)/2
+        upper = x-lower > t
+        lower_rows = 1.-x > t
+        a = np.vstack((scaled_jac[upper], -scaled_jac[lower_rows]))
+        b = np.r_[t-objective[upper], t+objective[lower_rows]]
+        limits = t/np.maximum(abs(scaled_g), 1e-30)
+        candidate = linprog(np.zeros(len(z)), A_ub=a, b_ub=b,
+                            bounds=list(zip(np.zeros(len(z)), limits)),
+                            method="highs", options={
+                                "primal_feasibility_tolerance": 1e-9,
+                                "dual_feasibility_tolerance": 1e-9})
+        if candidate.success and error(candidate.x) <= t+2e-9:
+            high, z = t, candidate.x
+        else:
+            low = t
+    return z
+
+
+def run(path, active_tolerance=1e-3, fit_norm="least_squares"):
     data = json.loads(path.read_text())
     if (data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or
             data["history"][-1]["beta"] != 5.):
@@ -94,6 +121,8 @@ def run(path, active_tolerance=1e-3):
         if not fit.success:
             raise ValueError(f"multiplier fit failed: {fit.message}")
         z = fit.x
+        if fit_norm == "maximum":
+            z = fit_maximum(x, lower, objective, scaled_jac, scaled_g, z)
     else:
         z = np.empty(0)
     lam = z/column_scale
@@ -143,6 +172,7 @@ def run(path, active_tolerance=1e-3):
                 complementarity=float(np.max(abs(r[pilot.ns:]))) if count else 0.,
                 maximum_violation=violation, directional_relative_error=error,
                 difference_method=difference_method, state_precision="extended_residual_refinement",
+                multiplier_fit_norm=fit_norm,
                 fitted_multipliers=lam.astype(float).tolist())
 
 
@@ -151,5 +181,7 @@ if __name__ == "__main__":
     parser.add_argument("field", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--active-tolerance", type=float, choices=(1e-4, 1e-3, 1e-2), default=1e-3)
+    parser.add_argument("--fit-norm", choices=("least_squares", "maximum"), default="least_squares")
     args = parser.parse_args()
-    args.output.write_text(json.dumps(run(args.field, args.active_tolerance), indent=2, allow_nan=False)+"\n")
+    args.output.write_text(json.dumps(run(args.field, args.active_tolerance, args.fit_norm),
+                                      indent=2, allow_nan=False)+"\n")

@@ -1,0 +1,310 @@
+{
+  "original_bound": {
+    "stop_reason": "continuation_finished",
+    "best_volume": 0.2533675607069641,
+    "stages": [
+      {
+        "beta": 5.0,
+        "stiffness_floor": 0.0,
+        "exact": {
+          "volume": 0.2535165884218957,
+          "stress_utilization": 0.959550009751159,
+          "displacement_utilization": 0.9995514407728667,
+          "maximum_violation": 0.0
+        },
+        "penalty": 1000.0,
+        "margin": 0.0005,
+        "barrier": 1e-09,
+        "join": 0.0003,
+        "iterations": 24,
+        "evaluations": 53,
+        "solver_message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "volume": 0.2535165884218957,
+        "stress_utilization": 0.959550009751159,
+        "displacement_utilization": 0.9995514407728667,
+        "maximum_violation": 0.0
+      },
+      {
+        "beta": 5.0,
+        "stiffness_floor": 0.0,
+        "exact": {
+          "volume": 0.2534170966209587,
+          "stress_utilization": 0.9578390814888301,
+          "displacement_utilization": 0.9998117890762203,
+          "maximum_violation": 0.0
+        },
+        "penalty": 10000.0,
+        "margin": 0.0002,
+        "barrier": 1e-09,
+        "join": 0.0003,
+        "iterations": 2048,
+        "evaluations": 2293,
+        "solver_message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "volume": 0.2534170966209587,
+        "stress_utilization": 0.9578390814888301,
+        "displacement_utilization": 0.9998117890762203,
+        "maximum_violation": 0.0
+      },
+      {
+        "beta": 5.0,
+        "stiffness_floor": 0.0,
+        "exact": {
+          "volume": 0.25338596404799985,
+          "stress_utilization": 0.9576306856073535,
+          "displacement_utilization": 0.9999508607122143,
+          "maximum_violation": 0.0
+        },
+        "penalty": 100000.0,
+        "margin": 5e-05,
+        "barrier": 1e-09,
+        "join": 0.0003,
+        "iterations": 1403,
+        "evaluations": 3819,
+        "solver_message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "volume": 0.25338596404799985,
+        "stress_utilization": 0.9576306856073535,
+        "displacement_utilization": 0.9999508607122143,
+        "maximum_violation": 0.0
+      },
+      {
+        "beta": 5.0,
+        "stiffness_floor": 0.0,
+        "exact": {
+          "volume": 0.25338596404799985,
+          "stress_utilization": 0.9576306856073535,
+          "displacement_utilization": 0.9999508607122143,
+          "maximum_violation": 0.0
+        },
+        "penalty": 1000000.0,
+        "margin": 2e-05,
+        "barrier": 1e-09,
+        "join": 0.0003,
+        "iterations": 1,
+        "evaluations": 3841,
+        "solver_message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "volume": 0.25338596404799985,
+        "stress_utilization": 0.9576306856073535,
+        "displacement_utilization": 0.9999508607122143,
+        "maximum_violation": 0.0
+      }
+    ]
+  },
+  "augmented_lagrangian": {
+    "stop_reason": "numerical_stagnation",
+    "best_volume": 0.2533675607069641,
+    "history": [
+      {
+        "beta": 5.0,
+        "penalty": 1.0,
+        "iterations": 12,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.05773399665919904,
+        "complementarity": 0.6821713822104507,
+        "volume": 0.2532723491831543,
+        "stress_utilization": 0.9554970807804913,
+        "displacement_utilization": 1.0004067850734695,
+        "maximum_violation": 0.00040678507346949904
+      },
+      {
+        "beta": 5.0,
+        "penalty": 1.0,
+        "iterations": 1,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.10415684421780338,
+        "complementarity": 0.6846638144953769,
+        "volume": 0.2532723491831543,
+        "stress_utilization": 0.9554970807804913,
+        "displacement_utilization": 1.0004067850734695,
+        "maximum_violation": 0.00040678507346949904
+      },
+      {
+        "beta": 5.0,
+        "penalty": 10.0,
+        "iterations": 8,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.09211415097520875,
+        "complementarity": 0.3033578662539756,
+        "volume": 0.2533198999692907,
+        "stress_utilization": 0.9562877487381277,
+        "displacement_utilization": 1.0001774195797666,
+        "maximum_violation": 0.00017741957976662604
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100.0,
+        "iterations": 15,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.999999999,
+        "complementarity": 0.011565998900571924,
+        "volume": 0.2533533521915982,
+        "stress_utilization": 0.956711892665655,
+        "displacement_utilization": 1.0000102481230333,
+        "maximum_violation": 1.0248123033265678e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100.0,
+        "iterations": 7,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.971280116087671,
+        "complementarity": 0.017642791982885802,
+        "volume": 0.25335280957712436,
+        "stress_utilization": 0.9566337283879788,
+        "displacement_utilization": 1.0000102013169654,
+        "maximum_violation": 1.0201316965469651e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 1000.0,
+        "iterations": 16,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.9226661053861507,
+        "complementarity": 0.005407053031182435,
+        "volume": 0.25335309442294685,
+        "stress_utilization": 0.9566496333228487,
+        "displacement_utilization": 1.000014049353306,
+        "maximum_violation": 1.4049353306072685e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 10000.0,
+        "iterations": 4,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.9999980498290802,
+        "complementarity": 0.031658182179810215,
+        "volume": 0.2533531010659224,
+        "stress_utilization": 0.9566493153765139,
+        "displacement_utilization": 1.000013591380261,
+        "maximum_violation": 1.3591380261063928e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100000.0,
+        "iterations": 3,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.9999999987915424,
+        "complementarity": 0.3098943893036849,
+        "volume": 0.2533531010810735,
+        "stress_utilization": 0.9566493154222507,
+        "displacement_utilization": 1.0000135912790928,
+        "maximum_violation": 1.3591279092761027e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 1000000.0,
+        "iterations": 7,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.9999999334495377,
+        "complementarity": 3.0778585337353137,
+        "volume": 0.2533531068358061,
+        "stress_utilization": 0.9566493302452643,
+        "displacement_utilization": 1.0000135579244391,
+        "maximum_violation": 1.3557924439106081e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 10000000.0,
+        "iterations": 1,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.999999997349833,
+        "complementarity": 30.765105163666796,
+        "volume": 0.2533531068358061,
+        "stress_utilization": 0.9566493302452643,
+        "displacement_utilization": 1.0000135579244391,
+        "maximum_violation": 1.3557924439106081e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100000000.0,
+        "iterations": 1,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.9999999983666157,
+        "complementarity": 307.63757146298155,
+        "volume": 0.2533531068358061,
+        "stress_utilization": 0.9566493302452643,
+        "displacement_utilization": 1.0000135579244391,
+        "maximum_violation": 1.3557924439106081e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 1000000000.0,
+        "iterations": 1,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.9999999984222167,
+        "complementarity": 3076.3622344561295,
+        "volume": 0.2533531068358061,
+        "stress_utilization": 0.9566493302452643,
+        "displacement_utilization": 1.0000135579244391,
+        "maximum_violation": 1.3557924439106081e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 10000000000.0,
+        "iterations": 1,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.999999999,
+        "complementarity": 30763.60886438761,
+        "volume": 0.2533531068358061,
+        "stress_utilization": 0.9566493302452643,
+        "displacement_utilization": 1.0000135579244391,
+        "maximum_violation": 1.3557924439106081e-05
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100000000000.0,
+        "iterations": 3,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.8395555744462917,
+        "complementarity": 0.0,
+        "volume": 0.2544280218943836,
+        "stress_utilization": 0.9586140601814067,
+        "displacement_utilization": 0.9987469431822112,
+        "maximum_violation": 0.0
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100000000000.0,
+        "iterations": 2,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.8365976938962293,
+        "complementarity": 0.0,
+        "volume": 0.25423459929420994,
+        "stress_utilization": 0.9592056473459482,
+        "displacement_utilization": 0.999668177650073,
+        "maximum_violation": 0.0
+      },
+      {
+        "beta": 5.0,
+        "penalty": 100000000000.0,
+        "iterations": 1,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+        "stationarity": 0.8365976938962293,
+        "complementarity": 0.0,
+        "volume": 0.25423459929420994,
+        "stress_utilization": 0.9592056473459482,
+        "displacement_utilization": 0.999668177650073,
+        "maximum_violation": 0.0
+      }
+    ]
+  },
+  "maximum_norm_audit": {
+    "volume": 0.2533675607069641,
+    "stress_utilization": 0.956662419113071,
+    "displacement_utilization": 0.9999801325455648,
+    "constrained_families": [
+      "stress",
+      "displacement"
+    ],
+    "active_tolerance": 0.001,
+    "stress_candidates": 0,
+    "displacement_candidates": 95,
+    "objective_gradient_scale": 6.63906084824603e-05,
+    "projected_stationarity": 0.042898663006965806,
+    "complementarity": 0.033195639291780085,
+    "maximum_violation": 0.0,
+    "directional_relative_error": 9.45427785980496e-06,
+    "difference_method": "centered",
+    "state_precision": "extended_residual_refinement",
+    "multiplier_fit_norm": "maximum"
+  }
+}

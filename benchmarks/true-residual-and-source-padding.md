@@ -167,3 +167,29 @@ $PY benchmarks/rutsch_source_barrier.py /tmp/bounded.json --load-pad-exclusion -
 [0.0001-bound field](../docs/assets/data/true-residual-20261225/source-bounded-finer.json)
 · [State audit](../docs/assets/data/true-residual-20261225/source-finer-audit.json)
 · [KKT audit](../docs/assets/data/true-residual-20261225/source-finer-kkt.json)
+
+## Remaining source qualification
+
+The original-bound continuation and the refined augmented-Lagrangian
+attempt did not improve the retained field. The latter oscillated around
+the displacement bound as penalties increased and stopped at numerical
+stagnation. A maximum-residual multiplier fit independently reproduces
+stationarity 0.04290 and complementarity 0.03320. The derivative check
+passes at 9.45e−6. The state audit passes at 5.89e−15 relative.
+
+The 0.2 m load-neighborhood stress exclusion remains a hypothesis.
+The source does not specify that exclusion unambiguously. Source-matched
+qualification requires the actual padding convention and a stationary
+solution under that convention. The retained field is feasible for the
+stated hypothesis only.
+
+[Search diagnostics](../docs/assets/data/true-residual-20261225/source-search-diagnostics.json)
+· [Maximum-norm KKT audit](../docs/assets/data/true-residual-20261225/source-finer-kkt-linf.json)
+
+```sh
+PY=build/reference-venv/bin/python
+D=docs/assets/data/true-residual-20261225
+$PY benchmarks/rutsch_source_barrier.py "$D/source-bounded-finer.json" --load-pad-exclusion --refined --output /tmp/original-bound.json
+$PY benchmarks/check_rutsch_local_kkt.py "$D/source-bounded-finer.json" --fit-norm maximum --output /tmp/maximum-kkt.json
+$PY benchmarks/rutsch_source_al_refined.py "$D/source-bounded-finer.json" --kkt "$D/source-finer-kkt.json" --output /tmp/al.json
+```

@@ -11,8 +11,10 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
 import rutsch_source_local_descent as descent
 import rutsch_source_barrier as barrier
+import rutsch_source_al_refined as augmented
 from rutsch_local_linearization import linearize as local_linearize
 from rutsch_refined_state import RefinedPilot
+from check_rutsch_local_kkt import fit_maximum
 
 
 class SmallPilot:
@@ -33,6 +35,9 @@ def linearize(pilot, x, *args):
 
 
 def main():
+    z = fit_maximum(np.array([.5, .5]), 0., np.array([1., -1.]),
+                    np.array([[-1.], [1.]]), np.array([0.]), np.array([0.]))
+    assert abs(z[0]-1.) < 1e-6
     assert barrier.check_gradient(refined=True) < 2e-5
     pilot = RefinedPilot(20, 1e-5, "active")
     x = .65+.04*np.sin(.31*np.arange(pilot.ns))
@@ -106,6 +111,23 @@ def main():
                 assert "identity mismatch" in str(error)
             else:
                 raise AssertionError("accepted a different design bound")
+        def al_evaluate(pilot, x, beta, multipliers, penalties, gradient=True):
+            metrics = dict(volume=float(x.mean()), stress_utilization=0.,
+                           displacement_utilization=0., maximum_violation=0.)
+            return (0., np.zeros_like(x)) if gradient else (0., np.array([-1.]), metrics)
+
+        def al_minimize(objective, x, **kwargs):
+            objective(x)
+            return SimpleNamespace(x=x, nit=0, message="test")
+
+        audit = root / "audit.json"
+        audit.write_text(json.dumps(dict(objective_gradient_scale=1., active_tolerance=.001,
+                                         fitted_multipliers=[], volume=.85)))
+        with patch.object(augmented, "RefinedPilot", SmallPilot), \
+             patch.object(SmallPilot, "evaluate", al_evaluate), \
+             patch.object(augmented, "check_data"), patch.object(augmented, "minimize", al_minimize):
+            result = augmented.run(seed, audit, root / "al.json")
+            assert result["stop_reason"] == "kkt_tolerance"
 
 
 if __name__ == "__main__":
