@@ -41,7 +41,8 @@ def check_gradient(refined=False):
     return float(error)
 
 
-def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False):
+def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False,
+        design_minimum=1e-9):
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0.:
         raise ValueError("requires the exact-stiffness source grid")
@@ -57,10 +58,13 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False)
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid seed")
+    if not 1e-9 <= design_minimum < 1.:
+        raise ValueError("invalid design minimum")
     zeros = np.zeros(pilot.nstress+pilot.nd)
     ones = np.ones_like(zeros)
     _, _, initial = pilot.evaluate(x, 5., zeros, ones, False)
     best = (x.copy(), initial.copy()) if initial["maximum_violation"] == 0. else None
+    x = np.maximum(x, design_minimum)
     history = []
     evaluations = 0
     first_stage = 0
@@ -80,7 +84,8 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False)
         progress = json.loads(resume_from.read_text())
         if (progress["seed_identity"] != identity or
                 progress["load_pad_exclusion"] != load_pad_exclusion or
-                progress.get("refined", False) != refined):
+                progress.get("refined", False) != refined or
+                progress.get("design_minimum", 1e-9) != design_minimum):
             raise ValueError("continuation checkpoint identity mismatch")
         x = np.asarray(progress["design"], dtype=float)
         first_stage = progress["next_stage"]
@@ -124,9 +129,10 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False)
                                       evaluations=evaluations)), flush=True)
 
         fit = minimize(objective, x, jac=True, method="L-BFGS-B", callback=progress,
-                       bounds=[(1e-9, 1.)]*pilot.ns,
+                       bounds=[(design_minimum, 1.)]*pilot.ns,
                        options=dict(maxiter=2147483647, maxfun=2147483647,
-                                    ftol=1e-12, gtol=1e-8, maxls=40))
+                                    ftol=1e-15 if refined else 1e-12,
+                                    gtol=1e-11 if refined else 1e-8, maxls=80))
         if not np.all(np.isfinite(fit.x)):
             raise ValueError("nonfinite barrier iterate")
         x = fit.x
@@ -140,6 +146,7 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False)
                             evaluations=evaluations, solver_message=str(fit.message), **metrics))
         print(json.dumps(history[-1]), flush=True)
         progress = dict(seed_identity=identity, load_pad_exclusion=load_pad_exclusion, refined=refined,
+                        design_minimum=design_minimum,
                         next_stage=stage+1, design=x.tolist(), history=history,
                         evaluations=evaluations,
                         best=None if best is None else dict(design=best[0].tolist(), metrics=best[1]))
@@ -154,6 +161,7 @@ def run(seed, output, load_pad_exclusion=False, resume_from=None, refined=False)
                   stress_limit=pilot.stress_limit, displacement_limit=pilot.displacement_limit,
                   method="local_penalized_barrier_continuation", seed=str(seed),
                   state_precision="extended_residual_refinement" if refined else "double",
+                  design_minimum=design_minimum,
                   evaluations=evaluations, stop_reason="continuation_finished",
                   history=history, design=design.tolist(), **measures)
     output.write_text(json.dumps(record, allow_nan=False)+"\n")
@@ -166,12 +174,15 @@ if __name__ == "__main__":
     parser.add_argument("--load-pad-exclusion", action="store_true")
     parser.add_argument("--check-gradient", action="store_true")
     parser.add_argument("--refined", action="store_true", help="Refine state and adjoint residuals")
+    parser.add_argument("--design-minimum", type=float, default=1e-9,
+                        help="Temporary lower bound for the search variables")
     parser.add_argument("--resume-from", type=Path, help="Resume a completed continuation stage")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.check_gradient:
         print(json.dumps({"directional_error": check_gradient(args.refined)}))
     elif args.seed and args.output:
-        run(args.seed, args.output, args.load_pad_exclusion, args.resume_from, args.refined)
+        run(args.seed, args.output, args.load_pad_exclusion, args.resume_from, args.refined,
+            args.design_minimum)
     else:
         parser.error("seed and --output are required for optimization")

@@ -87,6 +87,7 @@ def main():
 
         output = root / "barrier.json"
         with patch.object(barrier, "Pilot", SmallPilot), \
+             patch.object(barrier, "RefinedPilot", SmallPilot), \
              patch.object(SmallPilot, "evaluate", evaluate), \
              patch.object(barrier, "minimize", minimize):
             result = barrier.run(seed, output)
@@ -95,6 +96,16 @@ def main():
             assert saved["next_stage"] == len(result["history"]) == 5
             resumed = barrier.run(seed, output, resume_from=progress)
             assert resumed["design"] == result["design"]
+            bounded = barrier.run(seed, output, refined=True, design_minimum=.85)
+            saved = json.loads(progress.read_text())
+            assert saved["design_minimum"] == .85
+            assert min(saved["design"]) >= .85
+            try:
+                barrier.run(seed, output, resume_from=progress, refined=True)
+            except ValueError as error:
+                assert "identity mismatch" in str(error)
+            else:
+                raise AssertionError("accepted a different design bound")
 
 
 if __name__ == "__main__":

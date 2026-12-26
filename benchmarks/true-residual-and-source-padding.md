@@ -144,3 +144,22 @@ $PY benchmarks/rutsch_source_local_descent.py "$D/source-refined.json" --padding
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/guarded.json
 $PY benchmarks/check_rutsch_local_kkt.py /tmp/guarded.json --output /tmp/guarded-kkt.json
 ```
+
+## Temporary design-bound continuation
+
+The 0.001 lower bound restricts the search path. The output is evaluated
+against the original stress and displacement inequalities and audited with
+the original design bounds. This does not establish stationarity for the
+original problem.
+
+[Search seed](../docs/assets/data/true-residual-20261225/source-search-seed.json)
+· [Field](../docs/assets/data/true-residual-20261225/source-bounded-search.json)
+· [State audit](../docs/assets/data/true-residual-20261225/source-bounded-audit.json)
+· [KKT audit](../docs/assets/data/true-residual-20261225/source-bounded-kkt.json)
+
+```sh
+PY=build/reference-venv/bin/python
+D=docs/assets/data/true-residual-20261225
+$PY benchmarks/rutsch_source_barrier.py "$D/source-search-seed.json" --load-pad-exclusion --refined --design-minimum .001 --output /tmp/bounded.json
+$PY benchmarks/rutsch_source_barrier.py /tmp/bounded.json --load-pad-exclusion --refined --design-minimum .0001 --output /tmp/finer.json
+```
