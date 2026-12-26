@@ -11,6 +11,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
 import rutsch_source_local_descent as descent
 import rutsch_source_barrier as barrier
+from rutsch_local_linearization import linearize as local_linearize
+from rutsch_refined_state import RefinedPilot
 
 
 class SmallPilot:
@@ -32,6 +34,22 @@ def linearize(pilot, x, *args):
 
 def main():
     assert barrier.check_gradient(refined=True) < 2e-5
+    pilot = RefinedPilot(20, 1e-5, "active")
+    x = .65+.04*np.sin(.31*np.arange(pilot.ns))
+    direction = np.cos(.37*np.arange(pilot.ns))
+    zeros = np.zeros(pilot.nstress+pilot.nd)
+    ones = np.ones_like(zeros)
+    _, g, _ = pilot.evaluate(x, 5., zeros, ones, False)
+    _, jac, selected, _ = local_linearize(pilot, x, 1e6)
+    assert jac.dtype == selected.dtype == np.float64
+    candidates = np.argsort(g)[-64:]
+    indices = np.r_[candidates[candidates < pilot.nstress],
+                    candidates[candidates >= pilot.nstress]]
+    h = 1e-5
+    plus = pilot.evaluate(x+h*direction, 5., zeros, ones, False)[1]
+    minus = pilot.evaluate(x-h*direction, 5., zeros, ones, False)[1]
+    finite = (plus[indices]-minus[indices])/(2*h)
+    assert np.max(abs(jac @ direction-finite)/np.maximum(1., abs(finite))) < 2e-5
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         seed, checkpoint = root / "seed.json", root / "checkpoint.json"

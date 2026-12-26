@@ -33,6 +33,7 @@ def refine(free_matrix, factor, rhs, transpose=False):
 
 class RefinedPilot(Pilot):
     """The local response and adjoint evaluated with refined state solves."""
+    refined_state = True
 
     def evaluate(self, x, beta, multipliers, penalties, gradient=True, details=False):
         m = self.model

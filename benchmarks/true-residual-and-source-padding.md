@@ -65,7 +65,11 @@ is 0.99985403. Independent extended-precision reassembly agrees to 3.33e−16
 and has a relative state residual of 3.94e−15. The refined KKT audit passes
 its derivative check at 8.23e−8 but gives projected stationarity 0.59157
 and complementarity 0.32481. This is a feasible improvement, with stationarity
-still open. A continuation using refined state and adjoint solves is running.
+still open. A subsequent refined continuation improves the feasible volume to
+0.25423379. Stress and displacement utilizations are 0.88133308 and
+0.99995182. Independent reassembly agrees to 8.88e−16. The KKT audit gives
+stationarity 0.52104 and complementarity 0.18545. Its last penalty stage
+ended abnormally without a step. Refined local descent is being checked.
 
 [Unpenalized diagnostic](../docs/assets/data/true-residual-20261225/unpenalized-barrier-diagnostic.json)
 
@@ -108,3 +112,12 @@ $PY benchmarks/check_rutsch_local_kkt.py /tmp/restored.json --output /tmp/kkt.js
 $PY benchmarks/rutsch_source_barrier.py --check-gradient --refined
 $PY benchmarks/rutsch_source_barrier.py "$D/source-restored.json" --load-pad-exclusion --refined --output /tmp/refined.json
 ```
+
+[Refined field](../docs/assets/data/true-residual-20261225/source-refined.json)
+· [State audit](../docs/assets/data/true-residual-20261225/source-refined-audit.json)
+· [KKT audit](../docs/assets/data/true-residual-20261225/source-refined-kkt.json)
+
+The local descent method can use refined state and adjoint residuals with
+`--refined`. It checks all inequalities on trial designs and uses up to
+64 selected derivatives in each refined subproblem. The small-grid
+Jacobian and barrier gradient checks pass.

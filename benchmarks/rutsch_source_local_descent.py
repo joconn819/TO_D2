@@ -9,6 +9,7 @@ from scipy.optimize import brentq, minimize
 
 from rutsch_local_linearization import linearize
 from rutsch_volume_al_pilot import Pilot
+from rutsch_refined_state import RefinedPilot
 
 
 def polish_dual(gradient, jac, target, lo, hi, initial):
@@ -72,13 +73,13 @@ def solve_dual(gradient, jac, target, lo, hi):
 
 def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         stress_limit=70., displacement_limit=.003, trust_region=False,
-        max_evaluations=None, load_pad_exclusion=False, checkpoint_file=None):
+        max_evaluations=None, load_pad_exclusion=False, checkpoint_file=None, refined=False):
     if max_evaluations is not None and max_evaluations < 16:
         raise ValueError("max_evaluations must be at least 16")
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("requires an exact-stiffness source seed")
-    pilot = Pilot(200, 0., padding, stress_limit, displacement_limit)
+    pilot = (RefinedPilot if refined else Pilot)(200, 0., padding, stress_limit, displacement_limit)
     load_pad_exclusion = load_pad_exclusion or data.get("stress_exclusion") == "load_square_0.2"
     if load_pad_exclusion:
         centers = (pilot.model.origins+.5)/200
@@ -100,6 +101,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
                     stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
                     stress_limit=stress_limit, displacement_limit=displacement_limit,
+                    state_precision="extended_residual_refinement" if refined else "double",
                     restoration_fraction=restoration_fraction,
                     method=("local_trust_region_quadratic_descent" if trust_region else
                             "local_linearized_feasible_descent"), second_order_correction=correction,
@@ -226,6 +228,7 @@ if __name__ == "__main__":
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--correction", action="store_true")
     parser.add_argument("--trust-region", action="store_true")
+    parser.add_argument("--refined", action="store_true", help="Refine state and adjoint residuals")
     parser.add_argument("--load-pad-exclusion", action="store_true",
                         help="Exclude the 0.2 by 0.2 load neighborhood from stress limits")
     parser.add_argument("--max-evaluations", type=int, default=None,
@@ -240,5 +243,6 @@ if __name__ == "__main__":
     args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding,
                                            args.stress_limit, args.displacement_limit,
                                            args.trust_region, args.max_evaluations,
-                                           args.load_pad_exclusion, args.checkpoint_file), indent=2,
+                                           args.load_pad_exclusion, args.checkpoint_file,
+                                           args.refined), indent=2,
                                      allow_nan=False)+"\n")
