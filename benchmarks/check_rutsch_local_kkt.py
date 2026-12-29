@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import least_squares, linprog
+from scipy.optimize import linprog, minimize
 
 from l_bracket_stress_reference import von_mises
 from rutsch_volume_al_pilot import Pilot
@@ -111,15 +111,17 @@ def run(path, active_tolerance=1e-3, fit_norm="least_squares"):
     def residual(z):
         lag = objective+scaled_jac @ z
         return np.r_[x-np.clip(x-lag, lower, 1.), z*scaled_g]
-    def derivative(z):
+    def merit(z):
         lag = objective+scaled_jac @ z
         interior = (x-lag > lower) & (x-lag < 1.)
-        return np.vstack((interior[:, None]*scaled_jac, np.diag(scaled_g)))
+        r = residual(z)
+        return .5*float(r @ r), scaled_jac.T @ (interior*r[:pilot.ns])+scaled_g*r[pilot.ns:]
     if count:
-        fit = least_squares(residual, np.full(count, .01), jac=derivative, bounds=(0., np.inf),
-                            max_nfev=500, ftol=1e-11, xtol=1e-11, gtol=1e-11)
-        if not fit.success:
-            raise ValueError(f"multiplier fit failed: {fit.message}")
+        fit = minimize(merit, np.full(count, .01), jac=True, method="L-BFGS-B",
+                       bounds=[(0., None)]*count,
+                       options=dict(maxiter=5000, maxls=50, ftol=1e-15, gtol=1e-10))
+        if not np.all(np.isfinite(fit.x)):
+            raise ValueError(f"nonfinite multiplier fit: {fit.message}")
         z = fit.x
         if fit_norm == "maximum":
             z = fit_maximum(x, lower, objective, scaled_jac, scaled_g, z)
@@ -173,6 +175,7 @@ def run(path, active_tolerance=1e-3, fit_norm="least_squares"):
                 maximum_violation=violation, directional_relative_error=error,
                 difference_method=difference_method, state_precision="extended_residual_refinement",
                 multiplier_fit_norm=fit_norm,
+                multiplier_fit_success=bool(fit.success) if count else True,
                 fitted_multipliers=lam.astype(float).tolist())
 
 

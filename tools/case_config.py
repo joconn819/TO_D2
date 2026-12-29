@@ -4501,9 +4501,10 @@ def load_case(path):
             resolved["run_mode"] == "optimization" and
             optimization["design_filter"] in ("two_field_density", "three_field_projected") and
             (optimization["regularization_type"] == "none" or
-             (resolved["dimension"] == 3 and optimization["spectral_gradient"] and
+             (optimization["spectral_gradient"] and
               optimization["design_filter"] == "three_field_projected" and
               optimization["regularization_type"] == "phase_field" and
+              (resolved["dimension"] == 3 or optimization["spectral_quasi_newton"]) and
               optimization["regularization_continuation_iterations"] == 0)) and
             optimization["penalty_continuation_iterations"] == 0 and
             optimization["ramp_parameter_continuation_iterations"] == 0 and
@@ -4519,11 +4520,14 @@ def load_case(path):
         )
     until_converged = optimization["iterations"] == "until-converged"
     if until_converged and not (
-            resolved["run_mode"] == "optimization" and resolved["dimension"] == 3 and
-            resolved["physics"] == "elasticity" and optimization["spectral_gradient"] is True and
+            resolved["run_mode"] == "optimization" and
+            ((resolved["dimension"] == 3 and resolved["physics"] == "elasticity") or
+             (resolved["dimension"] == 2 and optimization["spectral_quasi_newton"])) and
+            optimization["spectral_gradient"] is True and
             _finite_number(optimization["change_tolerance"]) and
             0 < optimization["change_tolerance"] < 1):
-        raise CaseConfigError("until-converged requires 3D spectral elasticity and a positive change tolerance")
+        raise CaseConfigError("until-converged requires 3D spectral elasticity or 2D spectral "
+                              "quasi-Newton and a positive change tolerance")
     if not until_converged and (type(optimization["iterations"]) is not int or optimization["iterations"] < 0):
         raise CaseConfigError("optimization.iterations must be a non-negative integer or until-converged")
     if resolved["run_mode"] == "optimization" and optimization["iterations"] == 0:

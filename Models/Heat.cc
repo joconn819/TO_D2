@@ -1004,7 +1004,10 @@ namespace topd2
           (optimizer_type != OptimizerType::optimality_criteria ||
            sensitivity_filter || !constraints.empty() ||
            !mean_temperature_region.name.empty() || !domain_regions.empty() ||
-           regularization.type != DensityRegularizationType::none ||
+           (regularization.type != DensityRegularizationType::none &&
+            !(spectral_quasi_newton && projection.enabled &&
+              regularization.type == DensityRegularizationType::phase_field &&
+              regularization.continuation_iterations == 0)) ||
            penalty_continuation_iterations != 0 ||
            ramp_parameter_continuation_iterations != 0 ||
            projection.continuation_iterations != 0))
@@ -1629,9 +1632,10 @@ namespace topd2
                                     current.state_solve_diagnostics,
                                     current.adjoint_solve_diagnostics,
                                     current.has_adjoint_solve});
-          if (spectral_gradient && std::getenv("TOPD2_SPECTRAL_PROGRESS") &&
+          if (((spectral_gradient && std::getenv("TOPD2_SPECTRAL_PROGRESS")) ||
+               std::getenv("TOPD2_OPTIMIZATION_PROGRESS")) &&
               (iteration + 1) % 25 == 0)
-            std::cerr << "spectral_progress update=" << iteration + 1
+            std::cerr << (spectral_gradient ? "spectral_progress update=" : "optimization_progress update=") << iteration + 1
                       << " objective=" << current.objective
                       << " volume=" << current_volume_fraction()
                       << " change=" << max_design_change << std::endl;

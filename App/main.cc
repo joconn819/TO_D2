@@ -4798,9 +4798,13 @@ int main(int argc, char **argv)
         options.count("--fixed-density-reference") != 0 &&
         options.at("--fixed-density-reference") == "true";
       const bool until_converged = options.at("--iterations") == "until-converged";
-      if (until_converged && (fixed_density_reference || physics != "elasticity" || dimension != 3 ||
-          !options.count("--spectral-gradient") || options.at("--spectral-gradient") != "true"))
-        throw std::invalid_argument("until-converged requires 3D spectral optimization");
+      const bool spectral_requested = options.count("--spectral-gradient") &&
+        options.at("--spectral-gradient") == "true";
+      const bool quasi_requested = options.count("--spectral-quasi-newton") &&
+        options.at("--spectral-quasi-newton") == "true";
+      if (until_converged && (fixed_density_reference || !spectral_requested ||
+          !((physics == "elasticity" && dimension == 3) || (dimension == 2 && quasi_requested))))
+        throw std::invalid_argument("until-converged requires 3D spectral elasticity or 2D spectral quasi-Newton");
       const auto iterations = until_converged ? std::numeric_limits<unsigned int>::max() :
         (fixed_density_reference ? nonnegative_integer(options, "--iterations", 0) :
                                   positive_integer(options, "--iterations"));

@@ -439,6 +439,12 @@ if(BUILD_TESTING)
   set_tests_properties(projected_quasi_phase_case_3d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME projected_quasi_phase_case_2d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_projected_quasi_phase_2d.py"
+      "$<TARGET_FILE:topd2>" "${_scoped_3d_backend}")
+  set_tests_properties(projected_quasi_phase_case_2d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;HWLOC_COMPONENTS=-gl"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME local_heat_adaptive_case_3d
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_adaptive_case.py"
       "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-heat-adaptive-3d.json")
@@ -1352,6 +1358,10 @@ if(BUILD_TESTING)
       "${CMAKE_SOURCE_DIR}/tests/check_checkpoint_realization.py" "$<TARGET_FILE:topd2>")
   add_test(NAME source_bracket_design_checkpoint
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_rutsch_source_checkpoint.py")
+  add_test(NAME source_bracket_projection_linearization
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_rutsch_source_linearization.py")
+  set_tests_properties(source_bracket_projection_linearization PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OPENBLAS_NUM_THREADS=1;OMP_NUM_THREADS=1")
   set_tests_properties(checkpoint_realization PROPERTIES
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")

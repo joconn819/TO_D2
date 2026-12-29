@@ -9,9 +9,7 @@ from rutsch_refined_state import factor_state, refine
 
 def linearize(pilot, x, tolerance=.01, stress_only=False):
     m = pilot.model
-    t = np.tanh(5*(pilot.filter @ x+pilot.filter_offset-.5))
-    rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
-    dr = (1.-1e-9)*5*(1-t*t)/(2*np.tanh(2.5))
+    rho, dr = pilot.project(pilot.filter @ x+pilot.filter_offset, 5.)
     refined = getattr(pilot, "refined_state", False)
     if refined:
         matrix, factor = factor_state(pilot, rho)

@@ -10,6 +10,7 @@ from scipy.optimize import brentq, minimize
 from rutsch_local_linearization import linearize
 from rutsch_volume_al_pilot import Pilot
 from rutsch_refined_state import RefinedPilot
+from rutsch_source_projection_sdm import SourceProjectionPilot, design_minimum
 from check_rutsch_volume_pilot import check_data
 
 
@@ -19,7 +20,7 @@ def polish_dual(gradient, jac, target, lo, hi, initial):
     lag = gradient+lam @ jac
     previous_error = float("inf")
     stalled = 0
-    for _ in range(200):
+    for _ in range(5):
         residual = jac @ np.clip(-lag, lo, hi)-target
         error = np.where(lam > 1e-12, abs(residual), np.maximum(residual, 0.))
         if np.max(error) <= 1e-8:
@@ -62,25 +63,42 @@ def solve_dual(gradient, jac, target, lo, hi):
     bounds = [(0., None)]*len(jac)
     fit = minimize(dual, np.zeros(len(jac)), jac=True, method="L-BFGS-B",
                    bounds=bounds, options=dict(maxiter=150, ftol=1e-14, gtol=1e-9))
-    lam = polish_dual(gradient, jac, target, lo, hi, fit.x)
+    lam = fit.x
     if violation(lam) > 1e-7:
         retry = minimize(dual, lam, jac=True, method="SLSQP", bounds=bounds,
                          options=dict(maxiter=1000, ftol=1e-14))
-        candidate = polish_dual(gradient, jac, target, lo, hi, retry.x)
+        candidate = retry.x
+        if violation(candidate) < violation(lam):
+            lam = candidate
+    if violation(lam) > 1e-5:
+        candidate = polish_dual(gradient, jac, target, lo, hi, lam)
         if violation(candidate) < violation(lam):
             lam = candidate
     return lam
 
 
+class RefinedSourceProjectionPilot(SourceProjectionPilot, RefinedPilot):
+    """Source projection with extended-residual state and adjoint solves."""
+
+
 def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         stress_limit=70., displacement_limit=.003, trust_region=False,
-        max_evaluations=None, load_pad_exclusion=False, checkpoint_file=None, refined=False):
+        max_evaluations=None, load_pad_exclusion=False, checkpoint_file=None, refined=False,
+        source_inverse=False):
     if max_evaluations is not None and max_evaluations < 16:
         raise ValueError("max_evaluations must be at least 16")
     data = json.loads(seed.read_text())
     if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior", "boundary_solid"):
         raise ValueError("requires an exact-stiffness source seed")
-    pilot = (RefinedPilot if refined else Pilot)(200, 0., padding, stress_limit, displacement_limit)
+    source_inverse = source_inverse or data.get("projection") == "source_inverse"
+    lower = design_minimum(5.) if source_inverse else 1e-9
+    if source_inverse:
+        if padding != "active":
+            raise ValueError("source inverse currently requires active-normalized filtering")
+        pilot = (RefinedSourceProjectionPilot if refined else SourceProjectionPilot)(200)
+        pilot.stress_limit, pilot.displacement_limit = stress_limit, displacement_limit
+    else:
+        pilot = (RefinedPilot if refined else Pilot)(200, 0., padding, stress_limit, displacement_limit)
     load_pad_exclusion = load_pad_exclusion or data.get("stress_exclusion") == "load_square_0.2"
     if load_pad_exclusion:
         centers = (pilot.model.origins+.5)/200
@@ -91,6 +109,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid seed")
+    x = np.maximum(x, lower)
     penalties = np.ones(pilot.nstress+pilot.nd)
     multipliers = np.zeros_like(penalties)
     evaluations = 0
@@ -100,6 +119,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
 
     def record(stop_reason):
         return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                    projection="source_inverse" if source_inverse else "physical_floor_offset",
                     stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
                     stress_limit=stress_limit, displacement_limit=displacement_limit,
                     state_precision="extended_residual_refinement" if refined else "double",
@@ -118,6 +138,7 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
 
     def verify_reassembly(design, measures):
         check_data(dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                        projection="source_inverse" if source_inverse else "physical_floor_offset",
                         stress_exclusion="load_square_0.2" if load_pad_exclusion else "edge_band",
                         stress_limit=stress_limit, displacement_limit=displacement_limit,
                         history=[dict(beta=5.)], design=design, **measures))
@@ -172,13 +193,16 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
         accepted = False
         moves = (trust, trust/4, trust/16, trust/64) if trust_region else (.02, .005, .001, .0002, .00005)
         for move in moves:
-            lo, hi = np.maximum(1e-9-x, -move), np.minimum(1.-x, move)
+            lo, hi = np.maximum(lower-x, -move), np.minimum(1.-x, move)
             target = (-max(1e-8, .1*move**2)-selected)/scales
             if len(jac):
                 lam = solve_dual(obj, jac, target, lo, hi)
                 direction = np.clip(-obj-lam @ jac, lo, hi)
                 linear_error = float(np.max(jac @ direction-target))
-                if linear_error > 1e-7:
+                # The dual is solved in scaled coordinates. Allow an inexact
+                # proposal here; the original constraints are checked on
+                # every trial before any design is accepted.
+                if linear_error > 1e-5:
                     attempts.append(dict(iteration=iteration, move=move, linear_error=linear_error,
                                          reason="linear_infeasibility"))
                     continue
@@ -211,9 +235,9 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
                         cs = np.maximum(np.max(abs(cj), axis=1), 1e-30)
                         cj = cj/cs[:, None]
                         ct = (-1e-8-cv)/cs
-                        clo, chi = 1e-9-trial, 1.-trial
+                        clo, chi = lower-trial, 1.-trial
                         lam = solve_dual(np.zeros_like(x), cj, ct, clo, chi)
-                        trial = np.clip(trial+np.clip(-lam @ cj, clo, chi), 1e-9, 1.)
+                        trial = np.clip(trial+np.clip(-lam @ cj, clo, chi), lower, 1.)
                         trial_g, trial_metrics = evaluate(trial)
                 actual_slope = float(obj @ (trial-x))
                 if (np.max(trial_g) <= 0. and actual_slope < 0. and
@@ -253,6 +277,7 @@ if __name__ == "__main__":
     parser.add_argument("--correction", action="store_true")
     parser.add_argument("--trust-region", action="store_true")
     parser.add_argument("--refined", action="store_true", help="Refine state and adjoint residuals")
+    parser.add_argument("--source-inverse", action="store_true", help="Use the source projection and its inverse density bound")
     parser.add_argument("--load-pad-exclusion", action="store_true",
                         help="Exclude the 0.2 by 0.2 load neighborhood from stress limits")
     parser.add_argument("--max-evaluations", type=int, default=None,
@@ -268,5 +293,5 @@ if __name__ == "__main__":
                                            args.stress_limit, args.displacement_limit,
                                            args.trust_region, args.max_evaluations,
                                            args.load_pad_exclusion, args.checkpoint_file,
-                                           args.refined), indent=2,
+                                           args.refined, args.source_inverse), indent=2,
                                      allow_nan=False)+"\n")

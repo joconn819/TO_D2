@@ -1933,7 +1933,10 @@ namespace topd2
            sensitivity_filter || displacement_constraint ||
            ks_stress_constraint || second_ks_stress_constraint ||
            !domain_regions.empty() || load_cases.size() != 1 ||
-           regularization.type != DensityRegularizationType::none ||
+           (regularization.type != DensityRegularizationType::none &&
+            !(spectral_quasi_newton && projection.enabled &&
+              regularization.type == DensityRegularizationType::phase_field &&
+              regularization.continuation_iterations == 0)) ||
            penalty_continuation_iterations != 0 ||
            ramp_parameter_continuation_iterations != 0 ||
            projection.continuation_iterations != 0 || checkpoint_enabled))
@@ -2309,6 +2312,8 @@ namespace topd2
 
       std::vector<ElasticityLinearSolveRecord> linear_solve_history;
       std::vector<double> regularization_design_gradient;
+      Kokkos::View<double *, MemorySpace> regularization_sensitivity(
+        "elasticity_regularization_sensitivity", n_cells);
       unsigned int linear_solve_evaluation = 0;
       unsigned int linear_solve_optimization_iteration = 0;
       std::string linear_solve_phase = "initial_design";
@@ -2521,13 +2526,13 @@ namespace topd2
             const double value =
               evaluate_density_regularization_design_gradient<ExecutionSpace>(
                 filter, unprojected, reported, physical_sensitivity,
-                design_sensitivity, subdivisions_x, subdivisions_y, 1, dx, dy,
+                regularization_sensitivity, subdivisions_x, subdivisions_y, 1, dx, dy,
                 1.0, cell_area, current_regularization, sensitivity_filter,
                 projection.enabled, current_projection_beta,
                 thresholds.intermediate);
             const auto host_regularization_sensitivity =
               Kokkos::create_mirror_view_and_copy(
-                Kokkos::HostSpace(), design_sensitivity);
+                Kokkos::HostSpace(), regularization_sensitivity);
             evaluation.compliance += value;
             regularization_design_gradient.resize(n_cells);
             for (unsigned int i = 0; i < n_cells; ++i)
@@ -3403,9 +3408,10 @@ namespace topd2
           history.back().beso_local_volume_max_local_fraction =
             beso_local_volume_max_local_fraction;
           record_best_beso_design(iteration + 1);
-          if (spectral_gradient && std::getenv("TOPD2_SPECTRAL_PROGRESS") &&
+          if (((spectral_gradient && std::getenv("TOPD2_SPECTRAL_PROGRESS")) ||
+               std::getenv("TOPD2_OPTIMIZATION_PROGRESS")) &&
               (iteration + 1) % 25 == 0)
-            std::cerr << "spectral_progress update=" << iteration + 1
+            std::cerr << (spectral_gradient ? "spectral_progress update=" : "optimization_progress update=") << iteration + 1
                       << " objective=" << current_evaluation.compliance
                       << " volume=" << current_volume_fraction()
                       << " change=" << max_design_change << std::endl;
@@ -3487,7 +3493,8 @@ namespace topd2
               for (unsigned int i = 0; i < n_design; ++i)
                 {
                   values[i] = x(i);
-                  gradient[i] = g(i);
+                  gradient[i] = g(i) + (regularization_design_gradient.empty() ?
+                    0. : regularization_design_gradient[i]);
                   scale = std::max(scale, std::abs(gradient[i]));
                   volume_gradient[i] = v(i) / volume_constraint_area;
                 }
@@ -3597,7 +3604,8 @@ namespace topd2
       record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
-      if ((optimizer_type == OptimizerType::optimality_criteria && (projection.enabled || oc_line_search)) ||
+      if (projection.enabled ||
+          (optimizer_type == OptimizerType::optimality_criteria && oc_line_search) ||
           displacement_constraint || !checkpoint.initial_design.empty())
         {
           const auto raw = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);

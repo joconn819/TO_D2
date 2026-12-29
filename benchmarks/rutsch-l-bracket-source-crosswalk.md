@@ -806,3 +806,33 @@ $PY benchmarks/rutsch_source_ks_al.py docs/assets/data/rutsch-source-exact-20261
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/ks-al.json
 $PY benchmarks/check_rutsch_local_kkt.py /tmp/ks-al.json --output /tmp/ks-kkt.json
 ```
+
+## Uncapped source-projection descent
+
+The [feasible descent](rutsch_source_local_descent.py) accepts the source inverse
+projection and its density bound. Every trial is checked against the original
+local inequalities. An inexact scaled dual proposal is permitted up to 1e−5
+linear residual, with nonlinear feasibility and descent still required. Dual
+polishing follows the bound-constrained optimizers and is limited to five
+coordinate sweeps. These are numerical subproblem controls. The qualification
+run has no evaluation cap.
+
+The [checkpoint design](../docs/assets/data/qualification-20261229/source-design.json)
+uses active-normalized filtering, an assumed padding convention. Its independently
+reassembled volume is 0.26238848. Stress and displacement utilizations are
+0.99999994 and 0.99999998. The [state audit](../docs/assets/data/qualification-20261229/source-state-audit.json)
+reports a maximum relative gap of 1.65e−11. The [KKT audit](../docs/assets/data/qualification-20261229/source-kkt.json)
+estimates projected stationarity 0.5741 and complementarity 0.1170.
+The field remains unqualified. The source padding rule is still unverified.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+$PY benchmarks/rutsch_source_local_descent.py \
+  docs/assets/data/qualification-20261229/source-design.json --padding active \
+  --source-inverse --correction --checkpoint-file build/source-checkpoint.json \
+  --output build/source-final.json
+$PY benchmarks/check_rutsch_volume_pilot.py build/source-final.json
+$PY benchmarks/check_rutsch_local_kkt.py build/source-final.json --output build/source-kkt.json
+```

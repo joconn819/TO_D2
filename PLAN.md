@@ -1,5 +1,22 @@
 # TO_D2 development plan
 
+**December 29 checkpoint — uncapped qualification.** The [2D projected
+phase-field alternative](benchmarks/c3-phase-quasi-2d.md) and its independent
+audit are implemented. Serialized builds and the full Serial and CUDA suites
+pass, with one additional projection-linearization test passing on both.
+The 512×256 heat and elasticity jobs continue until numerical convergence or
+line-search failure. Their final independent audits remain pending.
+
+For 8.A.2, feasible descent now supports the source inverse projection and
+its design bound. An uncapped active-normalized run improved the feasible
+volume from 0.27137 to 0.26239 at the latest audited checkpoint. The padding
+convention remains an assumption. The source run checkpoints to
+`build/qualification-current/source-inverse-checkpoint.json` and the two
+large native runs write under `build/qualification-current/`. Continue the
+running jobs, audit the final fields, and record their stop reasons. No
+optimization evaluation cap is applied to these runs. Preserve the 4 GiB
+per-process cap and numerical stopping criteria.
+
 **December 26 checkpoint — 2.C.3 evidence reconciliation.** The
 [current audit](benchmarks/c3-current-qualification.md) verifies the 2D
 default cases, transferred 3D spectral case and strict plain-CG comparison.
