@@ -9,14 +9,28 @@ from scipy.optimize import minimize
 
 from check_rutsch_volume_pilot import check_data
 from rutsch_refined_state import RefinedPilot
+from rutsch_source_projection_sdm import SourceProjectionPilot, design_minimum
+
+
+class RefinedSourceProjectionPilot(SourceProjectionPilot, RefinedPilot):
+    """Use the source projection with extended-residual solves."""
 
 
 def run(seed, kkt_file, output):
     data = json.loads(seed.read_text())
     audit = json.loads(kkt_file.read_text())
     check_data(data)
-    p = RefinedPilot(200, 0., data["padding"], data.get("stress_limit", 70.),
-                     data.get("displacement_limit", .003))
+    source_inverse = data.get("projection") == "source_inverse"
+    if source_inverse:
+        if data["padding"] != "active":
+            raise ValueError("source inverse requires active-normalized filtering")
+        p = RefinedSourceProjectionPilot(200)
+        p.stress_limit = data.get("stress_limit", 70.)
+        p.displacement_limit = data.get("displacement_limit", .003)
+    else:
+        p = RefinedPilot(200, 0., data["padding"], data.get("stress_limit", 70.),
+                         data.get("displacement_limit", .003))
+    lower = design_minimum(5.) if source_inverse else 1e-9
     if data.get("stress_exclusion") == "load_square_0.2":
         c = (p.model.origins+.5)/200
         p.stress_cells &= ~((c[:, 0] >= .8) & (c[:, 1] >= .2) & (c[:, 1] <= .4))
@@ -34,7 +48,7 @@ def run(seed, kkt_file, output):
         raise ValueError("KKT audit does not match seed")
     lam[selected] = fitted*scale
     best = (x.copy(), metrics.copy()) if metrics["maximum_violation"] == 0. else None
-    penalty = 1.
+    penalty = scale if source_inverse else 1.
     history = []
     previous_violation = float("inf")
     identity = hashlib.sha256(seed.read_bytes()).hexdigest()
@@ -46,7 +60,7 @@ def run(seed, kkt_file, output):
             value, gradient = p.evaluate(y, 5., lam, penalties)
             return value/scale, gradient/scale
         fit = minimize(objective, x, jac=True, method="L-BFGS-B",
-                       bounds=[(1e-9, 1.)]*p.ns,
+                       bounds=[(lower, 1.)]*p.ns,
                        options=dict(ftol=1e-15, gtol=1e-9, maxls=80,
                                     maxiter=2147483647, maxfun=2147483647))
         if not np.all(np.isfinite(fit.x)):
@@ -55,7 +69,7 @@ def run(seed, kkt_file, output):
         _, g, metrics = p.evaluate(new_x, 5., lam, penalties, False)
         new_lam = np.maximum(0., lam+penalty*g)
         _, grad = p.evaluate(new_x, 5., new_lam-penalty*g, penalties)
-        stationarity = float(np.max(abs(new_x-np.clip(new_x-grad/scale, 1e-9, 1.))))
+        stationarity = float(np.max(abs(new_x-np.clip(new_x-grad/scale, lower, 1.))))
         complementarity = float(np.max(abs(new_lam*g))/scale)
         violation = metrics["maximum_violation"]
         history.append(dict(beta=5., penalty=penalty, iterations=int(fit.nit), message=str(fit.message),
@@ -92,7 +106,7 @@ def run(seed, kkt_file, output):
     design, metrics = best
     result = dict(data, design=design.tolist(), **metrics)
     result.update(method="refined_local_augmented_lagrangian", stop_reason=reason,
-                  history=history, seed=str(seed), design_minimum=1e-9,
+                  history=history, seed=str(seed), design_minimum=lower,
                   state_precision="extended_residual_refinement")
     output.write_text(json.dumps(result, allow_nan=False)+"\n")
     return result

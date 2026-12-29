@@ -267,6 +267,11 @@ def run(seed, stress_only=False, correction=False, padding="zero_exterior",
             reason = "evaluation_limit" if exhausted() else "no_feasible_descent"
             break
         iteration += 1
+        if (len(history) >= 3 and
+                history[-3]["volume"]-history[-1]["volume"] <=
+                1e-12*max(1., abs(history[-1]["volume"]))):
+            reason = "numerical_stagnation"
+            break
     return record(reason)
 
 

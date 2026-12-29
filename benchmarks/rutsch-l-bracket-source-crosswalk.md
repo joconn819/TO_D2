@@ -836,3 +836,18 @@ $PY benchmarks/rutsch_source_local_descent.py \
 $PY benchmarks/check_rutsch_volume_pilot.py build/source-final.json
 $PY benchmarks/check_rutsch_local_kkt.py build/source-final.json --output build/source-kkt.json
 ```
+
+The extended-residual local augmented-Lagrangian refinement also accepts the
+source inverse projection. Starting from the checkpoint above, it reaches
+volume 0.26205256 and stops on numerical stagnation after 17 outer steps.
+The independently reassembled stress and displacement utilizations are
+0.9999734 and 0.9979997. The [state audit](../docs/assets/data/qualification-20261229/source-al-state-audit.json)
+and [KKT audit](../docs/assets/data/qualification-20261229/source-al-kkt.json)
+check the [design](../docs/assets/data/qualification-20261229/source-al-design.json).
+Projected stationarity is 0.8704, so the improved feasible volume does not
+qualify the optimum. The assumed padding remains unresolved.
+
+The preceding feasible descent was interrupted after successive volume
+reductions fell below 1e−12. The implementation now detects that numerical
+stagnation automatically. The refined multiplier audit uses a bound-constrained
+least-squares merit fit and records its optimizer status.

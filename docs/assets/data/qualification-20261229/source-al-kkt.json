@@ -1,0 +1,27 @@
+{
+  "volume": 0.2620525637498497,
+  "stress_utilization": 0.9999733955504735,
+  "displacement_utilization": 0.9979997484440364,
+  "constrained_families": [
+    "stress",
+    "displacement"
+  ],
+  "active_tolerance": 0.001,
+  "stress_candidates": 4,
+  "displacement_candidates": 0,
+  "objective_gradient_scale": 9.02265627605361e-05,
+  "projected_stationarity": 0.8704370591465941,
+  "complementarity": 0.0008396719716495139,
+  "maximum_violation": 0.0,
+  "directional_relative_error": 6.626364109038798e-06,
+  "difference_method": "centered",
+  "state_precision": "extended_residual_refinement",
+  "multiplier_fit_norm": "least_squares",
+  "multiplier_fit_success": true,
+  "fitted_multipliers": [
+    1.569401195310122,
+    2.751415334112563,
+    0.719372585262167,
+    0.9218066539143654
+  ]
+}

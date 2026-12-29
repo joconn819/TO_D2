@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 29 source refinement.** The [refined local AL](benchmarks/rutsch-l-bracket-source-crosswalk.md#uncapped-source-projection-descent) reaches feasible volume 0.26205256 and stops on numerical stagnation. Independent stationarity 0.8704 remains above the qualification gate. The padding convention is still assumed. The earlier feasible descent was interrupted after successive reductions fell below 1e−12; that numerical stop is now automatic. Continue the large 2D runs and audit their final fields.
+
 **December 29 checkpoint — uncapped qualification.** The [2D projected
 phase-field alternative](benchmarks/c3-phase-quasi-2d.md) and its independent
 audit are implemented. Serialized builds and the full Serial and CUDA suites
